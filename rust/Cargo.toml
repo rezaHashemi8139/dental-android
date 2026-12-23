@@ -15,8 +15,8 @@ typed-address = []
 trial = []
 
 [dependencies]
-# Trial only: a path. A release needs a fixed commit of the desktop's repository (SEC-022, S-5).
-phone-protocol = { path = "../../dental-desktop--feat-mobile-client/src-tauri/crates/phone-protocol", features = ["phone"] }
+# The two repositories stand side by side. A release needs a fixed commit of the desktop's repository instead (SEC-022, S-5).
+phone-protocol = { path = "../../dental-desktop/src-tauri/crates/phone-protocol", features = ["phone"] }
 # `anyhow` and `rust-async` are what the generated code needs. Left out: `log` and `user-utils`, which would write to the
 # phone's log (SEC-019, MC-11).
 flutter_rust_bridge = { version = "=2.13.0", default-features = false, features = ["anyhow", "dart-opaque", "portable-atomic", "rust-async", "thread-pool"] }
