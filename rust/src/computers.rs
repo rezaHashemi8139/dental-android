@@ -57,13 +57,17 @@ impl Computer {
     /// Whether the password typed for `typed` may be sent here (MC-5): the certificate is unexpired
     /// and names exactly this account. Usernames are ASCII, so nothing that only looks alike matches.
     pub fn may_get_password_of(&self, typed: &str, now: i64) -> bool {
-        let signed = &self.certificate.username;
-        expires_at(&self.certificate) > now && !signed.is_empty() && signed.is_ascii() && typed.trim().eq_ignore_ascii_case(signed)
+        may_get_password_of(&self.certificate, typed, now)
     }
 
     pub fn issued_at(&self) -> i64 {
         self.certificate.issued_at.as_ref().map_or(0, |time| time.seconds)
     }
+}
+
+fn may_get_password_of(certificate: &PeerCertificate, typed: &str, now: i64) -> bool {
+    let signed = &certificate.username;
+    expires_at(certificate) > now && !signed.is_empty() && signed.is_ascii() && typed.trim().eq_ignore_ascii_case(signed)
 }
 
 /// What the network answered.
@@ -109,6 +113,7 @@ fn ask(address: &SocketAddr, server_key: &[u8; 32]) -> Option<Answer> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_computer::certificate;
 
     #[test]
     fn only_addresses_of_the_local_network_are_opened() {
@@ -119,5 +124,19 @@ mod tests {
         ];
         let usable: Vec<String> = usable(&found.map(str::to_owned)).iter().map(SocketAddr::to_string).collect();
         assert_eq!(usable, ["192.168.1.5:47616", "10.0.2.2:47616", "172.16.0.9:1", "169.254.3.4:50"]);
+    }
+
+    /// MC-5: the password goes only where the server signed exactly this account, and only before it expires.
+    #[test]
+    fn the_password_goes_only_to_the_signed_username() {
+        let may = |signed: &str, typed: &str, now| may_get_password_of(&certificate(signed, 2000), typed, now);
+        assert!(may("n.tavakoli", "n.tavakoli", 1999) && may("n.tavakoli", " N.Tavakoli ", 1999));
+        assert!(!may("n.tavakoli", "n.tavakoli", 2000), "expired");
+        for (signed, typed) in [("", ""), ("", " "), ("n.tavakoli", ""), ("n.tavakoli", "n.tavakol"), ("n.tavakoli", "n.tavakoli2")] {
+            assert!(!may(signed, typed, 0), "{signed:?} {typed:?}");
+        }
+        // A Cyrillic letter, and the Kelvin sign, which lowercases to an ASCII k.
+        assert!(!may("n.tav\u{430}koli", "n.tavakoli", 0) && !may("n.tav\u{430}koli", "n.tav\u{430}koli", 0));
+        assert!(!may("n.tavakoli", "n.tava\u{212a}oli", 0));
     }
 }

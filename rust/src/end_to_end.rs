@@ -76,7 +76,7 @@ fn a_colleague_books_from_the_phone() {
     };
     assert!(conversation.is_none() && !offline);
     let (tell, updates) = channel();
-    let session = Session::start(computer.sender, computer.receiver, conversation, boot_clock, Box::new(move |update| tell.send(update).is_ok()));
+    let session = Session::start(computer.sender, computer.receiver, conversation, boot_clock, None, Box::new(move |update| tell.send(update).is_ok()), Box::new(|| ()));
 
     // The first message starts the conversation by itself.
     session.request(1, FromPhone::Send { text: "book".into(), time_zone: String::new() });
@@ -101,7 +101,7 @@ fn a_colleague_books_from_the_phone() {
         let logged_in = login(&addresses, &server_key(), "user10", Password::from(PASSWORD));
         let Ok(LoggedIn { computer, conversation, .. }) = logged_in else { panic!("refused") };
         let (tell, updates) = channel();
-        (Session::start(computer.sender, computer.receiver, conversation, boot_clock, Box::new(move |update| tell.send(update).is_ok())), updates)
+        (Session::start(computer.sender, computer.receiver, conversation, boot_clock, None, Box::new(move |update| tell.send(update).is_ok()), Box::new(|| ())), updates)
     };
     let (_first, first_updates) = connect();
     let (second, _second_updates) = connect();

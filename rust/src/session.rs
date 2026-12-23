@@ -49,6 +49,9 @@ pub enum EndReason {
 /// Hands an update to Dart; false when Dart is gone.
 pub type Listener = Box<dyn Fn(Update) -> bool + Send>;
 
+/// What to do once the session is over, however it ended.
+pub type OnEnd = Box<dyn FnOnce() + Send>;
+
 pub struct Session {
     clock: Clock,
     state: Mutex<State>,
@@ -58,7 +61,7 @@ pub struct Session {
 
 struct State {
     /// None once the session is over.
-    listener: Option<Listener>,
+    listener: Option<(Listener, OnEnd)>,
     /// The conversation on screen; None until the first message starts one.
     conversation: Option<String>,
     next_own_id: u64,
@@ -68,9 +71,18 @@ struct State {
 }
 
 impl Session {
-    /// Serves the link: `listener` gets every update from now on.
-    pub fn start(sender: Sender, receiver: Receiver, conversation: Option<String>, clock: Clock, listener: Listener) -> Arc<Self> {
-        let state = State { listener: Some(listener), conversation, next_own_id: OWN_IDS, waiting: None, hidden_since: None };
+    /// Serves the link: `listener` gets every update from now on. `hidden_since`: the app is in the
+    /// background already, since then by `clock`.
+    pub fn start(
+        sender: Sender,
+        receiver: Receiver,
+        conversation: Option<String>,
+        clock: Clock,
+        hidden_since: Option<Duration>,
+        listener: Listener,
+        on_end: OnEnd,
+    ) -> Arc<Self> {
+        let state = State { listener: Some((listener, on_end)), conversation, next_own_id: OWN_IDS, waiting: None, hidden_since };
         let session = Arc::new(Self { clock, state: Mutex::new(state), sender: Mutex::new(sender) });
         let serving = Arc::clone(&session);
         thread::spawn(move || {
@@ -110,7 +122,8 @@ impl Session {
     }
 
     fn end(&self, reason: Option<EndReason>) {
-        let Some(listener) = self.state().listener.take() else { return };
+        let Some((listener, on_end)) = self.state().listener.take() else { return };
+        on_end();
         if let Some(reason) = reason {
             listener(Update::Ended { reason });
         }
@@ -143,7 +156,7 @@ impl Session {
     /// Tells Dart, unless the session is over; ends it when Dart is gone (MC-4).
     fn tell(&self, update: Update) {
         let state = self.state();
-        let heard = state.listener.as_ref().is_none_or(|listener| listener(update));
+        let heard = state.listener.as_ref().is_none_or(|(listener, _)| listener(update));
         drop(state);
         if !heard {
             self.end(None);
@@ -222,3 +235,50 @@ fn end_reason(message: Option<&Message>) -> EndReason {
 
 /// Stored messages as Dart shows them again.
 pub type History = Vec<StoredMessage>;
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::mpsc::{channel, Receiver as Updates};
+
+    use serde_json::json;
+
+    use super::*;
+    use crate::test_computer::{link, Computer};
+
+    const SOON: Duration = Duration::from_secs(5);
+
+    /// A session with a computer of the test, its updates, and a word when it is over.
+    fn session(clock: Clock, hidden_since: Option<Duration>) -> (Arc<Session>, Computer, Updates<Update>, Updates<()>) {
+        let (sender, receiver, computer) = link();
+        let ((tell, updates), (over, ended)) = (channel(), channel());
+        let listener = Box::new(move |update| tell.send(update).is_ok());
+        let on_end = Box::new(move || over.send(()).unwrap());
+        (Session::start(sender, receiver, Some("c1".into()), clock, hidden_since, listener, on_end), computer, updates, ended)
+    }
+
+    /// P-1, MC-10: whoever ends it, the session says so once, so that its keys can be dropped.
+    #[test]
+    fn a_session_says_when_it_is_over() {
+        let (_session, mut computer, updates, ended) = session(|| Duration::ZERO, None);
+        computer.sender.send(&json!({ "type": "ended", "message": { "key": "mobile.ended.locked" } })).unwrap();
+        assert!(matches!(updates.recv_timeout(SOON), Ok(Update::Ended { reason: EndReason::ComputerSessionEnded })));
+        assert!(ended.recv_timeout(SOON).is_ok() && ended.recv_timeout(SOON).is_err());
+
+        let (session, _computer, updates, ended) = session(|| Duration::ZERO, None);
+        session.disconnect();
+        assert!(ended.recv_timeout(SOON).is_ok());
+        assert!(updates.recv_timeout(SOON).is_err(), "Dart asked for it");
+    }
+
+    /// P-2, MC-2: a login that finishes in the background has the same limit as every session.
+    #[test]
+    fn a_session_started_in_the_background_ends_after_the_limit() {
+        static NOW: AtomicU64 = AtomicU64::new(100);
+        let clock = || Duration::from_secs(NOW.load(Ordering::SeqCst));
+        let (_session, _computer, updates, _ended) = session(clock, Some(Duration::from_secs(100)));
+        assert!(updates.recv_timeout(Duration::from_secs(1)).is_err());
+        NOW.store(100 + HIDDEN_LIMIT.as_secs(), Ordering::SeqCst);
+        assert!(matches!(updates.recv_timeout(SOON), Ok(Update::Ended { reason: EndReason::LinkLost })));
+    }
+}
