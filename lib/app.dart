@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:material_ui/material_ui.dart';
 
 import 'app_controller.dart';
@@ -65,7 +66,8 @@ class _DentalAppState extends State<DentalApp> {
   Widget _withBar(BuildContext context, Widget child) {
     final bridge = _controller.bridge;
     final bar = switch (bridge) {
-      FakeBridgeClient() => DemoBar(controller: _controller, fake: bridge, navigator: _navigator),
+      // The condition leaves the demo bar out of a release build.
+      FakeBridgeClient() when !kReleaseMode => DemoBar(controller: _controller, fake: bridge, navigator: _navigator),
       _ when widget.testBuild => const TestBuildBar(),
       _ => null,
     };

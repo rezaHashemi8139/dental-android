@@ -1,9 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Takes the place of the debug manifest in the test build (-PtestBuild, app/build.gradle.kts). -->
-
-    <!-- For the Flutter tool, and for the connection to the clinic's computers once the real client is in. -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Takes the place of the debug or release manifest in the builds of tool/test_build (app/build.gradle.kts). -->
 
     <!-- This build has no QR scanner. -->
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />

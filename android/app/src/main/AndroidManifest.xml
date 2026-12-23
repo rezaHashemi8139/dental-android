@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <!-- The connection to the clinic's computers, and to nothing else. bonsoir, which finds them, brings
+         CHANGE_WIFI_MULTICAST_STATE with it. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- QR scanning (FR-11). The permission is asked in the app before a code is requested. -->
     <uses-permission android:name="android.permission.CAMERA" />
 
@@ -15,6 +19,7 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules">
         <activity

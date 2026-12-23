@@ -70,7 +70,7 @@ MC-1 to MC-4 shaped the interface. The implementation has to keep all of them.
 | MC-10 | **After `disconnect` or an end**, no event, reconnect or answer of that session follows, and its keys and secret are erased. A new login first ends the old session | RC-5 |
 | MC-11 | **Memory and logs.** Password, keys and secrets are zeroized in Rust. No content, name, username or code in any log or panic text; flutter_rust_bridge's default log setup is off in release | RC-7, AC-49 |
 | MC-12 | **Network.** Connect only to private or link-local addresses from mDNS; limit records and parallel handshakes; frame limit 1 MiB; strict parsing; time limits everywhere. Nothing else is contacted | RC-8, AC-68 |
-| MC-13 | **Manifest.** Add INTERNET (today only debug and profile builds have it, for Flutter's tools) and only what discovery needs, each explained; set `usesCleartextTraffic="false"`. [SEC] checks the merged manifest of the full release build | RC-8 |
+| MC-13 | **Manifest.** INTERNET (in) and only what discovery needs, each explained; `usesCleartextTraffic="false"` (in). [SEC] checks the merged manifest of the full release build | RC-8 |
 
 Tests to deliver with it:
 
@@ -93,9 +93,9 @@ To plug in the real bridge: implement `BridgeClient` and create it in the `real`
 `lib/build_config.dart`, move the fake client to `test/` (the widget tests use it), and delete `lib/demo/`, its bar in
 `lib/app.dart` and the `mobile.demo.*` keys.
 
-For the test build with the real client:
+For the builds without the camera (README.md), with the real client:
 
-- The bar "test build, invented data only" takes the place of the demo bar by itself, and INTERNET is already in its manifest.
-- The script copies only files Git does not ignore: a git-ignored link to shared Rust code has to be added to it.
+- The bar "test build, invented data only" takes the place of the demo bar by itself.
+- The script copies the files Git does not ignore, and the library `tool/build_rust.dart` made.
 - Every new plugin must build without Google's repository. Check the Android plugin version its Gradle file asks for: only
   8.12.1, 8.13.1, 9.1.1 and 9.3.1 are cached on the development computer.

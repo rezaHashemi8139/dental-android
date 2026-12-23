@@ -79,6 +79,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Computer? qrComputer;
   ScanState scanState = ScanState.scanning;
 
+  /// Counts scanner openings, so an answer to a code of an earlier one is dropped.
+  int _scannerOpening = 0;
+
   // Assistant.
   Session? session;
   ChatState chat = ChatState.empty;
@@ -206,6 +209,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (outcome == QrRequestOutcome.shown) {
       qrComputer = computer;
       scanState = ScanState.scanning;
+      _scannerOpening++;
       screen = AppScreen.scanner;
       return;
     }
@@ -219,16 +223,18 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> submitScan(String text) async {
     if (scanState == ScanState.read || screen != AppScreen.scanner) return;
     scanState = ScanState.read;
+    final opening = _scannerOpening;
+    bool left() => screen != AppScreen.scanner || opening != _scannerOpening;
     notifyListeners();
     QrSubmitOutcome outcome;
     try {
       outcome = await bridge.submitQr(text);
     } catch (_) {
-      if (screen == AppScreen.scanner) await _failScan();
+      if (!left()) await _failScan();
       return;
     }
-    if (screen != AppScreen.scanner) {
-      // The code closed or the colleague left while the computer was answering.
+    if (left()) {
+      // The code closed or the colleague left while the computer was answering, perhaps to another computer's code.
       if (outcome case QrConnected(:final session)) await _quietly(() => bridge.disconnect(session));
       return;
     }

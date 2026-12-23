@@ -198,6 +198,31 @@ void main() {
       expect(bridge.calls.last, 'disconnect');
     });
 
+    test('a late answer to an earlier code changes nothing in the scanner of the next one', () async {
+      for (final answer in <Object>[
+        QrConnected(bridge.newSession()),
+        const QrRejected(QrCloseReason.expired),
+        const QrWrongComputer(),
+        StateError('a name'),
+      ]) {
+        bridge.scanAnswer = Completer();
+        bridge.qrAnswer = Completer();
+        await openScanner();
+        final submitting = controller.submitScan('code of A');
+        await controller.cancelScan();
+        bridge.qrAnswer = Completer();
+        await openScanner();
+        bridge.calls.clear();
+        answer is QrSubmitOutcome ? bridge.scanAnswer.complete(answer) : bridge.scanAnswer.completeError(answer);
+        await submitting;
+        expect(controller.screen, AppScreen.scanner, reason: '$answer');
+        expect(controller.scanState, ScanState.scanning, reason: '$answer');
+        expect(controller.session, isNull);
+        expect(bridge.calls, answer is QrConnected ? ['disconnect'] : isEmpty, reason: '$answer');
+        await controller.cancelScan();
+      }
+    });
+
     test('a code closed on the computer names the reason', () async {
       await openScanner();
       bridge.qrCloses.add(QrCloseReason.cancelledOnComputer);

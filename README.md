@@ -21,21 +21,30 @@ refuses to start with the fake bridge.
 The first build downloads Android libraries from Google's Maven repository (dl.google.com). `flutter test` compiles the QR
 reader for this computer, which needs Visual Studio's C++ tools on Windows.
 
-## Test build
+## Builds without the camera
 
 ```
-dart run tool/test_build/build.dart [--bridge fake|real]     # build/dental-mobile-test.apk
+dart run tool/test_build/build.dart [--bridge fake|real]                          # build/dental-mobile-test.apk, debug
+dart run tool/test_build/build.dart --trial <key file> --signing-key <folder>     # build/dental-mobile-trial.apk
 ```
 
-An APK without the camera packages, for trying the app while Google's repository cannot be reached. Password login only, no QR
-button, its own name («دندان آزمایشی») and id, a bar on every screen, always a debug build. It is built from the same code in
-a copy under `build/test_build`; the normal build does not change. Android 8.0 and later.
+APKs without the camera packages, while Google's repository cannot be reached. Password login only, no QR button, their own name
+(«دندان آزمایشی») and id, a bar on every screen. Built from the same code in a copy under `build/test_build`; the normal
+build does not change. Android 8.0 and later.
+
+- **Debug**, for development: every processor type, about 150 MB. For `--bridge real` run `tool/build_rust.dart` first.
+- **Trial**, for one phone: release mode, arm64 only, about 18 MB, the real client only. `<key file>` holds the trial server's
+  public key; the script builds the Rust client with it. `<folder>` holds the trial signing key: `key.properties` with
+  `storeFile`, `storePassword` and `keyAlias`, outside every repository.
 
 | Where | What differs |
 |---|---|
 | `tool/test_build/` | The build script, and empty stand-ins for `flutter_zxing` and `permission_handler` |
-| `android/app/src/testBuild/`, `-PtestBuild` | Name, id, no camera permission, no release build |
+| `android/app/src/testBuild/`, `-PtestBuild` | Name, id, no camera permission, the trial's signature |
 | `lib/build_config.dart` | `TEST_BUILD`: no QR on the connect screen, the bar |
+
+The build stops when: a package differs from `pubspec.lock` in version or content; `DENTAL_TRIAL_PUBLIC_KEY` is set for any
+other build; the trial has no valid key, no bar or the fake client.
 
 ## Texts
 
