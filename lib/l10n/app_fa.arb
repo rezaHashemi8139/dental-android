@@ -1,0 +1,1569 @@
+{
+  "@@locale": "fa",
+  "appointmentsNoDoctor": "بدون پزشک مشخص",
+  "@appointmentsNoDoctor": {
+    "description": "appointments.noDoctor"
+  },
+  "assistantCardsAppointmentsEmpty": "نوبتی پیدا نشد.",
+  "@assistantCardsAppointmentsEmpty": {
+    "description": "assistant.cards.appointments.empty"
+  },
+  "assistantCardsCancelledCancel": "نوبت لغو نشد",
+  "@assistantCardsCancelledCancel": {
+    "description": "assistant.cards.cancelled.cancel"
+  },
+  "assistantCardsCancelledCreate": "نوبت ثبت نشد",
+  "@assistantCardsCancelledCreate": {
+    "description": "assistant.cards.cancelled.create"
+  },
+  "assistantCardsCancelledMove": "نوبت جابه‌جا نشد",
+  "@assistantCardsCancelledMove": {
+    "description": "assistant.cards.cancelled.move"
+  },
+  "assistantCardsCancelledUndo": "نوبت برگردانده شد",
+  "@assistantCardsCancelledUndo": {
+    "description": "assistant.cards.cancelled.undo"
+  },
+  "assistantCardsChooserBook": "ثبت نوبت برای این بیمار",
+  "@assistantCardsChooserBook": {
+    "description": "assistant.cards.chooser.book"
+  },
+  "assistantCardsChooserChoose": "همین بیمار",
+  "@assistantCardsChooserChoose": {
+    "description": "assistant.cards.chooser.choose"
+  },
+  "assistantCardsChooserNone": "هیچ‌کدام",
+  "@assistantCardsChooserNone": {
+    "description": "assistant.cards.chooser.none"
+  },
+  "assistantCardsChooserTitle": "کدام بیمار؟",
+  "@assistantCardsChooserTitle": {
+    "description": "assistant.cards.chooser.title"
+  },
+  "assistantCardsClashDoctor": "پزشک همین ساعت نوبت دیگری دارد: {patient}",
+  "@assistantCardsClashDoctor": {
+    "description": "assistant.cards.clash.doctor",
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCardsClashPatient": "این بیمار همین ساعت نوبت دیگری دارد:",
+  "@assistantCardsClashPatient": {
+    "description": "assistant.cards.clash.patient"
+  },
+  "assistantCardsClashTaken": "ساعت‌های گرفته‌شده‌ی پزشک در این روز: {times}",
+  "@assistantCardsClashTaken": {
+    "description": "assistant.cards.clash.taken",
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCardsConfirmAfter": "بعد از تأیید",
+  "@assistantCardsConfirmAfter": {
+    "description": "assistant.cards.confirm.after"
+  },
+  "assistantCardsConfirmBack": "بازگشت",
+  "@assistantCardsConfirmBack": {
+    "description": "assistant.cards.confirm.back"
+  },
+  "assistantCardsConfirmBook": "ثبت نوبت",
+  "@assistantCardsConfirmBook": {
+    "description": "assistant.cards.confirm.book"
+  },
+  "assistantCardsConfirmBookAnyway": "با وجود هم‌زمانی ثبت شود",
+  "@assistantCardsConfirmBookAnyway": {
+    "description": "assistant.cards.confirm.bookAnyway"
+  },
+  "assistantCardsConfirmCancelAppointment": "لغو نوبت",
+  "@assistantCardsConfirmCancelAppointment": {
+    "description": "assistant.cards.confirm.cancelAppointment"
+  },
+  "assistantCardsConfirmChanged": "اطلاعات این نوبت در این فاصله تغییر کرد. دوباره بررسی کنید.",
+  "@assistantCardsConfirmChanged": {
+    "description": "assistant.cards.confirm.changed"
+  },
+  "assistantCardsConfirmDefault": "تا روی دکمه نزنید، چیزی ثبت نمی‌شود.",
+  "@assistantCardsConfirmDefault": {
+    "description": "assistant.cards.confirm.default"
+  },
+  "assistantCardsConfirmDismiss": "انصراف",
+  "@assistantCardsConfirmDismiss": {
+    "description": "assistant.cards.confirm.dismiss"
+  },
+  "assistantCardsConfirmMove": "تأیید جابه‌جایی",
+  "@assistantCardsConfirmMove": {
+    "description": "assistant.cards.confirm.move"
+  },
+  "assistantCardsConfirmNow": "الان",
+  "@assistantCardsConfirmNow": {
+    "description": "assistant.cards.confirm.now"
+  },
+  "assistantCardsConfirmRecheck": "بررسی دوباره",
+  "@assistantCardsConfirmRecheck": {
+    "description": "assistant.cards.confirm.recheck"
+  },
+  "assistantCardsConfirmTitleCancel": "این نوبت لغو شود؟",
+  "@assistantCardsConfirmTitleCancel": {
+    "description": "assistant.cards.confirm.title.cancel"
+  },
+  "assistantCardsConfirmTitleCreate": "این نوبت ثبت شود؟",
+  "@assistantCardsConfirmTitleCreate": {
+    "description": "assistant.cards.confirm.title.create"
+  },
+  "assistantCardsConfirmTitleMove": "این نوبت جابه‌جا شود؟",
+  "@assistantCardsConfirmTitleMove": {
+    "description": "assistant.cards.confirm.title.move"
+  },
+  "assistantCardsDateChoice": "کدام روز؟",
+  "@assistantCardsDateChoice": {
+    "description": "assistant.cards.dateChoice"
+  },
+  "assistantCardsDenied": "دسترسی ندارید: «{permission}»",
+  "@assistantCardsDenied": {
+    "description": "assistant.cards.denied",
+    "placeholders": {
+      "permission": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCardsDoneAlready": "این کار قبلاً انجام شده بود.",
+  "@assistantCardsDoneAlready": {
+    "description": "assistant.cards.done.already"
+  },
+  "assistantCardsDoneAutomatic": "خودکار، بدون کارت تأیید",
+  "@assistantCardsDoneAutomatic": {
+    "description": "assistant.cards.done.automatic"
+  },
+  "assistantCardsDoneCancel": "نوبت لغو شد",
+  "@assistantCardsDoneCancel": {
+    "description": "assistant.cards.done.cancel"
+  },
+  "assistantCardsDoneCreate": "نوبت ثبت شد",
+  "@assistantCardsDoneCreate": {
+    "description": "assistant.cards.done.create"
+  },
+  "assistantCardsDoneMove": "نوبت جابه‌جا شد",
+  "@assistantCardsDoneMove": {
+    "description": "assistant.cards.done.move"
+  },
+  "assistantCardsLastSync": "آخرین همگام‌سازی: {when}",
+  "@assistantCardsLastSync": {
+    "description": "assistant.cards.lastSync",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCardsNeverSynced": "هنوز همگام‌سازی نشده است.",
+  "@assistantCardsNeverSynced": {
+    "description": "assistant.cards.neverSynced"
+  },
+  "assistantCardsNotChecked": "نوبت‌های کامپیوترهای دیگر مطب بررسی نشد، چون آخرین اطلاعات آن‌ها به‌موقع دریافت نشد. فقط نوبت‌های همین کامپیوتر بررسی شد.",
+  "@assistantCardsNotChecked": {
+    "description": "assistant.cards.notChecked"
+  },
+  "assistantCardsNotFoundCreate": "ثبت بیمار جدید",
+  "@assistantCardsNotFoundCreate": {
+    "description": "assistant.cards.notFound.create"
+  },
+  "assistantCardsNotFoundTitle": "بیماری با این نام پیدا نشد",
+  "@assistantCardsNotFoundTitle": {
+    "description": "assistant.cards.notFound.title"
+  },
+  "assistantCardsOpenFile": "پرونده‌ی بیمار",
+  "@assistantCardsOpenFile": {
+    "description": "assistant.cards.openFile"
+  },
+  "assistantCardsPatientFather": "فرزند {name}",
+  "@assistantCardsPatientFather": {
+    "description": "assistant.cards.patient.father",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCardsPatientFileNumber": "پرونده {number}",
+  "@assistantCardsPatientFileNumber": {
+    "description": "assistant.cards.patient.fileNumber",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCardsPatientNext": "نوبت بعدی: {when}",
+  "@assistantCardsPatientNext": {
+    "description": "assistant.cards.patient.next",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCardsPatientPhone": "تلفن {phone}",
+  "@assistantCardsPatientPhone": {
+    "description": "assistant.cards.patient.phone",
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantCardsTimeChoice": "کدام ساعت؟",
+  "@assistantCardsTimeChoice": {
+    "description": "assistant.cards.timeChoice"
+  },
+  "assistantCardsTooMany": "تعداد نتیجه‌ها زیاد است. نام کامل‌تر یا شماره‌ی پرونده را بنویسید.",
+  "@assistantCardsTooMany": {
+    "description": "assistant.cards.tooMany"
+  },
+  "assistantCardsUndo": "برگرداندن",
+  "@assistantCardsUndo": {
+    "description": "assistant.cards.undo"
+  },
+  "assistantCardsUndoExpired": "زمان برگرداندن گذشت. برای لغو این نوبت، از صفحه‌ی نوبت‌ها اقدام کنید.",
+  "@assistantCardsUndoExpired": {
+    "description": "assistant.cards.undoExpired"
+  },
+  "assistantCardsUndoUntil": "تا ساعت {time} ({minutes} دقیقه‌ی دیگر)",
+  "@assistantCardsUndoUntil": {
+    "description": "assistant.cards.undoUntil",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantConversations": "گفتگوها",
+  "@assistantConversations": {
+    "description": "assistant.conversations"
+  },
+  "assistantDeleteConversation": "حذف گفتگو",
+  "@assistantDeleteConversation": {
+    "description": "assistant.deleteConversation"
+  },
+  "assistantEnded": "این گفت‌وگو تمام شده است",
+  "@assistantEnded": {
+    "description": "assistant.ended"
+  },
+  "assistantErrorsAppointmentGone": "این نوبت دیگر وجود ندارد.",
+  "@assistantErrorsAppointmentGone": {
+    "description": "assistant.errors.appointmentGone"
+  },
+  "assistantErrorsBadText": "پیام خالی است یا بیش از حد طولانی است.",
+  "@assistantErrorsBadText": {
+    "description": "assistant.errors.badText"
+  },
+  "assistantErrorsBeyondHorizon": "نوبت فقط تا ۹۰ روز آینده داده می‌شود.",
+  "@assistantErrorsBeyondHorizon": {
+    "description": "assistant.errors.beyondHorizon"
+  },
+  "assistantErrorsBusy": "صبر کنید تا درخواست قبلی تمام شود.",
+  "@assistantErrorsBusy": {
+    "description": "assistant.errors.busy"
+  },
+  "assistantErrorsCardExpired": "منقضی شد",
+  "@assistantErrorsCardExpired": {
+    "description": "assistant.errors.cardExpired"
+  },
+  "assistantErrorsChanged": "این نوبت در این فاصله تغییر کرده است.",
+  "@assistantErrorsChanged": {
+    "description": "assistant.errors.changed"
+  },
+  "assistantErrorsConversationNotFound": "این گفتگو پیدا نشد.",
+  "@assistantErrorsConversationNotFound": {
+    "description": "assistant.errors.conversationNotFound"
+  },
+  "assistantErrorsNotAllowed": "نقش شما به هیچ کاری از دندان هوشمند دسترسی ندارد.",
+  "@assistantErrorsNotAllowed": {
+    "description": "assistant.errors.notAllowed"
+  },
+  "assistantErrorsOneChangePerMessage": "هر پیام فقط یک تغییر. برای تغییر بعدی، پیام جدیدی بفرستید.",
+  "@assistantErrorsOneChangePerMessage": {
+    "description": "assistant.errors.oneChangePerMessage"
+  },
+  "assistantLogAutomatic": "خودکار",
+  "@assistantLogAutomatic": {
+    "description": "assistant.log.automatic"
+  },
+  "assistantLogConfirmed": "با تأیید همکار",
+  "@assistantLogConfirmed": {
+    "description": "assistant.log.confirmed"
+  },
+  "assistantLogEmpty": "هنوز کاری ثبت نشده است.",
+  "@assistantLogEmpty": {
+    "description": "assistant.log.empty"
+  },
+  "assistantLogOutcomesCancelled": "انصراف",
+  "@assistantLogOutcomesCancelled": {
+    "description": "assistant.log.outcomes.cancelled"
+  },
+  "assistantLogOutcomesChosen": "انتخاب شد",
+  "@assistantLogOutcomesChosen": {
+    "description": "assistant.log.outcomes.chosen"
+  },
+  "assistantLogOutcomesConnectedPassword": "گوشی وصل شد (رمز عبور)",
+  "@assistantLogOutcomesConnectedPassword": {
+    "description": "assistant.log.outcomes.connected_password"
+  },
+  "assistantLogOutcomesConnectedQr": "گوشی وصل شد (کد QR)",
+  "@assistantLogOutcomesConnectedQr": {
+    "description": "assistant.log.outcomes.connected_qr"
+  },
+  "assistantLogOutcomesDenied": "بدون دسترسی",
+  "@assistantLogOutcomesDenied": {
+    "description": "assistant.log.outcomes.denied"
+  },
+  "assistantLogOutcomesDisconnectedLost": "اتصال گوشی تمام شد (ارتباط قطع شد)",
+  "@assistantLogOutcomesDisconnectedLost": {
+    "description": "assistant.log.outcomes.disconnected_lost"
+  },
+  "assistantLogOutcomesDisconnectedPhone": "اتصال گوشی تمام شد (قطع از گوشی)",
+  "@assistantLogOutcomesDisconnectedPhone": {
+    "description": "assistant.log.outcomes.disconnected_phone"
+  },
+  "assistantLogOutcomesDisconnectedRole": "اتصال گوشی تمام شد (نقش اجازه نداشت)",
+  "@assistantLogOutcomesDisconnectedRole": {
+    "description": "assistant.log.outcomes.disconnected_role"
+  },
+  "assistantLogOutcomesDisconnectedSession": "اتصال گوشی تمام شد (قفل یا خروج روی کامپیوتر)",
+  "@assistantLogOutcomesDisconnectedSession": {
+    "description": "assistant.log.outcomes.disconnected_session"
+  },
+  "assistantLogOutcomesExpired": "منقضی شد",
+  "@assistantLogOutcomesExpired": {
+    "description": "assistant.log.outcomes.expired"
+  },
+  "assistantLogOutcomesFailed": "انجام نشد",
+  "@assistantLogOutcomesFailed": {
+    "description": "assistant.log.outcomes.failed"
+  },
+  "assistantLogOutcomesNotFound": "پیدا نشد",
+  "@assistantLogOutcomesNotFound": {
+    "description": "assistant.log.outcomes.not_found"
+  },
+  "assistantLogOutcomesPasswordLocked": "ورود از گوشی موقتاً بسته شد",
+  "@assistantLogOutcomesPasswordLocked": {
+    "description": "assistant.log.outcomes.password_locked"
+  },
+  "assistantLogOutcomesQrIssued": "کد QR ساخته شد",
+  "@assistantLogOutcomesQrIssued": {
+    "description": "assistant.log.outcomes.qr_issued"
+  },
+  "assistantLogOutcomesReplaced": "گوشی دیگری جای آن وصل شد",
+  "@assistantLogOutcomesReplaced": {
+    "description": "assistant.log.outcomes.replaced"
+  },
+  "assistantLogOutcomesShown": "نمایش داده شد",
+  "@assistantLogOutcomesShown": {
+    "description": "assistant.log.outcomes.shown"
+  },
+  "assistantLogOutcomesSucceeded": "انجام شد",
+  "@assistantLogOutcomesSucceeded": {
+    "description": "assistant.log.outcomes.succeeded"
+  },
+  "assistantLogToolsCancelAppointment": "لغو نوبت",
+  "@assistantLogToolsCancelAppointment": {
+    "description": "assistant.log.tools.cancel_appointment"
+  },
+  "assistantLogToolsCheckTime": "بررسی یک ساعت",
+  "@assistantLogToolsCheckTime": {
+    "description": "assistant.log.tools.check_time"
+  },
+  "assistantLogToolsChoosePatient": "انتخاب بیمار",
+  "@assistantLogToolsChoosePatient": {
+    "description": "assistant.log.tools.choose_patient"
+  },
+  "assistantLogToolsCreateAppointment": "ثبت نوبت",
+  "@assistantLogToolsCreateAppointment": {
+    "description": "assistant.log.tools.create_appointment"
+  },
+  "assistantLogToolsGetPatientDetails": "دیدن پرونده‌ی بیمار",
+  "@assistantLogToolsGetPatientDetails": {
+    "description": "assistant.log.tools.get_patient_details"
+  },
+  "assistantLogToolsListDayAppointments": "دیدن نوبت‌های یک روز",
+  "@assistantLogToolsListDayAppointments": {
+    "description": "assistant.log.tools.list_day_appointments"
+  },
+  "assistantLogToolsListDoctors": "دیدن پزشکان",
+  "@assistantLogToolsListDoctors": {
+    "description": "assistant.log.tools.list_doctors"
+  },
+  "assistantLogToolsListPatientAppointments": "دیدن نوبت‌های بیمار",
+  "@assistantLogToolsListPatientAppointments": {
+    "description": "assistant.log.tools.list_patient_appointments"
+  },
+  "assistantLogToolsSearchPatients": "جست‌وجوی بیمار",
+  "@assistantLogToolsSearchPatients": {
+    "description": "assistant.log.tools.search_patients"
+  },
+  "assistantLogToolsUndo": "برگرداندن نوبت",
+  "@assistantLogToolsUndo": {
+    "description": "assistant.log.tools.undo"
+  },
+  "assistantLogToolsUpdateAppointment": "جابه‌جایی نوبت",
+  "@assistantLogToolsUpdateAppointment": {
+    "description": "assistant.log.tools.update_appointment"
+  },
+  "assistantNewConversation": "گفتگوی جدید",
+  "@assistantNewConversation": {
+    "description": "assistant.newConversation"
+  },
+  "assistantNoConversations": "هنوز گفتگویی ندارید.",
+  "@assistantNoConversations": {
+    "description": "assistant.noConversations"
+  },
+  "assistantNotice": "آنچه می‌نویسید به سرویس هوش مصنوعی بیرون از مطب فرستاده می‌شود. پاسخ‌های دندان هوشمند ممکن است اشتباه باشد و نظر پزشکی نیست.",
+  "@assistantNotice": {
+    "description": "assistant.notice"
+  },
+  "assistantOffline": "دندان هوشمند به اینترنت و سرور نیاز دارد. گفتگوهای قبلی را می‌توانید بخوانید و بقیه‌ی برنامه کار می‌کند.",
+  "@assistantOffline": {
+    "description": "assistant.offline"
+  },
+  "assistantPlaceholder": "پیامتان را بنویسید…",
+  "@assistantPlaceholder": {
+    "description": "assistant.placeholder"
+  },
+  "assistantReasonsAiBudgetReached": "سقف هزینه‌ی دندان هوشمند در این ماه پر شده است.",
+  "@assistantReasonsAiBudgetReached": {
+    "description": "assistant.reasons.ai_budget_reached"
+  },
+  "assistantReasonsAiClinicNotCovered": "این مطب در اشتراک فعلی نیست.",
+  "@assistantReasonsAiClinicNotCovered": {
+    "description": "assistant.reasons.ai_clinic_not_covered"
+  },
+  "assistantReasonsAiClinicNotEnabled": "دندان هوشمند برای این مطب فعال نشده است.",
+  "@assistantReasonsAiClinicNotEnabled": {
+    "description": "assistant.reasons.ai_clinic_not_enabled"
+  },
+  "assistantReasonsAiConversationExpired": "این گفت‌وگو تمام شده است. گفتگوی جدیدی شروع کنید.",
+  "@assistantReasonsAiConversationExpired": {
+    "description": "assistant.reasons.ai_conversation_expired"
+  },
+  "assistantReasonsAiDailyCapReached": "سقف استفاده‌ی امروز پر شده است. فردا دوباره امتحان کنید.",
+  "@assistantReasonsAiDailyCapReached": {
+    "description": "assistant.reasons.ai_daily_cap_reached"
+  },
+  "assistantReasonsAiDisabled": "دندان هوشمند خاموش است.",
+  "@assistantReasonsAiDisabled": {
+    "description": "assistant.reasons.ai_disabled"
+  },
+  "assistantReasonsAiNoModel": "سرویس هوش مصنوعی الان در دسترس نیست.",
+  "@assistantReasonsAiNoModel": {
+    "description": "assistant.reasons.ai_no_model"
+  },
+  "assistantReasonsAiNoSubscription": "اشتراکی که دندان هوشمند را پوشش دهد فعال نیست.",
+  "@assistantReasonsAiNoSubscription": {
+    "description": "assistant.reasons.ai_no_subscription"
+  },
+  "assistantReasonsAiPaymentOverdue": "پرداخت اشتراک عقب افتاده است.",
+  "@assistantReasonsAiPaymentOverdue": {
+    "description": "assistant.reasons.ai_payment_overdue"
+  },
+  "assistantReasonsAiRateLimited": "درخواست‌ها زیاد بود. چند لحظه بعد دوباره امتحان کنید.",
+  "@assistantReasonsAiRateLimited": {
+    "description": "assistant.reasons.ai_rate_limited"
+  },
+  "assistantReasonsAiToolCatalogOutdated": "برای استفاده از دندان هوشمند، برنامه را به‌روز کنید.",
+  "@assistantReasonsAiToolCatalogOutdated": {
+    "description": "assistant.reasons.ai_tool_catalog_outdated"
+  },
+  "assistantReasonsAiTurnExpired": "زمان این درخواست تمام شد. دوباره بنویسید.",
+  "@assistantReasonsAiTurnExpired": {
+    "description": "assistant.reasons.ai_turn_expired"
+  },
+  "assistantReasonsAiTurnLimit": "این درخواست بیش از حد طول کشید یا کار زیادی خواست و متوقف شد. آن را ساده‌تر بنویسید.",
+  "@assistantReasonsAiTurnLimit": {
+    "description": "assistant.reasons.ai_turn_limit"
+  },
+  "assistantReasonsAttachment": "پیام پیوست داشت.",
+  "@assistantReasonsAttachment": {
+    "description": "assistant.reasons.attachment"
+  },
+  "assistantReasonsAutoLimit": "در این گفتگو بیش از این ثبت خودکار انجام نمی‌شود.",
+  "@assistantReasonsAutoLimit": {
+    "description": "assistant.reasons.autoLimit"
+  },
+  "assistantReasonsClash": "با نوبت دیگری هم‌زمان است.",
+  "@assistantReasonsClash": {
+    "description": "assistant.reasons.clash"
+  },
+  "assistantReasonsClosedDay": "این روز جمعه یا تعطیل رسمی است.",
+  "@assistantReasonsClosedDay": {
+    "description": "assistant.reasons.closedDay"
+  },
+  "assistantReasonsHandleLimit": "این گفتگو بیمارهای زیادی دارد. گفتگوی جدیدی شروع کنید.",
+  "@assistantReasonsHandleLimit": {
+    "description": "assistant.reasons.handleLimit"
+  },
+  "assistantReasonsNoAutoPermission": "ثبت خودکار برای نقش شما فعال نیست.",
+  "@assistantReasonsNoAutoPermission": {
+    "description": "assistant.reasons.noAutoPermission"
+  },
+  "assistantReasonsNotChecked": "کامپیوترهای دیگر مطب بررسی نشد.",
+  "@assistantReasonsNotChecked": {
+    "description": "assistant.reasons.notChecked"
+  },
+  "assistantReasonsPatientNotCertain": "بیمار با اطمینان کامل پیدا نشد.",
+  "@assistantReasonsPatientNotCertain": {
+    "description": "assistant.reasons.patientNotCertain"
+  },
+  "assistantReasonsReplyLostAfterChange": "پاسخ دستیار دریافت نشد؛ تغییر ثبت شده است.",
+  "@assistantReasonsReplyLostAfterChange": {
+    "description": "assistant.reasons.replyLostAfterChange"
+  },
+  "assistantReasonsSameDay": "این بیمار همان روز نوبت دیگری دارد.",
+  "@assistantReasonsSameDay": {
+    "description": "assistant.reasons.sameDay"
+  },
+  "assistantReasonsUnavailable": "دندان هوشمند الان در دسترس نیست.",
+  "@assistantReasonsUnavailable": {
+    "description": "assistant.reasons.unavailable"
+  },
+  "assistantReasonsUnreachable": "سرور پاسخ نداد. اتصال را بررسی کنید و دوباره امتحان کنید.",
+  "@assistantReasonsUnreachable": {
+    "description": "assistant.reasons.unreachable"
+  },
+  "assistantRetry": "تلاش دوباره",
+  "@assistantRetry": {
+    "description": "assistant.retry"
+  },
+  "assistantSend": "ارسال",
+  "@assistantSend": {
+    "description": "assistant.send"
+  },
+  "assistantStartNew": "شروع گفت‌وگوی جدید",
+  "@assistantStartNew": {
+    "description": "assistant.startNew"
+  },
+  "assistantStatusStopped": "متوقف شد. کاری که انجام شده بود سر جایش می‌ماند.",
+  "@assistantStatusStopped": {
+    "description": "assistant.status.stopped"
+  },
+  "assistantStop": "توقف",
+  "@assistantStop": {
+    "description": "assistant.stop"
+  },
+  "assistantTabsChat": "گفتگو",
+  "@assistantTabsChat": {
+    "description": "assistant.tabs.chat"
+  },
+  "assistantTabsLog": "گزارش کارها",
+  "@assistantTabsLog": {
+    "description": "assistant.tabs.log"
+  },
+  "assistantThinking": "در حال فکر کردن...",
+  "@assistantThinking": {
+    "description": "assistant.thinking"
+  },
+  "assistantTitle": "دندان هوشمند",
+  "@assistantTitle": {
+    "description": "assistant.title"
+  },
+  "assistantUntitled": "گفتگوی بدون عنوان",
+  "@assistantUntitled": {
+    "description": "assistant.untitled"
+  },
+  "assistantWorkingCancelAppointment": "در حال آماده کردن لغو...",
+  "@assistantWorkingCancelAppointment": {
+    "description": "assistant.working.cancel_appointment"
+  },
+  "assistantWorkingCheckTime": "در حال بررسی ساعت...",
+  "@assistantWorkingCheckTime": {
+    "description": "assistant.working.check_time"
+  },
+  "assistantWorkingChoosePatient": "در حال آماده کردن فهرست بیماران...",
+  "@assistantWorkingChoosePatient": {
+    "description": "assistant.working.choose_patient"
+  },
+  "assistantWorkingCreateAppointment": "در حال آماده کردن نوبت...",
+  "@assistantWorkingCreateAppointment": {
+    "description": "assistant.working.create_appointment"
+  },
+  "assistantWorkingGetPatientDetails": "در حال خواندن پرونده‌ی بیمار...",
+  "@assistantWorkingGetPatientDetails": {
+    "description": "assistant.working.get_patient_details"
+  },
+  "assistantWorkingListDayAppointments": "در حال دیدن نوبت‌های روز...",
+  "@assistantWorkingListDayAppointments": {
+    "description": "assistant.working.list_day_appointments"
+  },
+  "assistantWorkingListDoctors": "در حال دیدن فهرست پزشکان...",
+  "@assistantWorkingListDoctors": {
+    "description": "assistant.working.list_doctors"
+  },
+  "assistantWorkingListPatientAppointments": "در حال دیدن نوبت‌های بیمار...",
+  "@assistantWorkingListPatientAppointments": {
+    "description": "assistant.working.list_patient_appointments"
+  },
+  "assistantWorkingSearchPatients": "در حال جست‌وجوی بیمار...",
+  "@assistantWorkingSearchPatients": {
+    "description": "assistant.working.search_patients"
+  },
+  "assistantWorkingUpdateAppointment": "در حال آماده کردن جابه‌جایی...",
+  "@assistantWorkingUpdateAppointment": {
+    "description": "assistant.working.update_appointment"
+  },
+  "authFieldsPassword": "رمز عبور",
+  "@authFieldsPassword": {
+    "description": "auth.fields.password"
+  },
+  "authFieldsUsername": "نام کاربری",
+  "@authFieldsUsername": {
+    "description": "auth.fields.username"
+  },
+  "authLoginSubmit": "ورود",
+  "@authLoginSubmit": {
+    "description": "auth.login.submit"
+  },
+  "authLoginWorking": "در حال ورود...",
+  "@authLoginWorking": {
+    "description": "auth.login.working"
+  },
+  "dateFormatWeekdayDayMonthYear": "{weekday}، {day} {month} {year}",
+  "@dateFormatWeekdayDayMonthYear": {
+    "description": "dateFormat.weekdayDayMonthYear",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileAssistantBusyPlaceholder": "دندان هوشمند مشغول است؛ صبر کنید یا «توقف» را بزنید.",
+  "@mobileAssistantBusyPlaceholder": {
+    "description": "mobile.assistant.busyPlaceholder"
+  },
+  "mobileAssistantCamera": "دوربین",
+  "@mobileAssistantCamera": {
+    "description": "mobile.assistant.camera"
+  },
+  "mobileAssistantCardNote": "نوشتن «بله» در پیام، نوبت را ثبت نمی‌کند؛ فقط دکمه‌ی همین کارت.",
+  "@mobileAssistantCardNote": {
+    "description": "mobile.assistant.cardNote"
+  },
+  "mobileAssistantConnectedTo": "وصل به {computer}",
+  "@mobileAssistantConnectedTo": {
+    "description": "mobile.assistant.connectedTo",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileAssistantDisconnect": "قطع اتصال",
+  "@mobileAssistantDisconnect": {
+    "description": "mobile.assistant.disconnect"
+  },
+  "mobileAssistantDoctor": "پزشک",
+  "@mobileAssistantDoctor": {
+    "description": "mobile.assistant.doctor"
+  },
+  "mobileAssistantExample1": "رضا احمدی رو برای فردا ساعت ۱۰ صبح نوبت بده",
+  "@mobileAssistantExample1": {
+    "description": "mobile.assistant.example1"
+  },
+  "mobileAssistantExample2": "نوبت‌های امروز دکتر محمدی رو نشون بده",
+  "@mobileAssistantExample2": {
+    "description": "mobile.assistant.example2"
+  },
+  "mobileAssistantExample3": "خانم رحیمی کی نوبت داره؟",
+  "@mobileAssistantExample3": {
+    "description": "mobile.assistant.example3"
+  },
+  "mobileAssistantExamplesLabel": "برای شروع، یکی را بزنید یا بنویسید:",
+  "@mobileAssistantExamplesLabel": {
+    "description": "mobile.assistant.examplesLabel"
+  },
+  "mobileAssistantGallery": "گالری",
+  "@mobileAssistantGallery": {
+    "description": "mobile.assistant.gallery"
+  },
+  "mobileAssistantMessageLabel": "پیام به دندان هوشمند",
+  "@mobileAssistantMessageLabel": {
+    "description": "mobile.assistant.messageLabel"
+  },
+  "mobileAssistantMicrophone": "ضبط پیام صوتی",
+  "@mobileAssistantMicrophone": {
+    "description": "mobile.assistant.microphone"
+  },
+  "mobileAssistantNotFoundOnComputer": "بیمار جدید را روی کامپیوتر ثبت کنید.",
+  "@mobileAssistantNotFoundOnComputer": {
+    "description": "mobile.assistant.notFoundOnComputer"
+  },
+  "mobileAssistantOffline": "کامپیوتر {computer} الان به اینترنت وصل نیست و دندان هوشمند بدون اینترنت کار نمی‌کند. گوشی وصل می‌ماند و گفت‌وگو را می‌بینید.",
+  "@mobileAssistantOffline": {
+    "description": "mobile.assistant.offline",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileAssistantPatient": "بیمار",
+  "@mobileAssistantPatient": {
+    "description": "mobile.assistant.patient"
+  },
+  "mobileAssistantReconnectLine": "ارتباط با کامپیوتر لحظه‌ای قطع شد. تا ۲ دقیقه خودبه‌خود دوباره وصل می‌شود و گفت‌وگو سر جایش می‌ماند.",
+  "@mobileAssistantReconnectLine": {
+    "description": "mobile.assistant.reconnectLine"
+  },
+  "mobileAssistantReconnecting": "در حال وصل شدن دوباره...",
+  "@mobileAssistantReconnecting": {
+    "description": "mobile.assistant.reconnecting"
+  },
+  "mobileAssistantTime": "زمان",
+  "@mobileAssistantTime": {
+    "description": "mobile.assistant.time"
+  },
+  "mobileAssistantWelcomeMedia": "می‌توانید بنویسید، از یک یادداشت یا برگه‌ی ارجاع عکس بفرستید یا پیام صوتی ضبط کنید.",
+  "@mobileAssistantWelcomeMedia": {
+    "description": "mobile.assistant.welcomeMedia"
+  },
+  "mobileAssistantWelcomeText": "بیمار پیدا می‌کنم، نوبت‌ها را نشان می‌دهم و نوبت ثبت، جابه‌جا یا لغو می‌کنم. پیش از جابه‌جایی و لغو همیشه از شما تأیید می‌گیرم؛ نوبت جدید را اگر نقش شما اجازه بدهد و همه‌چیز روشن باشد، بدون تأیید ثبت می‌کنم.",
+  "@mobileAssistantWelcomeText": {
+    "description": "mobile.assistant.welcomeText"
+  },
+  "mobileAssistantWelcomeTitle": "چه کاری برایتان انجام دهم؟",
+  "@mobileAssistantWelcomeTitle": {
+    "description": "mobile.assistant.welcomeTitle"
+  },
+  "mobileAssistantWelcomeWhere": "کار روی کامپیوتر {computer} و با دسترسی‌های خود شما انجام می‌شود.",
+  "@mobileAssistantWelcomeWhere": {
+    "description": "mobile.assistant.welcomeWhere",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileAssistantYou": "شما:",
+  "@mobileAssistantYou": {
+    "description": "mobile.assistant.you"
+  },
+  "mobileCalendarMonth1": "فروردین",
+  "@mobileCalendarMonth1": {
+    "description": "mobile.calendar.month1"
+  },
+  "mobileCalendarMonth10": "دی",
+  "@mobileCalendarMonth10": {
+    "description": "mobile.calendar.month10"
+  },
+  "mobileCalendarMonth11": "بهمن",
+  "@mobileCalendarMonth11": {
+    "description": "mobile.calendar.month11"
+  },
+  "mobileCalendarMonth12": "اسفند",
+  "@mobileCalendarMonth12": {
+    "description": "mobile.calendar.month12"
+  },
+  "mobileCalendarMonth2": "اردیبهشت",
+  "@mobileCalendarMonth2": {
+    "description": "mobile.calendar.month2"
+  },
+  "mobileCalendarMonth3": "خرداد",
+  "@mobileCalendarMonth3": {
+    "description": "mobile.calendar.month3"
+  },
+  "mobileCalendarMonth4": "تیر",
+  "@mobileCalendarMonth4": {
+    "description": "mobile.calendar.month4"
+  },
+  "mobileCalendarMonth5": "مرداد",
+  "@mobileCalendarMonth5": {
+    "description": "mobile.calendar.month5"
+  },
+  "mobileCalendarMonth6": "شهریور",
+  "@mobileCalendarMonth6": {
+    "description": "mobile.calendar.month6"
+  },
+  "mobileCalendarMonth7": "مهر",
+  "@mobileCalendarMonth7": {
+    "description": "mobile.calendar.month7"
+  },
+  "mobileCalendarMonth8": "آبان",
+  "@mobileCalendarMonth8": {
+    "description": "mobile.calendar.month8"
+  },
+  "mobileCalendarMonth9": "آذر",
+  "@mobileCalendarMonth9": {
+    "description": "mobile.calendar.month9"
+  },
+  "mobileCalendarWeekday1": "دوشنبه",
+  "@mobileCalendarWeekday1": {
+    "description": "mobile.calendar.weekday1"
+  },
+  "mobileCalendarWeekday2": "سه‌شنبه",
+  "@mobileCalendarWeekday2": {
+    "description": "mobile.calendar.weekday2"
+  },
+  "mobileCalendarWeekday3": "چهارشنبه",
+  "@mobileCalendarWeekday3": {
+    "description": "mobile.calendar.weekday3"
+  },
+  "mobileCalendarWeekday4": "پنجشنبه",
+  "@mobileCalendarWeekday4": {
+    "description": "mobile.calendar.weekday4"
+  },
+  "mobileCalendarWeekday5": "جمعه",
+  "@mobileCalendarWeekday5": {
+    "description": "mobile.calendar.weekday5"
+  },
+  "mobileCalendarWeekday6": "شنبه",
+  "@mobileCalendarWeekday6": {
+    "description": "mobile.calendar.weekday6"
+  },
+  "mobileCalendarWeekday7": "یکشنبه",
+  "@mobileCalendarWeekday7": {
+    "description": "mobile.calendar.weekday7"
+  },
+  "mobileConnectFooter": "گوشی فقط به کامپیوتری وصل می‌شود که حساب شما همین حالا روی آن باز است. این برنامه چیزی روی گوشی نگه نمی‌دارد.",
+  "@mobileConnectFooter": {
+    "description": "mobile.connect.footer"
+  },
+  "mobileConnectHidePassword": "پنهان کردن رمز عبور",
+  "@mobileConnectHidePassword": {
+    "description": "mobile.connect.hidePassword"
+  },
+  "mobileConnectOr": "یا",
+  "@mobileConnectOr": {
+    "description": "mobile.connect.or"
+  },
+  "mobileConnectPasswordLogin": "ورود با نام کاربری و رمز عبور",
+  "@mobileConnectPasswordLogin": {
+    "description": "mobile.connect.passwordLogin"
+  },
+  "mobileConnectQrLogin": "ورود با کد QR",
+  "@mobileConnectQrLogin": {
+    "description": "mobile.connect.qrLogin"
+  },
+  "mobileConnectSearchAgain": "دوباره جست‌وجو",
+  "@mobileConnectSearchAgain": {
+    "description": "mobile.connect.searchAgain"
+  },
+  "mobileConnectSearching": "در حال پیدا کردن کامپیوترهای مطب...",
+  "@mobileConnectSearching": {
+    "description": "mobile.connect.searching"
+  },
+  "mobileConnectShowPassword": "نمایش رمز عبور",
+  "@mobileConnectShowPassword": {
+    "description": "mobile.connect.showPassword"
+  },
+  "mobileConnectSubtitle": "اتصال به کامپیوتر مطب",
+  "@mobileConnectSubtitle": {
+    "description": "mobile.connect.subtitle"
+  },
+  "mobileDemoBanner": "نسخه‌ی نمایشی: به هیچ کامپیوتری وصل نیست و همه‌چیز ساختگی است.",
+  "@mobileDemoBanner": {
+    "description": "mobile.demo.banner"
+  },
+  "mobileDemoHint": "برای ورود: نام کاربری {username} و هر رمزی جز {password}.",
+  "@mobileDemoHint": {
+    "description": "mobile.demo.hint",
+    "placeholders": {
+      "password": {
+        "type": "String"
+      },
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileDemoLinkAppClosed": "بسته شدن برنامه‌ی کامپیوتر",
+  "@mobileDemoLinkAppClosed": {
+    "description": "mobile.demo.link.appClosed"
+  },
+  "mobileDemoLinkDrop": "قطع و وصل کوتاه (۵ ثانیه)",
+  "@mobileDemoLinkDrop": {
+    "description": "mobile.demo.link.drop"
+  },
+  "mobileDemoLinkDropWithReload": "قطع کوتاه و بارگیری دوباره",
+  "@mobileDemoLinkDropWithReload": {
+    "description": "mobile.demo.link.dropWithReload"
+  },
+  "mobileDemoLinkLocked": "قفل شدن کامپیوتر",
+  "@mobileDemoLinkLocked": {
+    "description": "mobile.demo.link.locked"
+  },
+  "mobileDemoLinkLost": "قطع اتصال و وصل نشدن دوباره",
+  "@mobileDemoLinkLost": {
+    "description": "mobile.demo.link.lost"
+  },
+  "mobileDemoLinkOffline": "کامپیوتر بی‌اینترنت (۱۵ ثانیه)",
+  "@mobileDemoLinkOffline": {
+    "description": "mobile.demo.link.offline"
+  },
+  "mobileDemoLinkReplaced": "وصل شدن گوشی دیگر",
+  "@mobileDemoLinkReplaced": {
+    "description": "mobile.demo.link.replaced"
+  },
+  "mobileDemoLinkRoleRemoved": "برداشتن اجازه‌ی گوشی",
+  "@mobileDemoLinkRoleRemoved": {
+    "description": "mobile.demo.link.roleRemoved"
+  },
+  "mobileDemoLinkRoleRemovedWhileAway": "برداشتن اجازه هنگام قطعی",
+  "@mobileDemoLinkRoleRemovedWhileAway": {
+    "description": "mobile.demo.link.roleRemovedWhileAway"
+  },
+  "mobileDemoLinkTitle": "وضعیت اتصال",
+  "@mobileDemoLinkTitle": {
+    "description": "mobile.demo.link.title"
+  },
+  "mobileDemoLoginComputerOlder": "برنامه‌ی کامپیوتر قدیمی است",
+  "@mobileDemoLoginComputerOlder": {
+    "description": "mobile.demo.login.computerOlder"
+  },
+  "mobileDemoLoginLocked": "تلاش زیاد",
+  "@mobileDemoLoginLocked": {
+    "description": "mobile.demo.login.locked"
+  },
+  "mobileDemoLoginNoSignedUsername": "کامپیوتر فقط کد QR می‌پذیرد",
+  "@mobileDemoLoginNoSignedUsername": {
+    "description": "mobile.demo.login.noSignedUsername"
+  },
+  "mobileDemoLoginNotOpen": "حساب جایی باز نیست",
+  "@mobileDemoLoginNotOpen": {
+    "description": "mobile.demo.login.notOpen"
+  },
+  "mobileDemoLoginNotOpenComputerOlder": "حساب باز نیست و یک کامپیوتر قدیمی است",
+  "@mobileDemoLoginNotOpenComputerOlder": {
+    "description": "mobile.demo.login.notOpenComputerOlder"
+  },
+  "mobileDemoLoginOk": "ورود موفق",
+  "@mobileDemoLoginOk": {
+    "description": "mobile.demo.login.ok"
+  },
+  "mobileDemoLoginPhoneOlder": "برنامه‌ی گوشی قدیمی است",
+  "@mobileDemoLoginPhoneOlder": {
+    "description": "mobile.demo.login.phoneOlder"
+  },
+  "mobileDemoLoginRole": "نقش اجازه ندارد",
+  "@mobileDemoLoginRole": {
+    "description": "mobile.demo.login.role"
+  },
+  "mobileDemoLoginTitle": "نتیجه‌ی ورود",
+  "@mobileDemoLoginTitle": {
+    "description": "mobile.demo.login.title"
+  },
+  "mobileDemoLoginVersionUnclear": "معلوم نیست کدام قدیمی است",
+  "@mobileDemoLoginVersionUnclear": {
+    "description": "mobile.demo.login.versionUnclear"
+  },
+  "mobileDemoLoginWithHistory": "ورود به گفت‌وگوی قبلی",
+  "@mobileDemoLoginWithHistory": {
+    "description": "mobile.demo.login.withHistory"
+  },
+  "mobileDemoLoginWithLongHistory": "ورود به گفت‌وگوی بلند",
+  "@mobileDemoLoginWithLongHistory": {
+    "description": "mobile.demo.login.withLongHistory"
+  },
+  "mobileDemoLoginWrongPassword": "رمز اشتباه",
+  "@mobileDemoLoginWrongPassword": {
+    "description": "mobile.demo.login.wrongPassword"
+  },
+  "mobileDemoOpen": "حالت‌ها",
+  "@mobileDemoOpen": {
+    "description": "mobile.demo.open"
+  },
+  "mobileDemoPeopleAlert1": "حساسیت به پنی‌سیلین",
+  "@mobileDemoPeopleAlert1": {
+    "description": "mobile.demo.people.alert1"
+  },
+  "mobileDemoPeopleAlert2": "دیابت",
+  "@mobileDemoPeopleAlert2": {
+    "description": "mobile.demo.people.alert2"
+  },
+  "mobileDemoPeopleColleague1": "نرگس توکلی",
+  "@mobileDemoPeopleColleague1": {
+    "description": "mobile.demo.people.colleague1"
+  },
+  "mobileDemoPeopleColleague2": "دکتر سارا محمدی",
+  "@mobileDemoPeopleColleague2": {
+    "description": "mobile.demo.people.colleague2"
+  },
+  "mobileDemoPeopleColleague3": "دکتر امیرحسین شریعتمداری‌نژاد اصفهانی",
+  "@mobileDemoPeopleColleague3": {
+    "description": "mobile.demo.people.colleague3"
+  },
+  "mobileDemoPeopleFather1": "علی",
+  "@mobileDemoPeopleFather1": {
+    "description": "mobile.demo.people.father1"
+  },
+  "mobileDemoPeopleFather2": "حسن",
+  "@mobileDemoPeopleFather2": {
+    "description": "mobile.demo.people.father2"
+  },
+  "mobileDemoPeopleMissingFirst": "مینا",
+  "@mobileDemoPeopleMissingFirst": {
+    "description": "mobile.demo.people.missingFirst"
+  },
+  "mobileDemoPeopleMissingLast": "کریمی",
+  "@mobileDemoPeopleMissingLast": {
+    "description": "mobile.demo.people.missingLast"
+  },
+  "mobileDemoPeopleOther": "مریم صادقی",
+  "@mobileDemoPeopleOther": {
+    "description": "mobile.demo.people.other"
+  },
+  "mobileDemoPeoplePatientFirst": "رضا",
+  "@mobileDemoPeoplePatientFirst": {
+    "description": "mobile.demo.people.patientFirst"
+  },
+  "mobileDemoPeoplePatientLast": "احمدی",
+  "@mobileDemoPeoplePatientLast": {
+    "description": "mobile.demo.people.patientLast"
+  },
+  "mobileDemoReply": "انجام شد. کارت بالا نتیجه را نشان می‌دهد.",
+  "@mobileDemoReply": {
+    "description": "mobile.demo.reply"
+  },
+  "mobileDemoScanCancelled": "انصراف روی کامپیوتر",
+  "@mobileDemoScanCancelled": {
+    "description": "mobile.demo.scan.cancelled"
+  },
+  "mobileDemoScanExpired": "کد منقضی",
+  "@mobileDemoScanExpired": {
+    "description": "mobile.demo.scan.expired"
+  },
+  "mobileDemoScanRight": "کد درست",
+  "@mobileDemoScanRight": {
+    "description": "mobile.demo.scan.right"
+  },
+  "mobileDemoScanTitle": "نتیجه‌ی اسکن",
+  "@mobileDemoScanTitle": {
+    "description": "mobile.demo.scan.title"
+  },
+  "mobileDemoScanWrongComputer": "کد کامپیوتر دیگر",
+  "@mobileDemoScanWrongComputer": {
+    "description": "mobile.demo.scan.wrongComputer"
+  },
+  "mobileDemoSearchComputerOlder": "فقط کامپیوتر با برنامه‌ی قدیمی",
+  "@mobileDemoSearchComputerOlder": {
+    "description": "mobile.demo.search.computerOlder"
+  },
+  "mobileDemoSearchFound": "چند کامپیوتر پیدا شود",
+  "@mobileDemoSearchFound": {
+    "description": "mobile.demo.search.found"
+  },
+  "mobileDemoSearchNoAccount": "روی هیچ کامپیوتری حساب باز نباشد",
+  "@mobileDemoSearchNoAccount": {
+    "description": "mobile.demo.search.noAccount"
+  },
+  "mobileDemoSearchNoComputer": "هیچ کامپیوتری پیدا نشود",
+  "@mobileDemoSearchNoComputer": {
+    "description": "mobile.demo.search.noComputer"
+  },
+  "mobileDemoSearchPhoneOlder": "فقط کامپیوتر با برنامه‌ی جدیدتر",
+  "@mobileDemoSearchPhoneOlder": {
+    "description": "mobile.demo.search.phoneOlder"
+  },
+  "mobileDemoSearchSingle": "فقط یک کامپیوتر پیدا شود",
+  "@mobileDemoSearchSingle": {
+    "description": "mobile.demo.search.single"
+  },
+  "mobileDemoSearchTitle": "پیدا کردن کامپیوترها",
+  "@mobileDemoSearchTitle": {
+    "description": "mobile.demo.search.title"
+  },
+  "mobileDemoSearchVersionUnclear": "کامپیوترهای قدیمی‌تر و جدیدتر",
+  "@mobileDemoSearchVersionUnclear": {
+    "description": "mobile.demo.search.versionUnclear"
+  },
+  "mobileDemoTitle": "حالت‌های نسخه‌ی نمایشی",
+  "@mobileDemoTitle": {
+    "description": "mobile.demo.title"
+  },
+  "mobileDemoTurnAutomatic": "ثبت خودکار",
+  "@mobileDemoTurnAutomatic": {
+    "description": "mobile.demo.turn.automatic"
+  },
+  "mobileDemoTurnBook": "ثبت نوبت با کارت تأیید",
+  "@mobileDemoTurnBook": {
+    "description": "mobile.demo.turn.book"
+  },
+  "mobileDemoTurnBusy": "درخواست هم‌زمان زیاد",
+  "@mobileDemoTurnBusy": {
+    "description": "mobile.demo.turn.busy"
+  },
+  "mobileDemoTurnCancel": "لغو نوبت",
+  "@mobileDemoTurnCancel": {
+    "description": "mobile.demo.turn.cancel"
+  },
+  "mobileDemoTurnChooser": "دو بیمار هم‌نام",
+  "@mobileDemoTurnChooser": {
+    "description": "mobile.demo.turn.chooser"
+  },
+  "mobileDemoTurnClash": "نوبت هم‌زمان",
+  "@mobileDemoTurnClash": {
+    "description": "mobile.demo.turn.clash"
+  },
+  "mobileDemoTurnConversationEnd": "پایان گفت‌وگو",
+  "@mobileDemoTurnConversationEnd": {
+    "description": "mobile.demo.turn.conversationEnd"
+  },
+  "mobileDemoTurnDateChoice": "انتخاب روز",
+  "@mobileDemoTurnDateChoice": {
+    "description": "mobile.demo.turn.dateChoice"
+  },
+  "mobileDemoTurnDayList": "نوبت‌های یک روز",
+  "@mobileDemoTurnDayList": {
+    "description": "mobile.demo.turn.dayList"
+  },
+  "mobileDemoTurnDenied": "بدون دسترسی",
+  "@mobileDemoTurnDenied": {
+    "description": "mobile.demo.turn.denied"
+  },
+  "mobileDemoTurnMove": "جابه‌جا کردن نوبت",
+  "@mobileDemoTurnMove": {
+    "description": "mobile.demo.turn.move"
+  },
+  "mobileDemoTurnNotChecked": "کامپیوترهای دیگر بررسی نشدند",
+  "@mobileDemoTurnNotChecked": {
+    "description": "mobile.demo.turn.notChecked"
+  },
+  "mobileDemoTurnNotFound": "بیمار پیدا نشد",
+  "@mobileDemoTurnNotFound": {
+    "description": "mobile.demo.turn.notFound"
+  },
+  "mobileDemoTurnNotFoundNoCreate": "بیمار پیدا نشد، بدون اجازه‌ی ثبت",
+  "@mobileDemoTurnNotFoundNoCreate": {
+    "description": "mobile.demo.turn.notFoundNoCreate"
+  },
+  "mobileDemoTurnPatient": "کارت بیمار با هشدار",
+  "@mobileDemoTurnPatient": {
+    "description": "mobile.demo.turn.patient"
+  },
+  "mobileDemoTurnRetry": "خطا با تلاش دوباره",
+  "@mobileDemoTurnRetry": {
+    "description": "mobile.demo.turn.retry"
+  },
+  "mobileDemoTurnTimeChoice": "انتخاب ساعت",
+  "@mobileDemoTurnTimeChoice": {
+    "description": "mobile.demo.turn.timeChoice"
+  },
+  "mobileDemoTurnTitle": "درخواست نمونه",
+  "@mobileDemoTurnTitle": {
+    "description": "mobile.demo.turn.title"
+  },
+  "mobileDemoTurnTooMany": "نتیجه‌ی زیاد",
+  "@mobileDemoTurnTooMany": {
+    "description": "mobile.demo.turn.tooMany"
+  },
+  "mobileEndedLocked": "روی کامپیوتر قفل شد یا از حساب خارج شدید؛ اتصال تمام شد.",
+  "@mobileEndedLocked": {
+    "description": "mobile.ended.locked"
+  },
+  "mobileEndedLost": "اتصال به کامپیوتر قطع شد.",
+  "@mobileEndedLost": {
+    "description": "mobile.ended.lost"
+  },
+  "mobileEndedReplaced": "از گوشی دیگری به این حساب وصل شدید.",
+  "@mobileEndedReplaced": {
+    "description": "mobile.ended.replaced"
+  },
+  "mobileErrorsLockedHint": "حساب شما روی کامپیوتر باز می‌ماند. می‌توانید با کد QR هم وارد شوید.",
+  "@mobileErrorsLockedHint": {
+    "description": "mobile.errors.lockedHint"
+  },
+  "mobileErrorsLockedHours": "چند بار پشت سر هم رمز اشتباه وارد شد. {hours} ساعت دیگر دوباره امتحان کنید.",
+  "@mobileErrorsLockedHours": {
+    "description": "mobile.errors.lockedHours",
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileErrorsNoAccount": "کامپیوترهای مطب پیدا شدند، اما روی هیچ‌کدام حسابی باز نیست.",
+  "@mobileErrorsNoAccount": {
+    "description": "mobile.errors.noAccount"
+  },
+  "mobileErrorsNoComputer": "هیچ کامپیوتری از مطب پیدا نشد.",
+  "@mobileErrorsNoComputer": {
+    "description": "mobile.errors.noComputer"
+  },
+  "mobileErrorsNoComputerHint": "گوشی باید به Wi-Fi مطب وصل باشد و برنامه روی کامپیوتر باز باشد.",
+  "@mobileErrorsNoComputerHint": {
+    "description": "mobile.errors.noComputerHint"
+  },
+  "mobileErrorsNotOpenHint": "اول روی کامپیوتر وارد شوید، بعد دوباره «ورود» را بزنید.",
+  "@mobileErrorsNotOpenHint": {
+    "description": "mobile.errors.notOpenHint"
+  },
+  "mobileErrorsNotOpenTitle": "این حساب الان روی هیچ کامپیوتری از مطب باز نیست.",
+  "@mobileErrorsNotOpenTitle": {
+    "description": "mobile.errors.notOpenTitle"
+  },
+  "mobileErrorsQrBusy": "این کامپیوتر الان کدی را نشان می‌دهد یا چند بار پشت سر هم درخواست شده است. کمی بعد دوباره امتحان کنید.",
+  "@mobileErrorsQrBusy": {
+    "description": "mobile.errors.qrBusy"
+  },
+  "mobileErrorsQrCancelled": "کد روی کامپیوتر لغو شد. کمی بعد دوباره درخواست کنید.",
+  "@mobileErrorsQrCancelled": {
+    "description": "mobile.errors.qrCancelled"
+  },
+  "mobileErrorsQrInvalid": "این کد دیگر معتبر نیست. دوباره درخواست کنید.",
+  "@mobileErrorsQrInvalid": {
+    "description": "mobile.errors.qrInvalid"
+  },
+  "mobileErrorsRoleHint": "مدیر مطب می‌تواند این اجازه را روی همان کامپیوتر، در «نقش‌ها و دسترسی‌ها» بدهد.",
+  "@mobileErrorsRoleHint": {
+    "description": "mobile.errors.roleHint"
+  },
+  "mobileErrorsRoleNotAllowed": "نقش شما اجازه‌ی «{permission}» را ندارد.",
+  "@mobileErrorsRoleNotAllowed": {
+    "description": "mobile.errors.roleNotAllowed",
+    "placeholders": {
+      "permission": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileErrorsSignInFirst": "اول روی کامپیوتر وارد شوید.",
+  "@mobileErrorsSignInFirst": {
+    "description": "mobile.errors.signInFirst"
+  },
+  "mobileErrorsTooManyAttempts": "چند بار پشت سر هم رمز اشتباه وارد شد. {minutes} دقیقه‌ی دیگر دوباره امتحان کنید.",
+  "@mobileErrorsTooManyAttempts": {
+    "description": "mobile.errors.tooManyAttempts",
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileErrorsUnexpected": "کار انجام نشد. دوباره امتحان کنید.",
+  "@mobileErrorsUnexpected": {
+    "description": "mobile.errors.unexpected"
+  },
+  "mobileErrorsUpdateBoth": "برنامه را هم روی کامپیوتر و هم روی گوشی به‌روز کنید.",
+  "@mobileErrorsUpdateBoth": {
+    "description": "mobile.errors.updateBoth"
+  },
+  "mobileErrorsUpdateComputer": "برنامه‌ی کامپیوتر را به‌روز کنید.",
+  "@mobileErrorsUpdateComputer": {
+    "description": "mobile.errors.updateComputer"
+  },
+  "mobileErrorsUpdateHint": "تا آن موقع می‌توانید با کد QR وارد شوید.",
+  "@mobileErrorsUpdateHint": {
+    "description": "mobile.errors.updateHint"
+  },
+  "mobileErrorsUpdatePhone": "برنامه‌ی گوشی را به‌روز کنید.",
+  "@mobileErrorsUpdatePhone": {
+    "description": "mobile.errors.updatePhone"
+  },
+  "mobileErrorsWrongPassword": "رمز عبور اشتباه است.",
+  "@mobileErrorsWrongPassword": {
+    "description": "mobile.errors.wrongPassword"
+  },
+  "mobileQrBack": "بازگشت",
+  "@mobileQrBack": {
+    "description": "mobile.qr.back"
+  },
+  "mobileQrCameraAlternative": "بدون دوربین هم می‌توانید با نام کاربری و رمز عبور وارد شوید.",
+  "@mobileQrCameraAlternative": {
+    "description": "mobile.qr.cameraAlternative"
+  },
+  "mobileQrCameraFailed": "دوربین باز نشد. دوباره امتحان کنید یا با نام کاربری و رمز عبور وارد شوید.",
+  "@mobileQrCameraFailed": {
+    "description": "mobile.qr.cameraFailed"
+  },
+  "mobileQrCameraText": "برای اسکن کد، در تنظیمات گوشی برای «دندان هوشمند» اجازه‌ی دوربین را بدهید.",
+  "@mobileQrCameraText": {
+    "description": "mobile.qr.cameraText"
+  },
+  "mobileQrCameraTitle": "دوربین اجازه ندارد",
+  "@mobileQrCameraTitle": {
+    "description": "mobile.qr.cameraTitle"
+  },
+  "mobileQrCancel": "انصراف",
+  "@mobileQrCancel": {
+    "description": "mobile.qr.cancel"
+  },
+  "mobileQrChoose": "کامپیوتر خود را انتخاب کنید",
+  "@mobileQrChoose": {
+    "description": "mobile.qr.choose"
+  },
+  "mobileQrListHint": "نام همکاری که روی هر کامپیوتر وارد شده، و نام کامپیوتر زیر آن. کد روی همان کامپیوتر نشان داده می‌شود.",
+  "@mobileQrListHint": {
+    "description": "mobile.qr.listHint"
+  },
+  "mobileQrPhoneSettings": "تنظیمات گوشی",
+  "@mobileQrPhoneSettings": {
+    "description": "mobile.qr.phoneSettings"
+  },
+  "mobileQrPickAgain": "کامپیوتر را دوباره از فهرست انتخاب کنید.",
+  "@mobileQrPickAgain": {
+    "description": "mobile.qr.pickAgain"
+  },
+  "mobileQrRead": "کد خوانده شد. در حال اتصال...",
+  "@mobileQrRead": {
+    "description": "mobile.qr.read"
+  },
+  "mobileQrScanHint": "گوشی را طوری بگیرید که کد در کادر جا شود.",
+  "@mobileQrScanHint": {
+    "description": "mobile.qr.scanHint"
+  },
+  "mobileQrScanTitle": "کد روی صفحه‌ی کامپیوتر را اسکن کنید",
+  "@mobileQrScanTitle": {
+    "description": "mobile.qr.scanTitle"
+  },
+  "mobileQrShownOn": "کد روی صفحه‌ی کامپیوتر {computer} نمایش داده شد",
+  "@mobileQrShownOn": {
+    "description": "mobile.qr.shownOn",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileQrStale": "این کامپیوتر الان در دسترس نیست. فهرست تازه شد.",
+  "@mobileQrStale": {
+    "description": "mobile.qr.stale"
+  },
+  "mobileQrViewfinder": "کادر اسکن دوربین",
+  "@mobileQrViewfinder": {
+    "description": "mobile.qr.viewfinder"
+  },
+  "mobileQrWrongComputer": "این کد مال کامپیوتر {computer} نیست. کد روی صفحه‌ی همان کامپیوتر را اسکن کنید.",
+  "@mobileQrWrongComputer": {
+    "description": "mobile.qr.wrongComputer",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileTestBuildAppName": "دندان آزمایشی",
+  "@mobileTestBuildAppName": {
+    "description": "mobile.testBuild.appName"
+  },
+  "mobileTestBuildBanner": "نسخه‌ی آزمایشی: فقط با بیمار و اطلاعات ساختگی امتحان کنید.",
+  "@mobileTestBuildBanner": {
+    "description": "mobile.testBuild.banner"
+  },
+  "patientsAlertsSeveritiesCritical": "بحرانی",
+  "@patientsAlertsSeveritiesCritical": {
+    "description": "patients.alerts.severities.critical"
+  },
+  "patientsAlertsSeveritiesInfo": "اطلاع",
+  "@patientsAlertsSeveritiesInfo": {
+    "description": "patients.alerts.severities.info"
+  },
+  "patientsAlertsSeveritiesWarning": "هشدار",
+  "@patientsAlertsSeveritiesWarning": {
+    "description": "patients.alerts.severities.warning"
+  },
+  "rolesPermissionsAiAppointmentsAutoCreate": "ثبت نوبت با دندان هوشمند بدون تأیید، وقتی همه‌چیز روشن است",
+  "@rolesPermissionsAiAppointmentsAutoCreate": {
+    "description": "roles.permissions.ai.appointments.autoCreate"
+  },
+  "rolesPermissionsAiAppointmentsCancel": "لغو نوبت با دندان هوشمند",
+  "@rolesPermissionsAiAppointmentsCancel": {
+    "description": "roles.permissions.ai.appointments.cancel"
+  },
+  "rolesPermissionsAiAppointmentsCreate": "ثبت نوبت با دندان هوشمند (با تأیید)",
+  "@rolesPermissionsAiAppointmentsCreate": {
+    "description": "roles.permissions.ai.appointments.create"
+  },
+  "rolesPermissionsAiAppointmentsEdit": "جابه‌جایی نوبت با دندان هوشمند",
+  "@rolesPermissionsAiAppointmentsEdit": {
+    "description": "roles.permissions.ai.appointments.edit"
+  },
+  "rolesPermissionsAiAppointmentsView": "دیدن نوبت‌ها با دندان هوشمند",
+  "@rolesPermissionsAiAppointmentsView": {
+    "description": "roles.permissions.ai.appointments.view"
+  },
+  "rolesPermissionsAiAudit": "دیدن گزارش کارهای دندان هوشمند",
+  "@rolesPermissionsAiAudit": {
+    "description": "roles.permissions.ai.audit"
+  },
+  "rolesPermissionsAiPatientsSearch": "پیدا کردن بیمار با دندان هوشمند",
+  "@rolesPermissionsAiPatientsSearch": {
+    "description": "roles.permissions.ai.patients.search"
+  },
+  "rolesPermissionsAiUse": "استفاده از دندان هوشمند",
+  "@rolesPermissionsAiUse": {
+    "description": "roles.permissions.ai.use"
+  },
+  "rolesPermissionsAppointmentsCancel": "لغو نوبت",
+  "@rolesPermissionsAppointmentsCancel": {
+    "description": "roles.permissions.appointments.cancel"
+  },
+  "rolesPermissionsAppointmentsCreate": "ثبت نوبت",
+  "@rolesPermissionsAppointmentsCreate": {
+    "description": "roles.permissions.appointments.create"
+  },
+  "rolesPermissionsAppointmentsEdit": "تغییر نوبت",
+  "@rolesPermissionsAppointmentsEdit": {
+    "description": "roles.permissions.appointments.edit"
+  },
+  "rolesPermissionsAppointmentsView": "دیدن نوبت‌ها",
+  "@rolesPermissionsAppointmentsView": {
+    "description": "roles.permissions.appointments.view"
+  },
+  "rolesPermissionsColleaguePaymentsOwn": "دیدن پرداخت‌های مطب به خود",
+  "@rolesPermissionsColleaguePaymentsOwn": {
+    "description": "roles.permissions.colleaguePayments.own"
+  },
+  "rolesPermissionsColleaguePaymentsRecord": "ثبت، ویرایش و حذف پرداخت به همکاران",
+  "@rolesPermissionsColleaguePaymentsRecord": {
+    "description": "roles.permissions.colleaguePayments.record"
+  },
+  "rolesPermissionsColleaguePaymentsViewAll": "دیدن پرداخت‌های همه‌ی همکاران (حقوق، مساعده، پاداش و...)",
+  "@rolesPermissionsColleaguePaymentsViewAll": {
+    "description": "roles.permissions.colleaguePayments.viewAll"
+  },
+  "rolesPermissionsDatabaseBackup": "گرفتن نسخه‌ی پشتیبان",
+  "@rolesPermissionsDatabaseBackup": {
+    "description": "roles.permissions.database.backup"
+  },
+  "rolesPermissionsDatabaseClear": "پاک کردن همه‌ی اطلاعات این کامپیوتر",
+  "@rolesPermissionsDatabaseClear": {
+    "description": "roles.permissions.database.clear"
+  },
+  "rolesPermissionsDatabaseRestore": "بازیابی نسخه‌ی پشتیبان",
+  "@rolesPermissionsDatabaseRestore": {
+    "description": "roles.permissions.database.restore"
+  },
+  "rolesPermissionsEmployeesAdd": "افزودن همکار به مطب",
+  "@rolesPermissionsEmployeesAdd": {
+    "description": "roles.permissions.employees.add"
+  },
+  "rolesPermissionsEmployeesEdit": "ویرایش مشخصات همکارانی که هنوز ثبت‌نام نکرده‌اند (پزشک بودن همکاران ثبت‌نام‌کرده: فقط صاحب امتیاز مطب)",
+  "@rolesPermissionsEmployeesEdit": {
+    "description": "roles.permissions.employees.edit"
+  },
+  "rolesPermissionsEmployeesEmployment": "پایان دادن و از سرگیری همکاری همکاران (فقط صاحب امتیاز مطب)",
+  "@rolesPermissionsEmployeesEmployment": {
+    "description": "roles.permissions.employees.employment"
+  },
+  "rolesPermissionsEmployeesRoles": "مدیریت نقش‌ها و تعیین نقش همکاران",
+  "@rolesPermissionsEmployeesRoles": {
+    "description": "roles.permissions.employees.roles"
+  },
+  "rolesPermissionsEmployeesView": "دیدن همکاران و سابقه همکاری آن‌ها",
+  "@rolesPermissionsEmployeesView": {
+    "description": "roles.permissions.employees.view"
+  },
+  "rolesPermissionsExpensesManageAll": "ویرایش و حذف هزینه‌ها و فاکتورهایی که دیگران ثبت کرده‌اند",
+  "@rolesPermissionsExpensesManageAll": {
+    "description": "roles.permissions.expenses.manageAll"
+  },
+  "rolesPermissionsExpensesRecord": "ثبت هزینه، فاکتور و پرداخت فاکتور",
+  "@rolesPermissionsExpensesRecord": {
+    "description": "roles.permissions.expenses.record"
+  },
+  "rolesPermissionsExpensesView": "دیدن هزینه‌های مطب، فاکتورها و بدهی به تأمین‌کنندگان",
+  "@rolesPermissionsExpensesView": {
+    "description": "roles.permissions.expenses.view"
+  },
+  "rolesPermissionsFinanceManageAll": "ویرایش و حذف پرداخت‌هایی که دیگران ثبت کرده‌اند",
+  "@rolesPermissionsFinanceManageAll": {
+    "description": "roles.permissions.finance.manageAll"
+  },
+  "rolesPermissionsFinanceRecord": "ثبت هزینه‌ی درمان، پرداخت و تخفیف",
+  "@rolesPermissionsFinanceRecord": {
+    "description": "roles.permissions.finance.record"
+  },
+  "rolesPermissionsFinanceView": "دیدن هزینه‌ها، پرداخت‌ها و بدهی‌ها",
+  "@rolesPermissionsFinanceView": {
+    "description": "roles.permissions.finance.view"
+  },
+  "rolesPermissionsMessagesUse": "دیدن همکاران آنلاین در شبکه و پیام دادن به آن‌ها",
+  "@rolesPermissionsMessagesUse": {
+    "description": "roles.permissions.messages.use"
+  },
+  "rolesPermissionsMobileUse": "استفاده از دندان هوشمند در گوشی",
+  "@rolesPermissionsMobileUse": {
+    "description": "roles.permissions.mobile.use"
+  },
+  "rolesPermissionsPatientsAlerts": "ثبت و حذف هشدارهای پزشکی",
+  "@rolesPermissionsPatientsAlerts": {
+    "description": "roles.permissions.patients.alerts"
+  },
+  "rolesPermissionsPatientsCreate": "ثبت بیمار جدید",
+  "@rolesPermissionsPatientsCreate": {
+    "description": "roles.permissions.patients.create"
+  },
+  "rolesPermissionsPatientsEdit": "ویرایش مشخصات بیمار",
+  "@rolesPermissionsPatientsEdit": {
+    "description": "roles.permissions.patients.edit"
+  },
+  "rolesPermissionsPatientsHistory": "دیدن سابقه‌ی درمان بیمار در مطب‌های دیگر",
+  "@rolesPermissionsPatientsHistory": {
+    "description": "roles.permissions.patients.history"
+  },
+  "rolesPermissionsPatientsView": "دیدن فهرست و پرونده‌ی بیماران",
+  "@rolesPermissionsPatientsView": {
+    "description": "roles.permissions.patients.view"
+  },
+  "rolesPermissionsReportsTreatments": "دیدن گزارش درمان‌ها در یک بازه‌ی تاریخ: بیمار، هزینه، دریافتی و مانده‌ی هر درمان",
+  "@rolesPermissionsReportsTreatments": {
+    "description": "roles.permissions.reports.treatments"
+  },
+  "rolesPermissionsReportsView": "دیدن خلاصه مالی: درآمد، هزینه‌ها، سود، طلب از بیماران و آمار درمان‌ها و نوبت‌ها",
+  "@rolesPermissionsReportsView": {
+    "description": "roles.permissions.reports.view"
+  },
+  "rolesPermissionsSettingsClinic": "تغییر تنظیمات مطب، مانند واحد پول",
+  "@rolesPermissionsSettingsClinic": {
+    "description": "roles.permissions.settings.clinic"
+  },
+  "rolesPermissionsSuppliersManage": "افزودن، ویرایش و بایگانی تأمین‌کنندگان",
+  "@rolesPermissionsSuppliersManage": {
+    "description": "roles.permissions.suppliers.manage"
+  },
+  "rolesPermissionsSuppliersView": "دیدن تأمین‌کنندگان",
+  "@rolesPermissionsSuppliersView": {
+    "description": "roles.permissions.suppliers.view"
+  },
+  "rolesPermissionsTreatmentsCreate": "ثبت درمان",
+  "@rolesPermissionsTreatmentsCreate": {
+    "description": "roles.permissions.treatments.create"
+  },
+  "rolesPermissionsTreatmentsDelete": "حذف درمان",
+  "@rolesPermissionsTreatmentsDelete": {
+    "description": "roles.permissions.treatments.delete"
+  },
+  "rolesPermissionsTreatmentsEdit": "ویرایش درمان",
+  "@rolesPermissionsTreatmentsEdit": {
+    "description": "roles.permissions.treatments.edit"
+  },
+  "rolesPermissionsTreatmentsView": "دیدن درمان‌های بیمار",
+  "@rolesPermissionsTreatmentsView": {
+    "description": "roles.permissions.treatments.view"
+  },
+  "rolesPermissionsWorkHoursManageAll": "ثبت، ویرایش و حذف ساعات کاری دیگران",
+  "@rolesPermissionsWorkHoursManageAll": {
+    "description": "roles.permissions.workHours.manageAll"
+  },
+  "rolesPermissionsWorkHoursOwn": "ثبت ورود و خروج خود",
+  "@rolesPermissionsWorkHoursOwn": {
+    "description": "roles.permissions.workHours.own"
+  },
+  "rolesPermissionsWorkHoursViewAll": "دیدن ساعات کاری و گزارش همه‌ی همکاران",
+  "@rolesPermissionsWorkHoursViewAll": {
+    "description": "roles.permissions.workHours.viewAll"
+  }
+}

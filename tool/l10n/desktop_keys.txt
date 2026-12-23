@@ -1,0 +1,12 @@
+# Keys the phone takes from the desktop's fa.json (dental-desktop/src/locales/fa.json), the only source of Persian
+# text (spec: Languages and text). One key per line; a trailing ".*" takes every key under that group.
+# A key or group missing from the desktop file fails the generation.
+assistant.*
+auth.fields.username
+auth.fields.password
+auth.login.submit
+auth.login.working
+appointments.noDoctor
+patients.alerts.severities.*
+roles.permissions.*
+dateFormat.weekdayDayMonthYear

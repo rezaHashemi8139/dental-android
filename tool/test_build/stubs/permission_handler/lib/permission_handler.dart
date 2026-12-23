@@ -1,0 +1,15 @@
+/// The part of permission_handler the app uses. Every permission is refused, and nothing opens.
+enum Permission {
+  camera;
+
+  Future<PermissionStatus> request() async => PermissionStatus.denied;
+}
+
+enum PermissionStatus {
+  granted,
+  denied;
+
+  bool get isGranted => this == granted;
+}
+
+Future<bool> openAppSettings() async => false;

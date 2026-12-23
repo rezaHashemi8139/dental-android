@@ -1,0 +1,7 @@
+name: permission_handler
+description: "Stand-in for the test build: every permission is refused."
+publish_to: 'none'
+version: 13.1.1
+
+environment:
+  sdk: ^3.14.0

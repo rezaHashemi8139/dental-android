@@ -1,0 +1,11 @@
+name: flutter_zxing
+description: "Stand-in for the test build: a scanner that shows nothing and reads nothing."
+publish_to: 'none'
+version: 4.2.0
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
