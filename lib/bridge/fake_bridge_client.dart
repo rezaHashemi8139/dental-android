@@ -1,0 +1,591 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import 'assistant_models.dart';
+import 'bridge_client.dart';
+
+/// What the next search finds.
+enum DemoSearch { found, single, noComputer, noAccount, computerOlder, phoneOlder, versionUnclear }
+
+/// How the next login ends; [withHistory] opens an earlier conversation that is still open (FR-22).
+enum DemoLogin {
+  ok,
+  withHistory,
+  withLongHistory,
+  notOpen,
+  wrongPassword,
+  locked,
+  role,
+  noSignedUsername,
+  computerOlder,
+  phoneOlder,
+  versionUnclear,
+  notOpenComputerOlder,
+}
+
+/// The codes [FakeBridgeClient.submitQr] knows; any other text counts as the right code.
+enum DemoScan { right, wrongComputer, expired, cancelled }
+
+/// How the next message is answered.
+enum DemoTurn {
+  book,
+  move,
+  cancel,
+  clash,
+  notChecked,
+  chooser,
+  dayList,
+  patient,
+  notFound,
+  notFoundNoCreate,
+  tooMany,
+  denied,
+  automatic,
+  dateChoice,
+  timeChoice,
+  retry,
+  busy,
+  conversationEnd,
+}
+
+enum DemoLink { offline, drop, dropWithReload, lost, appClosed, locked, replaced, roleRemoved, roleRemovedWhileAway }
+
+/// The invented people and lines the fake shows (from the locale in the app, so names are Persian there).
+class DemoPeople {
+  const DemoPeople({
+    this.colleague1 = 'Colleague One',
+    this.colleague2 = 'Doctor Two',
+    this.colleague3 = 'Doctor With A Very Long Full Name Three',
+    this.patientFirst = 'Test',
+    this.patientLast = 'Patient',
+    this.father1 = 'Father One',
+    this.father2 = 'Father Two',
+    this.other = 'Other Patient',
+    this.missingFirst = 'Missing',
+    this.missingLast = 'Person',
+    this.alert1 = 'Allergy',
+    this.alert2 = 'Condition',
+    this.request = 'Book an appointment.',
+    this.reply = 'Done.',
+  });
+
+  final String colleague1;
+  final String colleague2;
+  final String colleague3;
+  final String patientFirst;
+  final String patientLast;
+  final String father1;
+  final String father2;
+  final String other;
+  final String missingFirst;
+  final String missingLast;
+  final String alert1;
+  final String alert2;
+  final String request;
+  final String reply;
+}
+
+/// Drives every state of the UI without a computer, until the Rust bridge is wired in. It opens no
+/// connection, and refuses to exist in a release build. The demo bar (lib/demo/) shows on every screen while this client is in use, and its list
+/// picks what happens next.
+class FakeBridgeClient implements BridgeClient {
+  FakeBridgeClient({
+    this.people = const DemoPeople(),
+    this.step = const Duration(milliseconds: 600),
+    this.searchTime = const Duration(milliseconds: 1500),
+    @visibleForTesting bool releaseMode = kReleaseMode,
+  }) {
+    // Any password "works" here and the bookings are invented: never in an app that can reach a clinic.
+    if (kReleaseMode || releaseMode) throw StateError('The fake bridge client does not run in a release build');
+    _discovery = StreamController<Discovery>.broadcast(onListen: () => _discovery.add(_current));
+    unawaited(searchAgain());
+  }
+
+  final DemoPeople people;
+
+  /// Pause between the steps of a fake turn.
+  final Duration step;
+  final Duration searchTime;
+
+  static const username = 'n.tavakoli';
+  static const wrongPassword = 'wrong';
+  static const maxWrongPasswords = 5;
+  static const lockMinutes = 5;
+  static const qrTime = Duration(minutes: 2);
+  static const undoTime = Duration(minutes: 5);
+  static const offlineTime = Duration(seconds: 15);
+  static const dropTime = Duration(seconds: 5);
+  static const backgroundTime = Duration(minutes: 2);
+
+  /// As the computer: one more request at the same moment is refused.
+  static const maxRequests = 8;
+
+  /// As the computer: the newest messages of a long conversation.
+  static const maxHistory = 100;
+
+  /// Picking it from the list finds it locked meanwhile (AC-10).
+  static const staleComputer = 'pc-2';
+
+  /// Always busy with another phone's code (AC-15).
+  static const busyComputer = 'pc-3';
+
+  late final computers = [
+    Computer(id: 'pc-1', fullName: people.colleague1, hostname: 'DESKTOP-7F3K2QJ'),
+    Computer(id: staleComputer, fullName: people.colleague1, hostname: 'DESKTOP-M2R8XKD'),
+    Computer(id: busyComputer, fullName: people.colleague2, hostname: 'DESKTOP-4HN0QWE'),
+    Computer(id: 'pc-4', fullName: people.colleague3, hostname: 'RECEPTION-WORKSTATION-02'),
+  ];
+
+  late final _patient = PatientView(
+    id: 'p1',
+    firstName: people.patientFirst,
+    lastName: people.patientLast,
+    fatherName: people.father1,
+    fileNumber: 1248,
+    maskedPhone: '…4521',
+    nextAppointment: _dayAt(7, 16),
+  );
+  late final _namesake = PatientView(
+    id: 'p2',
+    firstName: people.patientFirst,
+    lastName: people.patientLast,
+    fatherName: people.father2,
+    fileNumber: 3310,
+    maskedPhone: '…9902',
+  );
+
+  late final StreamController<Discovery> _discovery;
+  final _qrClosed = StreamController<QrCloseReason>.broadcast();
+
+  /// The open session and its events; null when there is none.
+  Session? _open;
+  StreamController<SessionEvent>? _events;
+  Discovery _current = const Discovery(DiscoveryStatus.searching);
+
+  DemoSearch search = DemoSearch.found;
+  DemoLogin? nextLogin;
+  DemoTurn nextTurn = DemoTurn.book;
+
+  List<Computer> _listed = const [];
+  int _searches = 0;
+  int _wrongInARow = 0;
+  int _tokens = 0;
+  int _turns = 0;
+  Computer? _qrTarget;
+  Timer? _qrTimer;
+  final _linkTimers = <Timer>[];
+  Timer? _backgroundTimer;
+  bool _visible = true;
+  int _requests = 0;
+  Completer<void>? _stop;
+
+  /// What each card button does, by its token.
+  final _actions = <String, CardAction>{};
+
+  @override
+  Stream<Discovery> get discovery => _discovery.stream;
+
+  @override
+  Stream<QrCloseReason> get qrClosed => _qrClosed.stream;
+
+  void _setDiscovery(Discovery value) {
+    _current = value;
+    _discovery.add(value);
+  }
+
+  @override
+  Future<void> setVisible({required bool visible}) async {
+    if (visible == _visible) return;
+    _visible = visible;
+    _backgroundTimer?.cancel();
+    if (visible) {
+      if (_open == null) unawaited(searchAgain());
+      return;
+    }
+    _searches++;
+    if (_open != null) _backgroundTimer = Timer(backgroundTime, () => _endSession(EndReason.linkLost));
+  }
+
+  @override
+  Future<void> searchAgain() async {
+    final mine = ++_searches;
+    _setDiscovery(const Discovery(DiscoveryStatus.searching));
+    await Future<void>.delayed(searchTime);
+    if (mine != _searches) return;
+    _listed = switch (search) {
+      DemoSearch.found => computers,
+      DemoSearch.single => [computers.first],
+      _ => const [],
+    };
+    _setDiscovery(switch (search) {
+      DemoSearch.found || DemoSearch.single => Discovery(DiscoveryStatus.found, _listed),
+      DemoSearch.noComputer => const Discovery(DiscoveryStatus.noComputer),
+      DemoSearch.noAccount => const Discovery(DiscoveryStatus.noAccount),
+      DemoSearch.computerOlder => const Discovery.otherVersion(OtherVersion.computerOlder),
+      DemoSearch.phoneOlder => const Discovery.otherVersion(OtherVersion.phoneOlder),
+      DemoSearch.versionUnclear => const Discovery.otherVersion(OtherVersion.unclear),
+    });
+  }
+
+  @override
+  Future<ConnectOutcome> login(String username, String password) async {
+    await Future<void>.delayed(step);
+    final result = nextLogin ?? _checkTyped(username, password);
+    nextLogin = null;
+    switch (result) {
+      case DemoLogin.ok:
+        _wrongInARow = 0;
+        return Connected(_connect(computers.first));
+      case DemoLogin.withHistory:
+        return Connected(_connect(computers.first, history: _history));
+      case DemoLogin.withLongHistory:
+        return Connected(_connect(computers.first, history: _longHistory));
+      case DemoLogin.notOpen:
+        return const Refused(RefusalReason.notOpen);
+      case DemoLogin.wrongPassword:
+        _wrongInARow++;
+        return const Refused(RefusalReason.wrongPassword);
+      case DemoLogin.locked:
+        return const Refused(RefusalReason.locked, lockMinutes: lockMinutes);
+      case DemoLogin.role:
+        return const Refused(RefusalReason.roleNotAllowed);
+      case DemoLogin.noSignedUsername:
+        return const Refused(RefusalReason.noSignedUsername);
+      case DemoLogin.computerOlder:
+        return const Refused(RefusalReason.otherVersion, otherVersion: OtherVersion.computerOlder);
+      case DemoLogin.phoneOlder:
+        return const Refused(RefusalReason.otherVersion, otherVersion: OtherVersion.phoneOlder);
+      case DemoLogin.versionUnclear:
+        return const Refused(RefusalReason.otherVersion, otherVersion: OtherVersion.unclear);
+      case DemoLogin.notOpenComputerOlder:
+        return const Refused(RefusalReason.notOpen, otherVersion: OtherVersion.computerOlder);
+    }
+  }
+
+  DemoLogin _checkTyped(String typed, String password) {
+    if (typed.trim().toLowerCase() != username) return DemoLogin.notOpen;
+    if (_wrongInARow >= maxWrongPasswords) return DemoLogin.locked;
+    return password == wrongPassword ? DemoLogin.wrongPassword : DemoLogin.ok;
+  }
+
+  /// A new session first ends the one before it (MC-10).
+  Session _connect(Computer computer, {List<HistoryItem> history = const []}) {
+    _closeSession();
+    final events = _events = StreamController<SessionEvent>();
+    return _open = Session(
+      events: events.stream,
+      fullName: computer.fullName,
+      hostname: computer.hostname,
+      history: history,
+    );
+  }
+
+  void _send(SessionEvent event) => _events?.add(event);
+
+  void _endSession(EndReason reason) {
+    _send(SessionEnded(reason));
+    _closeSession();
+  }
+
+  /// Nothing of the session comes after this.
+  void _closeSession() {
+    for (final timer in _linkTimers) {
+      timer.cancel();
+    }
+    _linkTimers.clear();
+    _backgroundTimer?.cancel();
+    _actions.clear();
+    unawaited(_events?.close());
+    _events = null;
+    _open = null;
+    unawaited(stopTurn());
+  }
+
+  List<HistoryItem> get _longHistory => [
+    for (var i = 0; i < maxHistory; i++)
+      HistoryText(fromColleague: i.isEven, text: i.isEven ? people.request : List.filled(20, people.reply).join(' ')),
+  ];
+
+  /// A booking that went through, then a card nobody answered in time.
+  List<HistoryItem> get _history {
+    final now = DateTime.now();
+    return [
+      HistoryText(fromColleague: true, text: people.request, at: now.subtract(const Duration(minutes: 20))),
+      const HistoryCard(tool: 'create_appointment', outcome: 'succeeded'),
+      HistoryText(fromColleague: false, text: people.reply),
+      HistoryText(fromColleague: true, text: people.request, at: now.subtract(const Duration(minutes: 10))),
+      const HistoryCard(tool: 'create_appointment', outcome: 'expired'),
+    ];
+  }
+
+  @override
+  Future<QrRequestOutcome> requestQr(String computerId) async {
+    await Future<void>.delayed(step);
+    if (computerId == busyComputer) return QrRequestOutcome.busy;
+    if (computerId == staleComputer) {
+      _listed = [
+        for (final computer in _listed)
+          if (computer.id != staleComputer) computer,
+      ];
+      _setDiscovery(Discovery(DiscoveryStatus.found, _listed));
+      return QrRequestOutcome.unavailable;
+    }
+    _qrTarget = computers.firstWhere((computer) => computer.id == computerId);
+    _qrTimer?.cancel();
+    _qrTimer = Timer(qrTime, () {
+      _qrTarget = null;
+      _qrClosed.add(QrCloseReason.expired);
+    });
+    return QrRequestOutcome.shown;
+  }
+
+  @override
+  Future<QrSubmitOutcome> submitQr(String scannedText) async {
+    await Future<void>.delayed(step);
+    final target = _qrTarget;
+    if (target == null || scannedText == DemoScan.expired.name) return _closeQr(QrCloseReason.expired);
+    if (scannedText == DemoScan.wrongComputer.name) return const QrWrongComputer();
+    if (scannedText == DemoScan.cancelled.name) return _closeQr(QrCloseReason.cancelledOnComputer);
+    await closeQr();
+    return QrConnected(_connect(target));
+  }
+
+  QrRejected _closeQr(QrCloseReason reason) {
+    unawaited(closeQr());
+    return QrRejected(reason);
+  }
+
+  @override
+  Future<void> closeQr() async {
+    _qrTimer?.cancel();
+    _qrTarget = null;
+  }
+
+  /// One request of the open session. Its events go to that session only, also when another one opens meanwhile.
+  Future<void> _request(Future<void> Function(void Function(AssistantEvent) emit) work) async {
+    final events = _events;
+    if (events == null) throw BridgeFailure.unexpected;
+    if (_requests >= maxRequests) throw const BridgeFailure('assistant.errors.busy');
+    _requests++;
+    try {
+      await work((event) {
+        if (!events.isClosed) events.add(AssistantUpdate(event));
+      });
+    } finally {
+      _requests--;
+    }
+  }
+
+  String _token(CardAction action) {
+    final token = 'token-${++_tokens}';
+    _actions[token] = action;
+    return token;
+  }
+
+  /// Waits one step; false when the turn was stopped meanwhile.
+  Future<bool> _pause() async {
+    final stop = _stop;
+    await Future.any([Future<void>.delayed(step), if (stop != null) stop.future]);
+    return stop == null || !stop.isCompleted;
+  }
+
+  static DateTime _dayAt(int daysFromNow, int hour) {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + daysFromNow, hour);
+  }
+
+  SlotView get _slot => SlotView(at: _dayAt(1, 10), doctorName: people.colleague2);
+
+  @override
+  Future<void> sendTurn(String text) => _request((emit) => _turn(emit, text, nextTurn));
+
+  /// A retry succeeds with a booking card.
+  @override
+  Future<void> retryTurn() => _request((emit) => _turn(emit, null, DemoTurn.book));
+
+  Future<void> _turn(void Function(AssistantEvent) emit, String? text, DemoTurn turn) async {
+    nextTurn = DemoTurn.book;
+    if (turn == DemoTurn.busy) throw const BridgeFailure('assistant.errors.busy');
+    if (turn == DemoTurn.conversationEnd) {
+      // The computer did not take the message: the box keeps it (desktop AC-83).
+      emit(const ConversationEndedEvent());
+      return;
+    }
+    const stopped = NoticeEvent('assistant.status.stopped');
+    _stop = Completer<void>();
+    _turns++;
+    if (text != null) emit(SentEvent(text));
+    for (final tool in ['search_patients', 'check_time']) {
+      if (!await _pause()) return emit(stopped);
+      emit(WorkingEvent(tool));
+    }
+    if (!await _pause()) return emit(stopped);
+    if (turn == DemoTurn.retry) {
+      emit(const NoticeEvent('assistant.reasons.unreachable', retry: true));
+      return;
+    }
+    emit(CardEvent('call-$_turns', _cardFor(turn)));
+  }
+
+  AssistantCard _cardFor(DemoTurn turn) => switch (turn) {
+    DemoTurn.book || DemoTurn.retry || DemoTurn.busy || DemoTurn.conversationEnd => _confirm(CardAction.create),
+    DemoTurn.move => _confirm(CardAction.move),
+    DemoTurn.cancel => _confirm(CardAction.cancel),
+    DemoTurn.clash => _confirm(
+      CardAction.create,
+      reasons: const ['clash'],
+      clash: DoctorClash(_slot, patientName: people.other, fileNumber: 877, taken: [_dayAt(1, 9), _dayAt(1, 10)]),
+    ),
+    DemoTurn.notChecked => _confirm(
+      CardAction.create,
+      reasons: const ['notChecked'],
+      lastSyncedAt: DateTime.now().subtract(const Duration(minutes: 12)),
+    ),
+    DemoTurn.chooser => ChooserCard(
+      noneToken: _token(CardAction.undo),
+      rows: [
+        ChooserRow(token: _token(CardAction.create), patient: _patient, booking: _slot),
+        ChooserRow(token: _token(CardAction.create), patient: _namesake, booking: _slot, warnings: const ['sameDay']),
+      ],
+    ),
+    DemoTurn.dayList => AppointmentsCard(
+      rows: [
+        AppointmentView(
+          id: 'a1',
+          patient: _patient,
+          slot: SlotView(at: _dayAt(1, 9), doctorName: people.colleague2),
+        ),
+        AppointmentView(
+          id: 'a2',
+          patient: _namesake,
+          slot: SlotView(at: _dayAt(1, 11)),
+        ),
+      ],
+    ),
+    DemoTurn.patient => PatientCard(
+      patient: _patient,
+      alerts: [
+        MedicalAlertView(severity: 'critical', title: people.alert1),
+        MedicalAlertView(severity: 'warning', title: people.alert2),
+      ],
+    ),
+    DemoTurn.notFound || DemoTurn.notFoundNoCreate => NotFoundCard(
+      firstName: people.missingFirst,
+      lastName: people.missingLast,
+      mayCreatePatients: turn == DemoTurn.notFound,
+    ),
+    DemoTurn.tooMany => const TooManyCard(),
+    DemoTurn.denied => const DeniedCard('ai.appointments.cancel'),
+    DemoTurn.automatic => _done(CardAction.create, automatic: true),
+    DemoTurn.dateChoice => DateChoiceCard([_dayAt(1, 0), _dayAt(8, 0)]),
+    DemoTurn.timeChoice => const TimeChoiceCard(['10:00', '22:00']),
+  };
+
+  ConfirmCard _confirm(
+    CardAction action, {
+    List<String> reasons = const [],
+    ClashView? clash,
+    DateTime? lastSyncedAt,
+  }) => ConfirmCard(
+    token: _token(action),
+    action: action,
+    patient: _patient,
+    current: action == CardAction.create ? null : SlotView(at: _dayAt(1, 16), doctorName: people.colleague2),
+    proposed: action == CardAction.cancel ? null : _slot,
+    reasons: reasons,
+    clash: clash,
+    lastSyncedAt: lastSyncedAt,
+  );
+
+  /// Undo is offered on a booking only.
+  DoneCard _done(CardAction action, {bool automatic = false}) => DoneCard(
+    action: action,
+    patient: _patient,
+    slot: _slot,
+    automatic: automatic,
+    undoToken: action == CardAction.create ? _token(CardAction.undo) : null,
+    undoUntil: action == CardAction.create ? DateTime.now().add(undoTime) : null,
+  );
+
+  @override
+  Future<void> stopTurn() async {
+    final stop = _stop;
+    if (stop != null && !stop.isCompleted) stop.complete();
+  }
+
+  @override
+  Future<void> decide(String token, {required bool confirm}) => _request((emit) async {
+    await Future<void>.delayed(step);
+    final action = _actions.remove(token);
+    if (action == null) throw const BridgeFailure('assistant.errors.cardExpired');
+    final callId = 'call-$_turns';
+    // The chooser's "none of them" books nothing.
+    if (!confirm || action == CardAction.undo) {
+      emit(CardEvent(callId, CancelledCard(action == CardAction.undo ? CardAction.create : action)));
+      return;
+    }
+    emit(CardEvent(callId, _done(action)));
+    emit(TextEvent(people.reply));
+  });
+
+  @override
+  Future<void> undo(String token) => _request((emit) async {
+    await Future<void>.delayed(step);
+    if (_actions.remove(token) == null) throw const BridgeFailure('assistant.errors.cardExpired');
+    emit(const CardEvent(undoCallId, CancelledCard(CardAction.undo)));
+  });
+
+  /// The second check reaches the other computers: the same card without the warning.
+  @override
+  Future<void> recheck(String token) => _request((emit) async {
+    await Future<void>.delayed(step);
+    final action = _actions.remove(token);
+    if (action == null) throw const BridgeFailure('assistant.errors.cardExpired');
+    emit(CardEvent('call-$_turns', _confirm(action)));
+  });
+
+  @override
+  Future<void> newConversation() => _request((_) async => _actions.clear());
+
+  @override
+  Future<void> disconnect(Session session) async {
+    if (identical(session, _open)) _closeSession();
+  }
+
+  /// Plays what can happen to a connection.
+  void playLink(DemoLink link) {
+    switch (link) {
+      case DemoLink.offline:
+        _send(const ComputerOfflineChanged(offline: true));
+        _after(offlineTime, () => _send(const ComputerOfflineChanged(offline: false)));
+      case DemoLink.drop:
+        _drop(() => _send(const LinkChanged(reconnecting: false)));
+      case DemoLink.dropWithReload:
+        _drop(() {
+          _send(ConversationReplaced(_history));
+          _send(const LinkChanged(reconnecting: false));
+        });
+      // The resume is refused: the 2 minutes are over, or the computer's app closed without a word.
+      case DemoLink.lost:
+        _drop(() => _endSession(EndReason.linkLost));
+      case DemoLink.appClosed:
+        _endSession(EndReason.linkLost);
+      case DemoLink.locked:
+        _endSession(EndReason.computerSessionEnded);
+      case DemoLink.replaced:
+        _endSession(EndReason.replaced);
+      case DemoLink.roleRemoved:
+        _endSession(EndReason.roleRemoved);
+      case DemoLink.roleRemovedWhileAway:
+        _drop(() => _endSession(EndReason.roleRemoved));
+    }
+  }
+
+  void _drop(void Function() then) {
+    _send(const LinkChanged(reconnecting: true));
+    _after(dropTime, then);
+  }
+
+  void _after(Duration delay, void Function() then) => _linkTimers.add(Timer(delay, then));
+}

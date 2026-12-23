@@ -1,0 +1,101 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:material_ui/material_ui.dart';
+
+import 'app_controller.dart';
+import 'bridge/fake_bridge_client.dart';
+import 'build_config.dart';
+import 'demo/demo_bar.dart';
+import 'l10n/generated/app_localizations.dart';
+import 'screens/assistant_screen.dart';
+import 'screens/camera_denied_screen.dart';
+import 'screens/connect_screen.dart';
+import 'screens/qr_list_screen.dart';
+import 'screens/scanner_screen.dart';
+import 'theme/app_theme.dart';
+import 'widgets/test_build_bar.dart';
+
+/// Persian only, right to left (v1). One screen at a time, chosen by the controller: no page stack, so nothing
+/// of an ended session is left under another page. No state restoration anywhere (FR-29f).
+class DentalApp extends StatefulWidget {
+  const DentalApp({
+    super.key,
+    required this.controller,
+    this.cameraView = QrCameraView.new,
+    this.testBuild = BuildConfig.testBuild,
+  });
+
+  final AppController controller;
+  final CameraViewBuilder cameraView;
+
+  /// Password login only, and a bar on every screen.
+  final bool testBuild;
+
+  @override
+  State<DentalApp> createState() => _DentalAppState();
+}
+
+class _DentalAppState extends State<DentalApp> {
+  final _navigator = GlobalKey<NavigatorState>();
+
+  AppController get _controller => widget.controller;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    onGenerateTitle: (context) => AppLocalizations.of(context).assistantTitle,
+    debugShowCheckedModeBanner: false,
+    navigatorKey: _navigator,
+    locale: const Locale('fa'),
+    supportedLocales: AppLocalizations.supportedLocales,
+    localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+    theme: buildTheme(Brightness.light),
+    darkTheme: buildTheme(Brightness.dark),
+    builder: (context, child) => _withBar(context, child!),
+    home: ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) => PopScope(
+        canPop: _controller.screen == AppScreen.connect || _controller.screen == AppScreen.assistant,
+        onPopInvokedWithResult: (popped, _) {
+          if (!popped) _back();
+        },
+        child: _screen(),
+      ),
+    ),
+  );
+
+  /// The demo bar is tied to the client itself, so a build with the fake client always says so.
+  Widget _withBar(BuildContext context, Widget child) {
+    final bridge = _controller.bridge;
+    final bar = switch (bridge) {
+      // The condition leaves the demo bar out of a release build.
+      FakeBridgeClient() when !kReleaseMode => DemoBar(controller: _controller, fake: bridge, navigator: _navigator),
+      _ when widget.testBuild => const TestBuildBar(),
+      _ => null,
+    };
+    if (bar == null) return child;
+    return Column(
+      // Painted last, though on top: a page hides from screen readers what is painted before it.
+      verticalDirection: VerticalDirection.up,
+      children: [
+        Expanded(
+          child: MediaQuery.removePadding(context: context, removeTop: true, child: child),
+        ),
+        bar,
+      ],
+    );
+  }
+
+  void _back() => switch (_controller.screen) {
+    AppScreen.qrList => _controller.backToConnect(),
+    AppScreen.cameraDenied => _controller.openQrList(),
+    AppScreen.scanner => _controller.cancelScan(),
+    AppScreen.connect || AppScreen.assistant => null,
+  };
+
+  Widget _screen() => switch (_controller.screen) {
+    AppScreen.connect => ConnectScreen(controller: _controller, qrLogin: !widget.testBuild),
+    AppScreen.qrList => QrListScreen(controller: _controller),
+    AppScreen.cameraDenied => CameraDeniedScreen(controller: _controller),
+    AppScreen.scanner => ScannerScreen(controller: _controller, cameraView: widget.cameraView),
+    AppScreen.assistant => AssistantScreen(controller: _controller),
+  };
+}

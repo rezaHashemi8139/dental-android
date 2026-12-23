@@ -1,0 +1,282 @@
+// The assistant's events and cards as the desktop's Rust core builds them (dental-desktop
+// src-tauri/src/assistant.rs `Event`, mirrored by src/lib/assistant-chat.ts). The phone only shows them;
+// a card button sends back its token. Texts are keys into the locale (lib/l10n), never finished text,
+// except what the colleague typed and the assistant's own reply.
+
+class PatientView {
+  const PatientView({
+    required this.id,
+    required this.firstName,
+    required this.lastName,
+    this.fatherName = '',
+    this.fileNumber,
+    this.maskedPhone = '',
+    this.nextAppointment,
+  });
+
+  final String id;
+  final String firstName;
+  final String lastName;
+  final String fatherName;
+  final int? fileNumber;
+
+  /// "…1234", or "".
+  final String maskedPhone;
+  final DateTime? nextAppointment;
+
+  String get fullName => '$firstName $lastName'.trim();
+}
+
+class SlotView {
+  const SlotView({required this.at, this.doctorName = ''});
+
+  final DateTime at;
+
+  /// Empty when the appointment has no doctor.
+  final String doctorName;
+}
+
+class AppointmentView {
+  const AppointmentView({required this.id, required this.patient, required this.slot});
+
+  final String id;
+  final PatientView patient;
+  final SlotView slot;
+}
+
+/// A medical alert on a patient card (desktop N-2): critical and warning only.
+class MedicalAlertView {
+  const MedicalAlertView({required this.severity, required this.title});
+
+  /// `critical` or `warning`: a key under `patients.alerts.severities`.
+  final String severity;
+  final String title;
+}
+
+sealed class ClashView {
+  const ClashView(this.slot);
+
+  final SlotView slot;
+}
+
+class DoctorClash extends ClashView {
+  const DoctorClash(super.slot, {required this.patientName, this.fileNumber, this.taken = const []});
+
+  final String patientName;
+  final int? fileNumber;
+
+  /// Every time the doctor is booked that day, earliest first.
+  final List<DateTime> taken;
+}
+
+class PatientClash extends ClashView {
+  const PatientClash(super.slot);
+}
+
+class ChooserRow {
+  const ChooserRow({required this.token, required this.patient, this.booking, this.warnings = const []});
+
+  final String token;
+  final PatientView patient;
+
+  /// With a booking request, choosing the row books in one tap (desktop T6).
+  final SlotView? booking;
+
+  /// Keys under `assistant.reasons`.
+  final List<String> warnings;
+}
+
+enum CardAction { create, move, cancel, undo }
+
+sealed class AssistantCard {
+  const AssistantCard();
+}
+
+class PatientCard extends AssistantCard {
+  const PatientCard({required this.patient, this.alerts = const []});
+
+  final PatientView patient;
+  final List<MedicalAlertView> alerts;
+}
+
+class AppointmentsCard extends AssistantCard {
+  const AppointmentsCard({required this.rows, this.tooMany = false});
+
+  final List<AppointmentView> rows;
+  final bool tooMany;
+}
+
+class NotFoundCard extends AssistantCard {
+  const NotFoundCard({this.firstName = '', this.lastName = '', this.mayCreatePatients = false});
+
+  final String firstName;
+  final String lastName;
+
+  /// The colleague has `patients.create`: the card says where to register the patient (FR-28). The computer
+  /// does not send it with the card: the bridge fills it from `connected.canCreatePatients`.
+  final bool mayCreatePatients;
+}
+
+class TooManyCard extends AssistantCard {
+  const TooManyCard();
+}
+
+class ChooserCard extends AssistantCard {
+  const ChooserCard({required this.rows, required this.noneToken});
+
+  final List<ChooserRow> rows;
+  final String noneToken;
+}
+
+class ConfirmCard extends AssistantCard {
+  const ConfirmCard({
+    required this.token,
+    required this.action,
+    required this.patient,
+    this.current,
+    this.proposed,
+    this.reasons = const [],
+    this.clash,
+    this.lastSyncedAt,
+    this.changed = false,
+  });
+
+  final String token;
+  final CardAction action;
+  final PatientView patient;
+  final SlotView? current;
+  final SlotView? proposed;
+
+  /// Keys under `assistant.reasons`.
+  final List<String> reasons;
+  final ClashView? clash;
+
+  /// Set when the other computers could not be checked: the last sync, or the epoch when never synced.
+  final DateTime? lastSyncedAt;
+  final bool changed;
+}
+
+class DoneCard extends AssistantCard {
+  const DoneCard({
+    required this.action,
+    required this.patient,
+    required this.slot,
+    this.undoToken,
+    this.undoUntil,
+    this.automatic = false,
+    this.already = false,
+  });
+
+  final CardAction action;
+  final PatientView patient;
+  final SlotView slot;
+  final String? undoToken;
+  final DateTime? undoUntil;
+  final bool automatic;
+  final bool already;
+
+  DoneCard withoutUndo() =>
+      DoneCard(action: action, patient: patient, slot: slot, automatic: automatic, already: already);
+}
+
+class CancelledCard extends AssistantCard {
+  const CancelledCard(this.action);
+
+  final CardAction action;
+}
+
+class DeniedCard extends AssistantCard {
+  const DeniedCard(this.permission);
+
+  /// A permission key, shown through `roles.permissions.<key>`.
+  final String permission;
+}
+
+class FailedCard extends AssistantCard {
+  const FailedCard(this.key);
+
+  final String key;
+}
+
+class DateChoiceCard extends AssistantCard {
+  const DateChoiceCard(this.options);
+
+  final List<DateTime> options;
+}
+
+class TimeChoiceCard extends AssistantCard {
+  const TimeChoiceCard(this.options);
+
+  /// "HH:MM".
+  final List<String> options;
+}
+
+sealed class AssistantEvent {
+  const AssistantEvent();
+}
+
+class SentEvent extends AssistantEvent {
+  const SentEvent(this.text);
+
+  final String text;
+}
+
+class WorkingEvent extends AssistantEvent {
+  const WorkingEvent(this.tool);
+
+  final String tool;
+}
+
+/// The call id of the card an undo produces; it never replaces an earlier card.
+const undoCallId = 'undo';
+
+class CardEvent extends AssistantEvent {
+  const CardEvent(this.callId, this.card);
+
+  /// A later card of the same call replaces the earlier one (a confirmation becoming done).
+  final String callId;
+  final AssistantCard card;
+}
+
+class TextEvent extends AssistantEvent {
+  const TextEvent(this.text);
+
+  final String text;
+}
+
+class NoticeEvent extends AssistantEvent {
+  const NoticeEvent(this.key, {this.retry = false});
+
+  final String key;
+
+  /// The turn can be tried again: a retry button shows while this is the last line.
+  final bool retry;
+}
+
+/// The conversation expired (desktop FR-16).
+class ConversationEndedEvent extends AssistantEvent {
+  const ConversationEndedEvent();
+}
+
+/// One line of a stored conversation (FR-22): texts, and each past card as its tool and outcome.
+sealed class HistoryItem {
+  const HistoryItem();
+}
+
+class HistoryText extends HistoryItem {
+  const HistoryText({required this.fromColleague, required this.text, this.at});
+
+  final bool fromColleague;
+  final String text;
+
+  /// When the computer stored it.
+  final DateTime? at;
+}
+
+/// [outcome] is a key under `assistant.log.outcomes`, such as `expired` for a card nobody answered in time.
+class HistoryCard extends HistoryItem {
+  const HistoryCard({required this.tool, required this.outcome});
+
+  final String tool;
+  final String outcome;
+}
