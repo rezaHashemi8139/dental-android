@@ -2,6 +2,7 @@
 //! session.rs and client.rs, so Dart needs no code generator of its own.
 
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use flutter_rust_bridge::frb;
 use phone_protocol::channel::{FromPhone, Password, Receiver, Sender};
@@ -17,6 +18,10 @@ use crate::session::{lock, History, Session};
 
 /// The app's one session, if any.
 static CURRENT: Mutex<Option<Open>> = Mutex::new(None);
+
+/// Since when the app is in the background (`boot_clock`); None while it is on screen. A session that
+/// starts meanwhile gets it. Locked only while `CURRENT` is.
+static HIDDEN_SINCE: Mutex<Option<Duration>> = Mutex::new(None);
 
 struct Open {
     number: u32,
@@ -89,7 +94,15 @@ pub fn session_updates(number: u32, updates: StreamSink<String>) {
     let Some(open) = current.as_mut().filter(|open| open.number == number) else { return };
     let Some((sender, receiver, conversation)) = open.link.take() else { return };
     let listener = Box::new(move |update| updates.add(json(&update)).is_ok());
-    open.session = Some(Session::start(sender, receiver, conversation, boot_clock, listener));
+    let hidden_since = *lock(&HIDDEN_SINCE);
+    // Also when the computer ends it: its key must not wait here for the next login (MC-10).
+    let on_end = Box::new(move || drop(take_current(number)));
+    open.session = Some(Session::start(sender, receiver, conversation, boot_clock, hidden_since, listener, on_end));
+}
+
+/// Takes session `number` out, if it is still the app's one.
+fn take_current(number: u32) -> Option<Open> {
+    lock(&CURRENT).take_if(|open| open.number == number)
 }
 
 /// The requests of `BridgeClient`.
@@ -124,7 +137,10 @@ pub fn request(number: u32, id: u32, kind: RequestKind, value: String, confirm: 
 }
 
 pub fn set_visible(visible: bool) {
-    let session = lock(&CURRENT).as_ref().and_then(|open| open.session.clone());
+    let current = lock(&CURRENT);
+    *lock(&HIDDEN_SINCE) = (!visible).then(boot_clock);
+    let session = current.as_ref().and_then(|open| open.session.clone());
+    drop(current);
     if let Some(session) = session {
         session.set_visible(visible);
     }
