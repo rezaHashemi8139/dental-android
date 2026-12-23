@@ -1,0 +1,301 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'bridge_client.dart';
+import 'bridge_json.dart';
+import 'computer_finder.dart';
+import 'rust/api.dart' as rust;
+import 'rust/frb_generated.dart';
+
+/// The real client: the Rust code in rust/ makes every connection and every check, this class keeps the screens told.
+/// Not there yet: QR login, photos, voice, and resuming a dropped link, which ends the session instead.
+class RustBridgeClient implements BridgeClient {
+  RustBridgeClient({ComputerFinder? finder, Future<void> Function()? load})
+    : _finder = finder ?? PresenceFinder(),
+      _load = load ?? _loadLibrary {
+    _show(const Discovery(DiscoveryStatus.searching));
+    unawaited(_startSearch());
+  }
+
+  static const _checkEvery = Duration(seconds: 10);
+
+  /// Presence records take a moment to arrive; before that "no computer" would be wrong.
+  static const _firstAnswers = Duration(seconds: 4);
+
+  final ComputerFinder _finder;
+  final Future<void> Function() _load;
+  late final Future<void> _ready = _load();
+
+  final _states = StreamController<Discovery>();
+
+  /// The last answer that is on screen; null while it says "searching".
+  String? _shown;
+  Timer? _checks;
+  bool _checking = false;
+  DateTime _searchStart = DateTime.now();
+
+  /// Grows whenever the search starts or stops, so an answer of an earlier one is dropped.
+  int _search = 0;
+  bool _visible = true;
+  bool _loggingIn = false;
+  _Link? _link;
+
+  /// The app's visibility reaches Rust in order.
+  Future<void> _visibility = Future.value();
+
+  static Future<void> _loadLibrary() async {
+    await RustLib.init();
+    rust.prepare();
+  }
+
+  @override
+  Stream<Discovery> get discovery => _states.stream;
+
+  void _show(Discovery state) => _states.add(state);
+
+  @override
+  Future<void> searchAgain() async {
+    if (_link != null) return;
+    _shown = null;
+    _show(const Discovery(DiscoveryStatus.searching));
+    await _startSearch();
+  }
+
+  /// Searches while the app is on screen and nothing is connected.
+  Future<void> _startSearch() async {
+    final search = ++_search;
+    _checks?.cancel();
+    _checks = null;
+    _searchStart = DateTime.now();
+    try {
+      await _finder.start(() => unawaited(_check()));
+    } catch (_) {
+      // Without the service nothing is found, and the screen says so.
+    }
+    if (search != _search) return;
+    _checks = Timer.periodic(_checkEvery, (_) => unawaited(_check()));
+    Timer(_firstAnswers, () => unawaited(_check()));
+  }
+
+  Future<void> _stopSearch() async {
+    _search++;
+    _checks?.cancel();
+    _checks = null;
+    try {
+      await _finder.stop();
+    } catch (_) {}
+  }
+
+  /// Asks the found computers who is logged in, and shows the answer when it changed.
+  Future<void> _check() async {
+    if (_checking || _loggingIn || _link != null || !_visible) return;
+    final addresses = _finder.addresses;
+    if (addresses.isEmpty && DateTime.now().difference(_searchStart) < _firstAnswers) return;
+    _checking = true;
+    final search = _search;
+    try {
+      await _ready;
+      final answer = await rust.search(addresses: addresses);
+      if (search != _search || _loggingIn || answer == _shown) return;
+      final state = discoveryFrom(jsonDecode(answer));
+      _shown = answer;
+      _show(state);
+    } catch (_) {
+      if (search == _search && _shown != '') {
+        _shown = '';
+        _show(const Discovery(DiscoveryStatus.noComputer));
+      }
+    } finally {
+      _checking = false;
+      // The search started again or a computer appeared while the others were asked.
+      if (search != _search || !_same(addresses, _finder.addresses)) unawaited(_check());
+    }
+  }
+
+  static bool _same(List<String> a, List<String> b) => a.length == b.length && a.toSet().containsAll(b);
+
+  @override
+  Future<void> setVisible({required bool visible}) {
+    _visible = visible;
+    final told = _visibility.then(
+      (_) => _guarded(() async {
+        await _ready;
+        await rust.setVisible(visible: visible);
+      }),
+    );
+    _visibility = told.catchError((Object _) {});
+    if (_link == null) unawaited(visible ? _startSearch() : _stopSearch());
+    return told;
+  }
+
+  @override
+  Future<ConnectOutcome> login(String username, String password) => _guarded(() async {
+    _loggingIn = true;
+    try {
+      await _ready;
+      // The session of before, if any, ends first (MC-10).
+      _link?.close();
+      final Json answer = jsonDecode(
+        await rust.login(addresses: _finder.addresses, username: username, password: password),
+      );
+      if (answer['refused'] case final Json refused) return refusedFrom(refused);
+      final link = _link = _Link(answer['connected'], onClosed: _closed);
+      unawaited(_stopSearch());
+      return Connected(link.session);
+    } finally {
+      _loggingIn = false;
+    }
+  });
+
+  void _closed(_Link link) {
+    if (_link != link) return;
+    _link = null;
+    _shown = null;
+    _show(const Discovery(DiscoveryStatus.searching));
+    if (_visible) unawaited(_startSearch());
+  }
+
+  @override
+  Future<void> disconnect(Session session) async {
+    final link = _link;
+    if (link == null || !identical(link.session, session)) return;
+    link.close();
+    await _guarded(() => rust.disconnect(number: link.number));
+  }
+
+  Future<void> _request(rust.RequestKind kind, {String value = '', bool confirm = false}) => _guarded(() async {
+    final link = _link;
+    if (link == null) throw BridgeFailure.unexpected;
+    await link.request(kind, value, confirm);
+  });
+
+  @override
+  Future<void> sendTurn(String text) => _request(rust.RequestKind.send, value: text);
+
+  @override
+  Future<void> stopTurn() => _request(rust.RequestKind.stop);
+
+  @override
+  Future<void> decide(String token, {required bool confirm}) =>
+      _request(rust.RequestKind.decide, value: token, confirm: confirm);
+
+  @override
+  Future<void> undo(String token) => _request(rust.RequestKind.undo, value: token);
+
+  @override
+  Future<void> recheck(String token) => _request(rust.RequestKind.recheck, value: token);
+
+  @override
+  Future<void> retryTurn() => _request(rust.RequestKind.retry);
+
+  @override
+  Future<void> newConversation() => _request(rust.RequestKind.newConversation);
+
+  // QR login is not there yet; the trial build does not offer it.
+
+  @override
+  Future<QrRequestOutcome> requestQr(String computerId) async => QrRequestOutcome.unavailable;
+
+  @override
+  Future<QrSubmitOutcome> submitQr(String scannedText) async => const QrRejected(QrCloseReason.expired);
+
+  @override
+  Future<void> closeQr() async {}
+
+  @override
+  Stream<QrCloseReason> get qrClosed => const Stream.empty();
+
+  /// Any other error becomes a general one, without its text (MC-4).
+  static Future<T> _guarded<T>(Future<T> Function() work) async {
+    try {
+      return await work();
+    } on BridgeFailure {
+      rethrow;
+    } catch (_) {
+      throw BridgeFailure.unexpected;
+    }
+  }
+}
+
+/// One connected session (MC-1): its events, and its requests that wait for their end.
+class _Link {
+  _Link(Json connected, {required this.onClosed})
+    : number = connected['session'],
+      _mayCreatePatients = connected['canCreatePatients'] {
+    session = Session(
+      events: _events.stream,
+      fullName: connected['fullName'],
+      hostname: connected['hostname'],
+      acceptsMedia: connected['acceptsMedia'],
+      history: [for (final Json item in connected['history']) historyFrom(item)],
+      computerOffline: connected['offline'],
+    );
+    _updates = rust
+        .sessionUpdates(number: number)
+        .listen(_onUpdate, onError: (Object _) => _end(EndReason.linkLost), onDone: () => _end(EndReason.linkLost));
+  }
+
+  final int number;
+  final bool _mayCreatePatients;
+  final void Function(_Link link) onClosed;
+  late final Session session;
+  final _events = StreamController<SessionEvent>();
+  late final StreamSubscription<String> _updates;
+  final Map<int, Completer<void>> _waiting = {};
+  int _nextRequest = 1;
+  bool _closed = false;
+
+  Future<void> request(rust.RequestKind kind, String value, bool confirm) async {
+    final id = _nextRequest++;
+    final done = _waiting[id] = Completer<void>();
+    // It may fail before anyone waits for it below.
+    done.future.ignore();
+    final taken = await rust.request(number: number, id: id, kind: kind, value: value, confirm: confirm);
+    if (!taken) {
+      _waiting.remove(id);
+      throw BridgeFailure.unexpected;
+    }
+    await done.future;
+  }
+
+  void _onUpdate(String text) {
+    if (_closed) return;
+    try {
+      final Json update = jsonDecode(text);
+      switch (update['type']) {
+        case 'assistant':
+          _events.add(AssistantUpdate(eventFrom(update['event'], mayCreatePatients: _mayCreatePatients)));
+        case 'done':
+          _waiting.remove(update['request'])?.complete();
+        case 'failed':
+          _waiting.remove(update['request'])?.completeError(failureFrom(update['message']));
+        case 'offline':
+          _events.add(ComputerOfflineChanged(offline: update['offline']));
+        case 'ended':
+          _end(EndReason.values.byName(update['reason']));
+      }
+    } catch (_) {
+      _end(EndReason.linkLost);
+      unawaited(rust.disconnect(number: number).catchError((Object _) {}));
+    }
+  }
+
+  void _end(EndReason reason) {
+    if (_closed) return;
+    _events.add(SessionEnded(reason));
+    close();
+  }
+
+  /// Nothing of this session is told any more (MC-10).
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    unawaited(_updates.cancel());
+    unawaited(_events.close());
+    for (final request in _waiting.values) {
+      request.completeError(BridgeFailure.unexpected);
+    }
+    _waiting.clear();
+    onClosed(this);
+  }
+}

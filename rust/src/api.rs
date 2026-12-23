@@ -1,0 +1,153 @@
+//! What Dart calls (flutter_rust_bridge). Shapes with variants cross as JSON of the types in
+//! session.rs and client.rs, so Dart needs no code generator of its own.
+
+use std::sync::{Arc, Mutex};
+
+use flutter_rust_bridge::frb;
+use phone_protocol::channel::{FromPhone, Password, Receiver, Sender};
+use serde::Serialize;
+use zeroize::Zeroizing;
+
+use crate::client::{self, LoggedIn, Refusal};
+use crate::clock::boot_clock;
+use crate::computers::usable;
+use crate::frb_generated::StreamSink;
+use crate::server_key::server_key;
+use crate::session::{lock, History, Session};
+
+/// The app's one session, if any.
+static CURRENT: Mutex<Option<Open>> = Mutex::new(None);
+
+struct Open {
+    number: u32,
+    /// Until Dart listens (`session_updates`).
+    link: Option<(Sender, Receiver, Option<String>)>,
+    session: Option<Arc<Session>>,
+}
+
+/// Call once, before anything else: panics print nothing (MC-11).
+#[frb(sync)]
+pub fn prepare() {
+    std::panic::set_hook(Box::new(|_| {}));
+}
+
+/// Whether this build is the emulator test (SEC-022, E-1).
+#[frb(sync)]
+pub fn typed_address_allowed() -> bool {
+    cfg!(feature = "typed-address")
+}
+
+/// What the computers at `addresses` ("192.168.1.5:47616") answer now, as `client::Discovery`.
+pub fn search(addresses: Vec<String>) -> String {
+    json(&client::search(&usable(&addresses), &server_key()))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+enum LoginAnswer {
+    #[serde(rename_all = "camelCase")]
+    Connected {
+        session: u32,
+        full_name: String,
+        hostname: String,
+        accepts_media: bool,
+        offline: bool,
+        can_create_patients: bool,
+        history: History,
+    },
+    Refused(Refusal),
+}
+
+/// Logs in; an earlier session ends first (MC-10).
+pub fn login(addresses: Vec<String>, username: String, password: String) -> String {
+    let password = Zeroizing::new(password);
+    end_current();
+    json(&match client::login(&usable(&addresses), &server_key(), &username, Password::from(password.as_str())) {
+        Ok(LoggedIn { computer, offline, can_create_patients, conversation, history }) => {
+            let mut current = lock(&CURRENT);
+            let number = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            *current = Some(Open { number, link: Some((computer.sender, computer.receiver, conversation)), session: None });
+            LoginAnswer::Connected {
+                session: number,
+                full_name: computer.certificate.full_name,
+                hostname: computer.welcome.computer,
+                accepts_media: computer.welcome.accepts_media,
+                offline,
+                can_create_patients,
+                history,
+            }
+        }
+        Err(refusal) => LoginAnswer::Refused(refusal),
+    })
+}
+
+static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+
+/// Everything that happens to session `number`, as `session::Update`. The last one is `ended`.
+pub fn session_updates(number: u32, updates: StreamSink<String>) {
+    let mut current = lock(&CURRENT);
+    let Some(open) = current.as_mut().filter(|open| open.number == number) else { return };
+    let Some((sender, receiver, conversation)) = open.link.take() else { return };
+    let listener = Box::new(move |update| updates.add(json(&update)).is_ok());
+    open.session = Some(Session::start(sender, receiver, conversation, boot_clock, listener));
+}
+
+/// The requests of `BridgeClient`.
+pub enum RequestKind {
+    Send,
+    Stop,
+    Decide,
+    Undo,
+    Recheck,
+    Retry,
+    NewConversation,
+}
+
+/// Sends a request of session `number`: `value` is its text or token. Its end comes as `done` or
+/// `failed` with `id`. False when the session is over.
+pub fn request(number: u32, id: u32, kind: RequestKind, value: String, confirm: bool) -> bool {
+    let frame = match kind {
+        // The phone's time zone is not known yet; the computer works in its own.
+        RequestKind::Send => FromPhone::Send { text: value, time_zone: String::new() },
+        RequestKind::Stop => FromPhone::Stop,
+        RequestKind::Decide => FromPhone::Decide { token: value, confirm },
+        RequestKind::Undo => FromPhone::Undo { token: value },
+        RequestKind::Recheck => FromPhone::Recheck { token: value },
+        RequestKind::Retry => FromPhone::Retry,
+        RequestKind::NewConversation => FromPhone::NewConversation,
+    };
+    let session = session(number);
+    if let Some(session) = &session {
+        session.request(id.into(), frame);
+    }
+    session.is_some()
+}
+
+pub fn set_visible(visible: bool) {
+    let session = lock(&CURRENT).as_ref().and_then(|open| open.session.clone());
+    if let Some(session) = session {
+        session.set_visible(visible);
+    }
+}
+
+/// «قطع اتصال» of session `number`; nothing when another one took its place.
+pub fn disconnect(number: u32) {
+    if lock(&CURRENT).as_ref().is_some_and(|open| open.number == number) {
+        end_current();
+    }
+}
+
+fn session(number: u32) -> Option<Arc<Session>> {
+    lock(&CURRENT).as_ref().filter(|open| open.number == number).and_then(|open| open.session.clone())
+}
+
+fn end_current() {
+    let open = lock(&CURRENT).take();
+    if let Some(session) = open.and_then(|open| open.session) {
+        session.disconnect();
+    }
+}
+
+fn json(value: &impl Serialize) -> String {
+    serde_json::to_string(value).expect("these types always serialize")
+}
