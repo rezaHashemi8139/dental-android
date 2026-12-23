@@ -1,0 +1,8 @@
+# flutter_rust_bridge_codegen generate (version 2.13.0, as in pubspec.yaml and rust/Cargo.toml)
+rust_input: crate::api
+rust_root: rust/
+dart_output: lib/bridge/rust/
+web: false
+build_runner: false
+auto_upgrade_dependency: false
+dart_format_line_length: 120

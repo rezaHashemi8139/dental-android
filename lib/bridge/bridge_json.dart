@@ -1,0 +1,136 @@
+// The JSON of the Rust client (rust/src/client.rs, session.rs and the shared crate's to_phone.rs) as the app's models.
+// A shape that does not fit throws; the caller turns that into a general failure.
+import 'assistant_models.dart';
+import 'bridge_client.dart';
+
+typedef Json = Map<String, dynamic>;
+
+Discovery discoveryFrom(Json json) => switch (DiscoveryStatus.values.byName(json['status'])) {
+  DiscoveryStatus.otherVersion => Discovery.otherVersion(_otherVersion(json)!),
+  final status => Discovery(status, [
+    for (final Json computer in json['computers'])
+      Computer(id: computer['id'], fullName: computer['fullName'], hostname: computer['hostname']),
+  ]),
+};
+
+Refused refusedFrom(Json json) => Refused(
+  RefusalReason.values.byName(json['reason']),
+  lockMinutes: json['lockMinutes'],
+  otherVersion: _otherVersion(json),
+);
+
+OtherVersion? _otherVersion(Json json) => switch (json['otherVersion']) {
+  final String side => OtherVersion.values.byName(side),
+  _ => null,
+};
+
+/// A locale key with its values, which may be numbers.
+BridgeFailure failureFrom(Json json) =>
+    BridgeFailure(json['key'], {for (final MapEntry(:key, :value) in (json['params'] as Json).entries) key: '$value'});
+
+HistoryItem historyFrom(Json json) => switch (json['kind']) {
+  'card' => HistoryCard(tool: json['tool'], outcome: json['outcome']),
+  final kind => HistoryText(fromColleague: kind == 'user', text: json['text'], at: _time(json['createdAt'])),
+};
+
+AssistantEvent eventFrom(Json json, {required bool mayCreatePatients}) => switch (json['kind']) {
+  'sent' => SentEvent(json['text']),
+  'working' => WorkingEvent(json['tool']),
+  'card' => CardEvent(json['callId'], _card(json['card'], mayCreatePatients)),
+  'text' => TextEvent(json['text']),
+  'notice' => NoticeEvent(json['key'], retry: json['retry']),
+  'ended' => const ConversationEndedEvent(),
+  _ => throw const FormatException('unknown event'),
+};
+
+AssistantCard _card(Json json, bool mayCreatePatients) => switch (json['type']) {
+  'patient' => PatientCard(
+    patient: _patient(json['patient']),
+    alerts: [
+      for (final Json alert in json['alerts']) MedicalAlertView(severity: alert['severity'], title: alert['title']),
+    ],
+  ),
+  'appointments' => AppointmentsCard(
+    rows: [
+      for (final Json row in json['rows'])
+        AppointmentView(id: row['id'], patient: _patient(row['patient']), slot: _slot(row['slot'])),
+    ],
+    tooMany: json['tooMany'],
+  ),
+  'notFound' => NotFoundCard(
+    firstName: json['firstName'],
+    lastName: json['lastName'],
+    mayCreatePatients: mayCreatePatients,
+  ),
+  'tooMany' => const TooManyCard(),
+  'chooser' => ChooserCard(
+    rows: [
+      for (final Json row in json['rows'])
+        ChooserRow(
+          token: row['token'],
+          patient: _patient(row['patient']),
+          booking: _maybe(row['booking'], _slot),
+          warnings: _strings(row['warnings']),
+        ),
+    ],
+    noneToken: json['noneToken'],
+  ),
+  'confirm' => ConfirmCard(
+    token: json['token'],
+    action: _action(json),
+    patient: _patient(json['patient']),
+    current: _maybe(json['current'], _slot),
+    proposed: _maybe(json['proposed'], _slot),
+    reasons: _strings(json['reasons']),
+    clash: _maybe(json['clash'], _clash),
+    // The only time in seconds.
+    lastSyncedAt: _maybe(json['lastSyncedAt'], (int seconds) => _time(seconds * 1000)),
+    changed: json['changed'],
+  ),
+  'done' => DoneCard(
+    action: _action(json),
+    patient: _patient(json['patient']),
+    slot: _slot(json['slot']),
+    undoToken: json['undoToken'],
+    undoUntil: _maybe(json['undoUntil'], _time),
+    automatic: json['automatic'],
+    already: json['already'],
+  ),
+  'cancelled' => CancelledCard(_action(json)),
+  'denied' => DeniedCard(json['permission']),
+  'failed' => FailedCard(json['key']),
+  'dateChoice' => DateChoiceCard([for (final day in _strings(json['options'])) DateTime.parse(day)]),
+  'timeChoice' => TimeChoiceCard(_strings(json['options'])),
+  _ => throw const FormatException('unknown card'),
+};
+
+CardAction _action(Json json) => CardAction.values.byName(json['action']);
+
+PatientView _patient(Json json) => PatientView(
+  id: json['id'],
+  firstName: json['firstName'],
+  lastName: json['lastName'],
+  fatherName: json['fatherName'],
+  fileNumber: json['fileNumber'],
+  maskedPhone: json['maskedPhone'],
+  nextAppointment: _maybe(json['nextAppointment'], _time),
+);
+
+SlotView _slot(Json json) => SlotView(at: _time(json['at']), doctorName: json['doctorName']);
+
+ClashView _clash(Json json) => switch (json['kind']) {
+  'doctor' => DoctorClash(
+    _slot(json['slot']),
+    patientName: json['patientName'],
+    fileNumber: json['fileNumber'],
+    taken: [for (final int at in json['taken']) _time(at)],
+  ),
+  'patient' => PatientClash(_slot(json['slot'])),
+  _ => throw const FormatException('unknown clash'),
+};
+
+DateTime _time(int millis) => DateTime.fromMillisecondsSinceEpoch(millis);
+
+List<String> _strings(List<dynamic> values) => values.cast<String>();
+
+T? _maybe<S, T>(dynamic value, T Function(S value) read) => value == null ? null : read(value as S);
