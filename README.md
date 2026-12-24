@@ -101,4 +101,5 @@ flutter gen-l10n
 | `lib/screens/`, `lib/widgets/` | The screens, the cards and the message box |
 | `lib/format/` | Jalali dates |
 | `lib/build_config.dart`, `lib/bridge/create_bridge.dart` | What a build contains; the choice of the bridge client |
-| `lib/platform/` | The sleep-proof clock and the camera permission |
+| `lib/platform/` | The sleep-proof clock, the camera permission, photos and sound |
+| `android/.../media/` | Picks, records, converts and plays in memory; its limits are checked by `gradle -p android :app:checkMedia`, the rest needs a phone |

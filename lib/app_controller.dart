@@ -8,6 +8,7 @@ import 'bridge/assistant_models.dart';
 import 'bridge/bridge_client.dart';
 import 'platform/camera_access.dart';
 import 'platform/elapsed_clock.dart';
+import 'platform/phone_media.dart';
 
 /// [connecting]: a session whose conversation left the screen and is read again (FR-19). [chats]: the list (FR-32).
 enum AppScreen { connect, qrList, scanner, cameraDenied, connecting, assistant, chats }
@@ -31,8 +32,9 @@ class Leaving {
 /// The app's whole state: which screen shows and what it holds. Everything lives in memory only and is
 /// dropped by [_wipe] (FR-20, FR-29f).
 class AppController extends ChangeNotifier with WidgetsBindingObserver {
-  AppController(this.bridge, {this.camera = const CameraAccess(), ElapsedClock? clock})
-    : _clock = clock ?? elapsedClock() {
+  AppController(this.bridge, {this.camera = const CameraAccess(), PhoneMedia? phoneMedia, ElapsedClock? clock})
+    : phoneMedia = phoneMedia ?? PhoneMedia(),
+      _clock = clock ?? elapsedClock() {
     void onDiscovery(Discovery value) {
       discovery = value;
       notifyListeners();
@@ -51,6 +53,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   final BridgeClient bridge;
   final CameraAccess camera;
+  final PhoneMedia phoneMedia;
   final ElapsedClock _clock;
   late final StreamSubscription<Discovery> _discoverySubscription;
   late final StreamSubscription<QrCloseReason> _qrSubscription;
@@ -673,6 +676,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     reconnecting = false;
     computerOffline = false;
     media = const MediaAccess();
+    unawaited(_quietly(phoneMedia.reset));
     turnError = null;
     qrComputer = null;
     qrMessage = null;

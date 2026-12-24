@@ -4,6 +4,7 @@ import 'package:dental_mobile/app_controller.dart';
 import 'package:dental_mobile/assistant/chat_state.dart';
 import 'package:dental_mobile/bridge/assistant_models.dart';
 import 'package:dental_mobile/bridge/bridge_client.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -33,6 +34,19 @@ void main() {
     await controller.login('user', 'password');
     expect(controller.screen, AppScreen.assistant);
   }
+
+  test('the end of a session empties the cache folder and forgets photos and sound', () async {
+    final calls = <String>[];
+    const channel = MethodChannel('ir.dental.mobile/media');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async => calls.add(call.method));
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    await connect();
+    expect(calls, isEmpty);
+    bridge.sessionEvents.add(const SessionEnded(EndReason.linkLost));
+    await pumpEventQueue();
+    expect(calls, ['reset']);
+  });
 
   void found(List<Computer> computers) => bridge.discoveries.add(Discovery(DiscoveryStatus.found, computers));
 

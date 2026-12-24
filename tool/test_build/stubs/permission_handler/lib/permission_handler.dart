@@ -1,6 +1,7 @@
 /// The part of permission_handler the app uses. Every permission is refused, and nothing opens.
 enum Permission {
-  camera;
+  camera,
+  microphone;
 
   Future<PermissionStatus> request() async => PermissionStatus.denied;
 }
