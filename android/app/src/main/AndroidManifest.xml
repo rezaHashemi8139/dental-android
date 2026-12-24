@@ -7,9 +7,12 @@
     <!-- QR scanning (FR-11). The permission is asked in the app before a code is requested. -->
     <uses-permission android:name="android.permission.CAMERA" />
 
-    <!-- The camera plugin also declares these. The app records nothing and stores nothing, so they are taken out
-         (AC-25: no storage or media permission; the microphone comes with voice messages). -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <!-- Voice messages, recorded into memory (FR-27). Asked in the app before the first recording. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
+    <!-- The camera plugin also declares these. The app stores nothing and Android's own pickers need no permission, so
+         they are taken out (AC-25: no storage or media permission). -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
 
@@ -41,8 +44,8 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
-        <!-- image_picker comes with the QR scanner and is never called: its file provider and Play services entry stay
-             out until gallery photos arrive. -->
+        <!-- image_picker comes with the QR scanner and is never called (photos come through PhoneMedia, without a copy):
+             its file provider and Play services entry stay out. -->
         <provider
             android:name="io.flutter.plugins.imagepicker.ImagePickerFileProvider"
             android:authorities="${applicationId}.flutter.image_provider"

@@ -24,6 +24,7 @@ fun main() {
         "nothing longer than the limit" to ::limit,
         "a loud sound is not turned around" to ::loud,
         "a file is read whole or refused" to ::reading,
+        "a photo's size, and which way is up" to ::photoSizes,
         "a folder is emptied, and what a link points to stays" to ::emptying,
     )
     for ((name, test) in tests) {
@@ -152,6 +153,22 @@ private fun reading() {
     for (size in listOf(0, 262_144, 262_145)) same(readAll(ByteArrayInputStream(bytes, 0, size), 700_000).size, size)
     val refused = runCatching { readAll(ByteArrayInputStream(bytes), 699_999) }.exceptionOrNull()
     same((refused as Refused).reason, Refused.Reason.TOO_LARGE)
+}
+
+private fun photoSizes() {
+    same(fit(4000, 3000, 1600), 1600 to 1200)
+    same(fit(3000, 4000, 1600), 1200 to 1600)
+    same(fit(800, 600, 1600), 800 to 600)
+    same(fit(100_000, 3, 1600), 1600 to 1)
+    same(listOf(1600, 3199, 3200, 6400, 12_000).map { sampleSize(it, 10, 1600) }, listOf(1, 1, 2, 4, 4))
+    // Where the picture's top left corner (-1, -1; y goes down) comes to lie; EXIF's own table read the other way round.
+    val corners = (1..8).map { orientation ->
+        val turn = turnFor(orientation)
+        var (x, y) = (if (turn.mirrored) 1 else -1) to -1
+        repeat(turn.degrees / 90) { x = -y.also { y = x } }
+        x to y
+    }
+    same(corners, listOf(-1 to -1, 1 to -1, 1 to 1, -1 to 1, -1 to -1, 1 to -1, 1 to 1, -1 to 1))
 }
 
 private fun emptying() {
