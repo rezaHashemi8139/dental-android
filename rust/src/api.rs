@@ -8,7 +8,8 @@ use std::time::Duration;
 use flutter_rust_bridge::frb;
 use phone_protocol::channel::{FromPhone, ListedAt, Password};
 use phone_protocol::pairing::key_fingerprint;
-use phone_protocol::to_phone::Conversation;
+use phone_protocol::media::Kind;
+use phone_protocol::to_phone::{Conversation, Status};
 use serde::Serialize;
 use zeroize::Zeroizing;
 
@@ -57,9 +58,8 @@ struct Connected {
     session: u32,
     full_name: String,
     hostname: String,
-    accepts_media: bool,
-    offline: bool,
-    can_create_patients: bool,
+    #[serde(flatten)]
+    status: Status,
     /// None: an empty new one.
     conversation: Option<Conversation>,
 }
@@ -91,9 +91,7 @@ fn open(logged_in: LoggedIn) -> Connected {
         session: number,
         full_name: computer.certificate.full_name.clone(),
         hostname: computer.welcome.computer.clone(),
-        accepts_media: computer.welcome.accepts_media,
-        offline: connected.offline,
-        can_create_patients: connected.can_create_patients,
+        status: connected.status,
         conversation: connected.conversation.clone(),
     };
     *current = Some(Open { number, link: Some(logged_in), session: None });
@@ -212,6 +210,37 @@ pub fn request(number: u32, id: u32, kind: RequestKind, value: String, confirm: 
         session.request(id.into(), frame);
     }
     session.is_some()
+}
+
+/// `phone_protocol::media::Kind`.
+pub enum AttachmentKind {
+    Photo,
+    Recording,
+    AudioFile,
+}
+
+/// Sends a photo or recording of session `number` ahead of the message it belongs to, one at a time. How far it is comes
+/// as `progress`, its end as `done` or `failed`. False when the session is over.
+pub fn attach(number: u32, id: u32, kind: AttachmentKind, data: Vec<u8>) -> bool {
+    let kind = match kind {
+        AttachmentKind::Photo => Kind::Photo,
+        AttachmentKind::Recording => Kind::Recording,
+        AttachmentKind::AudioFile => Kind::AudioFile,
+    };
+    let data = Zeroizing::new(data);
+    let session = session(number);
+    if let Some(session) = &session {
+        session.attach(id.into(), kind, data);
+    }
+    session.is_some()
+}
+
+/// The colleague stopped, or a part of the message failed: what was attached and not used goes. An attachment on its
+/// way gets no update any more.
+pub fn drop_attachments(number: u32) {
+    if let Some(session) = session(number) {
+        session.drop_attachments();
+    }
 }
 
 pub fn set_visible(visible: bool) {

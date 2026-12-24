@@ -160,6 +160,7 @@ class ChatState {
       ),
       ConversationEndedEvent() => _copy(clearWorking: true, state: ConversationState.ended),
       CardEvent(:final callId, :final card) => _copy(items: _placeCard(id, callId, card)),
+      UnknownEvent() => this,
     };
   }
 

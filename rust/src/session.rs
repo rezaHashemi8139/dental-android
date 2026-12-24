@@ -11,8 +11,10 @@ use std::time::Duration;
 
 use phone_protocol::channel::{FromPhone, Receiver, Request, ResumeSecret, Sender};
 use phone_protocol::frames::ChannelError;
-use phone_protocol::to_phone::{Connected, Conversation, ConversationState, Event, Listed, Message, Numbered, Part, ToPhone};
+use phone_protocol::media::{piece_frame, Kind, PIECES_AHEAD, PIECE_BYTES};
+use phone_protocol::to_phone::{Connected, Conversation, ConversationState, Event, Listed, Message, Numbered, Part, Status, ToPhone};
 use serde::Serialize;
+use zeroize::Zeroizing;
 
 use crate::client::LoggedIn;
 use crate::clock::Clock;
@@ -33,6 +35,8 @@ const MAX_WAIT: Duration = Duration::from_secs(5);
 /// Refusing the resume secret; the older one may still work (RC-5).
 const LOST: &str = "mobile.ended.lost";
 const UNEXPECTED: &str = "mobile.errors.unexpected";
+/// The computer never got it, so nothing was done (FR-121).
+const NOT_ARRIVED: &str = "mobile.errors.notArrived";
 
 /// What Dart gets of a session, as JSON.
 #[derive(Serialize)]
@@ -46,7 +50,9 @@ pub enum Update {
     /// Request `request` ended, or waits for a card's button.
     Done { request: u64 },
     Failed { request: u64, message: Message },
-    Offline { offline: bool },
+    /// So many bytes of the attachment of request `request` arrived.
+    Progress { request: u64, bytes: usize },
+    Status(Status),
     /// The link dropped and the session is coming back, or it is back.
     Link { reconnecting: bool },
     Ended { reason: EndReason },
@@ -94,6 +100,8 @@ struct State {
     pending: Vec<Pending>,
     /// Those of an earlier link that ended meanwhile: whatever is kept of them comes before the next pong.
     settling: Vec<u64>,
+    /// What is on its way to the computer, one at a time.
+    upload: Option<Upload>,
     /// For the next link, and the one before it until the computer proved that it counts no more (RC-5).
     secret: ResumeSecret,
     older_secret: Option<ResumeSecret>,
@@ -119,6 +127,27 @@ struct Pending {
     then: Option<FromPhone>,
 }
 
+/// A photo or recording on its way, wiped when it is over.
+struct Upload {
+    /// The request that announced it.
+    id: u64,
+    data: Zeroizing<Vec<u8>>,
+    sent: usize,
+    received: usize,
+}
+
+impl Upload {
+    /// The next piece, unless enough are on their way.
+    fn next_piece(&mut self) -> Option<Zeroizing<Vec<u8>>> {
+        if self.sent - self.received >= PIECES_AHEAD * PIECE_BYTES {
+            return None;
+        }
+        let piece = self.data[self.sent..].chunks(PIECE_BYTES).next()?;
+        self.sent += piece.len();
+        Some(piece_frame(self.id, piece))
+    }
+}
+
 enum Resumed {
     Back(Receiver),
     Over(EndReason),
@@ -136,6 +165,7 @@ impl Session {
             last_request: 0,
             pending: Vec::new(),
             settling: Vec::new(),
+            upload: None,
             secret: connected.resume_secret,
             older_secret: None,
             last_seq: connected.last_seq,
@@ -159,6 +189,66 @@ impl Session {
         let starts = matches!(frame, FromPhone::Send { .. }) && self.state().conversation.is_none();
         let (frame, then) = if starts { (FromPhone::NewConversation, Some(frame)) } else { (frame, None) };
         self.ask(Some(asked), frame, then);
+    }
+
+    /// Sends a photo or recording ahead of the message it belongs to; its `Done` or `Failed` comes as an update. One
+    /// at a time. It never survives its link: the colleague sends again.
+    pub fn attach(&self, asked: u64, kind: Kind, data: Zeroizing<Vec<u8>>) {
+        if self.state().upload.is_some() {
+            return self.fail(Some(asked), unexpected());
+        }
+        let mut sender = lock(&self.sender);
+        let Some(open) = sender.as_mut() else {
+            drop(sender);
+            return self.fail(Some(asked), not_arrived());
+        };
+        let size = data.len();
+        let id = {
+            let mut state = self.state();
+            let id = state.number(Some(asked), true, None);
+            state.upload = Some(Upload { id, data, sent: 0, received: 0 });
+            id
+        };
+        send(open, &Request { id, frame: FromPhone::Attach { kind, size } });
+        self.send_pieces(open);
+    }
+
+    /// The colleague stopped, or a part of the message failed: the computer forgets what was attached. The attachment on
+    /// its way ends without an update.
+    pub fn drop_attachments(&self) {
+        {
+            let mut state = self.state();
+            if let Some(Upload { id, .. }) = state.upload.take() {
+                state.pending.retain(|pending| pending.id != id);
+            }
+        }
+        self.ask(None, FromPhone::DropAttachments, None);
+    }
+
+    fn send_pieces(&self, sender: &mut Sender) {
+        loop {
+            // Not under the state's lock: a write may wait for the network.
+            let piece = self.state().upload.as_mut().and_then(Upload::next_piece);
+            let Some(piece) = piece else { return };
+            if sender.send_plain(&piece).is_err() {
+                return sender.shutdown();
+            }
+        }
+    }
+
+    /// The computer has `bytes` of the attachment of request `request`.
+    fn received(&self, request: u64, bytes: usize) {
+        {
+            let mut state = self.state();
+            let Some(upload) = state.upload.as_mut().filter(|upload| upload.id == request) else { return };
+            upload.received = bytes.min(upload.sent);
+        }
+        if let Some(sender) = lock(&self.sender).as_mut() {
+            self.send_pieces(sender);
+        }
+        if let Some(request) = self.asked(request) {
+            self.tell(Update::Progress { request, bytes });
+        }
     }
 
     /// The app went to the background or came back.
@@ -226,20 +316,18 @@ impl Session {
         let mut sender = lock(&self.sender);
         let Some(open) = sender.as_mut() else {
             drop(sender);
-            return self.fail(asked, unexpected());
+            return self.fail(asked, not_arrived());
         };
         let reads = matches!(
             frame,
-            FromPhone::Conversations { .. } | FromPhone::Messages { .. } | FromPhone::Open { .. } | FromPhone::Delete { .. }
+            FromPhone::Conversations { .. }
+                | FromPhone::Messages { .. }
+                | FromPhone::Open { .. }
+                | FromPhone::Delete { .. }
+                | FromPhone::DropAttachments
         );
-        let id = {
-            // Under the sender's lock: the numbers go out in order.
-            let mut state = self.state();
-            state.last_request += 1;
-            let id = state.last_request;
-            state.pending.push(Pending { id, asked, reads, then });
-            id
-        };
+        // Under the sender's lock: the numbers go out in order.
+        let id = self.state().number(asked, reads, then);
         send(open, &Request { id, frame });
     }
 
@@ -376,7 +464,8 @@ impl Session {
                 Some(Pending { asked, .. }) => self.fail(asked, message),
                 None => {}
             },
-            ToPhone::Connectivity { offline } => self.tell(Update::Offline { offline }),
+            ToPhone::Connectivity(status) => self.tell(Update::Status(status)),
+            ToPhone::Received { request, bytes } => self.received(request, bytes),
             ToPhone::Ended { message } => return Some(end_reason(message.as_ref())),
             ToPhone::Pong => {
                 let settled = {
@@ -399,6 +488,7 @@ impl Session {
     /// Takes a request out that has its answer now; None when it had one.
     fn answered(&self, request: u64) -> Option<Pending> {
         let mut state = self.state();
+        state.upload.take_if(|upload| upload.id == request);
         let index = state.pending.iter().position(|pending| pending.id == request)?;
         Some(state.pending.remove(index))
     }
@@ -430,6 +520,7 @@ impl Session {
             let mut state = self.state();
             let (reads, others) = std::mem::take(&mut state.pending).into_iter().partition::<Vec<_>, _>(|pending| pending.reads);
             state.pending = others;
+            state.upload = None;
             reads
         };
         self.tell(Update::Link { reconnecting: true });
@@ -525,17 +616,26 @@ impl Session {
         };
         *lock(&self.sender) = Some(sender);
         // These never reached the computer, so nothing was done; never sent again by itself.
-        lost.into_iter().for_each(|pending| self.fail(pending.asked, unexpected()));
+        lost.into_iter().for_each(|pending| self.fail(pending.asked, not_arrived()));
         if !connected.resumed {
             self.show(connected.conversation);
         } else if self.state().needs_conversation {
             // Dropped while this link was opening.
             self.read_conversation();
         }
-        self.tell(Update::Offline { offline: connected.offline });
+        self.tell(Update::Status(connected.status));
         self.tell(Update::Link { reconnecting: false });
         // Proves that the new secret arrived: the old one counts no more.
         self.ping();
+    }
+}
+
+impl State {
+    /// The number of a request that goes out now.
+    fn number(&mut self, asked: Option<u64>, reads: bool, then: Option<FromPhone>) -> u64 {
+        self.last_request += 1;
+        self.pending.push(Pending { id: self.last_request, asked, reads, then });
+        self.last_request
     }
 }
 
@@ -552,6 +652,10 @@ fn id_of(conversation: &Conversation) -> Option<String> {
 
 fn unexpected() -> Message {
     Message { key: UNEXPECTED.into(), params: Default::default() }
+}
+
+fn not_arrived() -> Message {
+    Message { key: NOT_ARRIVED.into(), params: Default::default() }
 }
 
 /// Also after a panic of another thread: the session must still end for Dart.
@@ -594,7 +698,7 @@ mod tests {
     fn connected(secret: &str, last_seq: u64) -> Value {
         json!({
             "type": "connected", "computer": "DESKTOP-TEST", "resumeSecret": secret, "resumed": true, "lastSeq": last_seq,
-            "lastRequest": 0, "running": [], "offline": false, "canCreatePatients": true, "conversation": null,
+            "lastRequest": 0, "running": [], "offline": false, "canCreatePatients": true, "photos": 3, "voice": true, "conversation": null,
         })
     }
 
@@ -634,6 +738,12 @@ mod tests {
             let resume = self.desk.receive();
             self.desk.send(answer);
             resume
+        }
+
+        /// On its own thread: the pieces wait until the computer reads.
+        fn attach(&self, id: u64, kind: Kind, data: &[u8]) {
+            let (session, data) = (Arc::clone(&self.session), Zeroizing::new(data.to_vec()));
+            thread::spawn(move || session.attach(id, kind, data));
         }
 
         fn send(&self, id: u64) {
@@ -676,7 +786,7 @@ mod tests {
         let mut answer = connected("s2", 4);
         (answer["lastRequest"], answer["running"]) = (json!(1), json!([1]));
         assert_eq!(phone.back(&answer), json!({ "type": "resume", "secret": "s1", "lastSeq": 4 }));
-        assert_eq!(phone.next()["type"], "offline");
+        assert_eq!(phone.next(), json!({ "type": "status", "offline": false, "canCreatePatients": true, "photos": 3, "voice": true }));
         assert_eq!(phone.next(), json!({ "type": "link", "reconnecting": false }));
         assert_eq!(phone.desk.receive()["type"], "ping");
         phone.desk.send(&text(4));
@@ -700,14 +810,16 @@ mod tests {
         assert_eq!(phone.next()["type"], "link");
         assert_eq!((phone.next()["request"].as_u64(), phone.quiet()), (Some(14), true), "a list is asked for again by the screen");
         phone.session.request(15, FromPhone::Stop);
-        assert_eq!(phone.next()["request"], 15, "nothing is asked without a link");
+        let unsent = phone.next();
+        assert_eq!((unsent["request"].as_u64(), unsent["message"]["key"].as_str()), (Some(15), Some(NOT_ARRIVED)), "nothing is asked without a link");
 
         let mut answer = connected("s2", 0);
         answer["lastRequest"] = json!(2);
         phone.back(&answer);
         let lost = phone.next();
         assert_eq!((lost["type"].as_str(), lost["request"].as_u64()), (Some("failed"), Some(13)));
-        assert_eq!((phone.next()["type"].clone(), phone.next()["type"].clone()), (json!("offline"), json!("link")));
+        assert_eq!(lost["message"]["key"], NOT_ARRIVED);
+        assert_eq!((phone.next()["type"].clone(), phone.next()["type"].clone()), (json!("status"), json!("link")));
         phone.desk.send(&json!({ "seq": 1, "type": "failed", "request": 1, "message": { "key": "assistant.errors.cardExpired" } }));
         phone.desk.send(&json!({ "type": "pong" }));
         assert_eq!(phone.next()["message"]["key"], "assistant.errors.cardExpired");
@@ -740,7 +852,7 @@ mod tests {
         (answer["resumed"], answer["conversation"]) = (json!(false), conversation("c1", "gone"));
         assert_eq!(phone.back(&answer)["lastSeq"], Value::Null);
         assert_eq!(phone.next()["conversation"]["state"], "gone");
-        assert_eq!((phone.next()["type"].clone(), phone.next()["type"].clone()), (json!("offline"), json!("link")));
+        assert_eq!((phone.next()["type"].clone(), phone.next()["type"].clone()), (json!("status"), json!("link")));
         // The next message starts a new one, and goes into it.
         phone.desk.receive();
         phone.send(20);
@@ -806,8 +918,70 @@ mod tests {
         phone.session.set_visible(true);
         assert_eq!(phone.desk.receive()["secret"], "s1");
         phone.desk.send(&connected("s2", 0));
-        assert_eq!(phone.next()["type"], "offline");
+        assert_eq!(phone.next()["type"], "status");
         assert_eq!(phone.next()["reconnecting"], false);
+    }
+
+    /// The frame of a piece, as the desktop has it too (src-tauri/src/protocol_vectors.rs, `PIECE`).
+    #[test]
+    fn a_piece_has_its_fixed_form() {
+        let mut upload = Upload { id: 258, data: Zeroizing::new(b"RIF".to_vec()), sent: 0, received: 0 };
+        assert_eq!(upload.next_piece().unwrap().as_slice(), b"\x00\x00\x00\x00\x00\x00\x00\x01\x02RIF");
+        assert!(upload.next_piece().is_none());
+        let attach = json!(Request { id: 258, frame: FromPhone::Attach { kind: Kind::AudioFile, size: 3 } });
+        assert_eq!(attach, json!({ "id": 258, "type": "attach", "kind": "audioFile", "size": 3 }));
+    }
+
+    /// FR-37: at most two pieces are ahead of the computer, so «توقف» and pings never wait for the rest.
+    #[test]
+    fn an_attachment_goes_in_pieces() {
+        let mut phone = phone(still, None);
+        let data: Vec<u8> = (0..PIECE_BYTES * 3 + 7).map(|byte| byte as u8).collect();
+        phone.attach(30, Kind::Photo, &data);
+        let announced = phone.desk.receive();
+        assert_eq!((announced["type"].as_str(), announced["size"].as_u64()), (Some("attach"), Some(data.len() as u64)));
+        let mut arrived = [phone.desk.receive_piece(1), phone.desk.receive_piece(1)].concat();
+        thread::sleep(NOT_YET);
+        phone.session.request(31, FromPhone::Stop);
+        assert_eq!(phone.desk.receive()["type"], "stop", "nothing else before the computer has a piece");
+        while arrived.len() < data.len() {
+            let bytes = arrived.len() - PIECE_BYTES;
+            phone.desk.send(&json!({ "type": "received", "request": 1, "bytes": bytes }));
+            arrived.extend(phone.desk.receive_piece(1));
+            assert_eq!(phone.next(), json!({ "type": "progress", "request": 30, "bytes": bytes }));
+        }
+        assert!(arrived == data);
+        phone.desk.send(&json!({ "seq": 1, "type": "done", "request": 1 }));
+        assert_eq!(phone.next(), json!({ "type": "done", "request": 30 }));
+        assert!(phone.session.state().upload.is_none());
+    }
+
+    /// AC-103: an attachment ends with its link, and nothing is sent again by itself. A stopped one tells the computer.
+    #[test]
+    fn an_attachment_ends_with_its_link() {
+        let mut phone = phone(still, None);
+        phone.attach(30, Kind::Recording, &[1; PIECE_BYTES * 3]);
+        phone.desk.receive();
+        (phone.desk.receive_piece(1), phone.desk.receive_piece(1));
+        phone.attach(31, Kind::Photo, &[1]);
+        assert_eq!(phone.next()["request"], 31, "one at a time");
+        phone.session.drop_attachments();
+        assert_eq!(phone.desk.receive()["type"], "dropAttachments");
+        phone.desk.send(&json!({ "seq": 1, "type": "failed", "request": 1, "message": { "key": UNEXPECTED } }));
+        phone.desk.send(&json!({ "seq": 2, "type": "done", "request": 2 }));
+        assert!(phone.quiet(), "whoever stopped it knows");
+
+        phone.attach(32, Kind::Photo, &[1; 10]);
+        phone.desk.receive();
+        phone.desk.drop_link();
+        assert_eq!((phone.next()["type"].clone(), phone.next()["request"].clone()), (json!("link"), json!(32)));
+        phone.back(&connected("s2", 2));
+        (phone.next(), phone.next());
+        assert_eq!(phone.desk.receive()["type"], "ping", "nothing was sent again");
+        phone.desk.drop_link();
+        phone.next();
+        phone.attach(33, Kind::Photo, &[1; 10]);
+        assert_eq!(phone.next()["message"]["key"], NOT_ARRIVED);
     }
 
     /// Android may cut a sleeping phone's link without a word: back on screen it is asked, and given up soon.

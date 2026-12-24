@@ -50,6 +50,15 @@ Future<bool> request({
   required PlatformInt64 at,
 }) => RustLib.instance.api.crateApiRequest(number: number, id: id, kind: kind, value: value, confirm: confirm, at: at);
 
+/// Sends a photo or recording of session `number` ahead of the message it belongs to, one at a time. How far it is comes
+/// as `progress`, its end as `done` or `failed`. False when the session is over.
+Future<bool> attach({required int number, required int id, required AttachmentKind kind, required List<int> data}) =>
+    RustLib.instance.api.crateApiAttach(number: number, id: id, kind: kind, data: data);
+
+/// The colleague stopped, or a part of the message failed: what was attached and not used goes. An attachment on its
+/// way gets no update any more.
+Future<void> dropAttachments({required int number}) => RustLib.instance.api.crateApiDropAttachments(number: number);
+
 Future<void> setVisible({required bool visible}) => RustLib.instance.api.crateApiSetVisible(visible: visible);
 
 /// Where computers are now, for a session `number` that looks for its own.
@@ -62,6 +71,9 @@ Future<void> forgetConversation({required int number}) =>
 
 /// «قطع اتصال» of session `number`; nothing when another one took its place.
 Future<void> disconnect({required int number}) => RustLib.instance.api.crateApiDisconnect(number: number);
+
+/// `phone_protocol::media::Kind`.
+enum AttachmentKind { photo, recording, audioFile }
 
 /// The requests of `BridgeClient`.
 enum RequestKind {

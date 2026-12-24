@@ -89,6 +89,11 @@ class ManualBridge implements BridgeClient {
   @override
   Future<void> sendTurn(String text) => _turn('send $text');
   @override
+  Future<void> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress}) =>
+      _turn('attach ${kind.name} ${data.length}');
+  @override
+  Future<void> dropAttachments() async => calls.add('drop');
+  @override
   Future<void> stopTurn() async => calls.add('stop');
   @override
   Future<void> decide(String token, {required bool confirm}) => _turn('decide $token $confirm');

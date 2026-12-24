@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'assistant_models.dart';
 import 'bridge_client.dart';
@@ -9,7 +10,6 @@ import 'rust/api.dart' as rust;
 import 'rust/frb_generated.dart';
 
 /// The real client: the Rust code in rust/ makes every connection and every check, this class keeps the screens told.
-/// Not there yet: photos and voice.
 class RustBridgeClient implements BridgeClient {
   RustBridgeClient({ComputerFinder? finder, Future<void> Function()? load})
     : _finder = finder ?? PresenceFinder(),
@@ -206,6 +206,17 @@ class RustBridgeClient implements BridgeClient {
   Future<void> sendTurn(String text) => _request(rust.RequestKind.send, value: text);
 
   @override
+  Future<void> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress}) =>
+      _guarded(() async {
+        final link = _link;
+        if (link == null) throw BridgeFailure.unexpected;
+        await link.attach(rust.AttachmentKind.values.byName(kind.name), data, onProgress);
+      });
+
+  @override
+  Future<void> dropAttachments() => _guarded(() async => _link?.dropAttachments());
+
+  @override
   Future<void> stopTurn() => _request(rust.RequestKind.stop);
 
   @override
@@ -337,7 +348,7 @@ class _Link {
       events: _events.stream,
       fullName: connected['fullName'],
       hostname: connected['hostname'],
-      acceptsMedia: connected['acceptsMedia'],
+      media: mediaFrom(connected),
       conversation: conversationFrom(connected['conversation'], mayCreatePatients: _mayCreatePatients),
       computerOffline: connected['offline'],
     );
@@ -347,7 +358,7 @@ class _Link {
   }
 
   final int number;
-  final bool _mayCreatePatients;
+  bool _mayCreatePatients;
 
   /// [reconnecting] changed.
   final void Function(_Link link) onLink;
@@ -363,17 +374,34 @@ class _Link {
   bool reconnecting = false;
   bool _closed = false;
 
-  Future<Object?> request(rust.RequestKind kind, String value, bool confirm, int at) async {
+  /// The attachment on its way, and whoever follows it.
+  int? _attaching;
+  void Function(int bytes)? _onProgress;
+
+  Future<Object?> request(rust.RequestKind kind, String value, bool confirm, int at) =>
+      _ask((id) => rust.request(number: number, id: id, kind: kind, value: value, confirm: confirm, at: at));
+
+  Future<Object?> _ask(Future<bool> Function(int id) send) async {
     final id = _nextRequest++;
     final done = _waiting[id] = Completer<Object?>();
     // It may fail before anyone waits for it below.
     done.future.ignore();
-    final taken = await rust.request(number: number, id: id, kind: kind, value: value, confirm: confirm, at: at);
-    if (!taken) {
+    if (!await send(id)) {
       _waiting.remove(id);
       throw BridgeFailure.unexpected;
     }
     return done.future;
+  }
+
+  Future<void> attach(rust.AttachmentKind kind, Uint8List data, void Function(int bytes)? onProgress) => _ask((id) {
+    _attaching = id;
+    _onProgress = onProgress;
+    return rust.attach(number: number, id: id, kind: kind, data: data);
+  });
+
+  Future<void> dropAttachments() async {
+    _waiting.remove(_attaching)?.completeError(BridgeFailure.stopped);
+    await rust.dropAttachments(number: number);
   }
 
   void _onUpdate(String text) {
@@ -400,8 +428,13 @@ class _Link {
           reconnecting = update['reconnecting'];
           _events.add(LinkChanged(reconnecting: reconnecting));
           onLink(this);
-        case 'offline':
-          _events.add(ComputerOfflineChanged(offline: update['offline']));
+        case 'progress':
+          if (update['request'] == _attaching) _onProgress?.call(update['bytes']);
+        case 'status':
+          _mayCreatePatients = update['canCreatePatients'];
+          _events
+            ..add(ComputerOfflineChanged(offline: update['offline']))
+            ..add(MediaAccessChanged(mediaFrom(update)));
         case 'ended':
           _end(EndReason.values.byName(update['reason']));
       }

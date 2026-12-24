@@ -4,8 +4,8 @@
 on a computer. Flutter, Android only in v1, Persian only.
 
 **State:** text chat over the real connection, with password or QR login. The link comes back by itself, also
-after the phone was locked, and the colleague reads and deletes their own conversations on the computer. Not there yet: photos,
-voice. A build has the fake client unless it names the real one (`--dart-define=BRIDGE=real`); see `docs/bridge-interface.md`.
+after the phone was locked, and the colleague reads and deletes their own conversations on the computer. Not there yet: photos and
+voice, which have their transfer to the computer and their Android parts, but no screens. A build has the fake client unless it names the real one (`--dart-define=BRIDGE=real`); see `docs/bridge-interface.md`.
 
 ## Run and check
 

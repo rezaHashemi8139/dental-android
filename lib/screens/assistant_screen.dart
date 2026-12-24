@@ -359,7 +359,8 @@ class _Welcome extends StatelessWidget {
           style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, height: 1.5),
         ),
         Text(l.mobileAssistantWelcomeText, textAlign: TextAlign.center, style: const TextStyle(height: 1.8)),
-        if (session.acceptsMedia) Text(l.mobileAssistantWelcomeMedia, textAlign: TextAlign.center, style: small),
+        if (controller.media.photos > 0 && controller.media.voice)
+          Text(l.mobileAssistantWelcomeMedia, textAlign: TextAlign.center, style: small),
         Center(
           child: HostnameMessage(
             (name) => l.mobileAssistantWelcomeWhere(computer: name),

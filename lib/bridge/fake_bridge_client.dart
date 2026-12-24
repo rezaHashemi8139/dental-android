@@ -41,6 +41,7 @@ enum DemoTurn {
   notFound,
   notFoundNoCreate,
   tooMany,
+  unknownCard,
   denied,
   automatic,
   dateChoice,
@@ -564,6 +565,7 @@ class FakeBridgeClient implements BridgeClient {
       mayCreatePatients: turn == DemoTurn.notFound,
     ),
     DemoTurn.tooMany => const TooManyCard(),
+    DemoTurn.unknownCard => const UnknownCard(),
     DemoTurn.denied => const DeniedCard('ai.appointments.cancel'),
     DemoTurn.automatic => _done(CardAction.create, automatic: true),
     DemoTurn.dateChoice => DateChoiceCard([_dayAt(1, 0), _dayAt(8, 0)]),
@@ -636,6 +638,16 @@ class FakeBridgeClient implements BridgeClient {
     if (action == null) throw const BridgeFailure('assistant.errors.cardExpired');
     emit(CardEvent('call-$_turns', _confirm(action)));
   });
+
+  @override
+  Future<void> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress}) =>
+      _request((_) async {
+        await Future<void>.delayed(step);
+        onProgress?.call(data.length);
+      });
+
+  @override
+  Future<void> dropAttachments() async {}
 
   @override
   Future<void> newConversation() => _request((_) async {

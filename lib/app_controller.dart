@@ -107,6 +107,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   bool moving = false;
   bool reconnecting = false;
   bool computerOffline = false;
+  MediaAccess media = const MediaAccess();
   BridgeFailure? turnError;
 
   /// Runs while the link is down.
@@ -324,6 +325,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     chat = ChatState.of(value.conversation);
     draft.clear();
     computerOffline = value.computerOffline;
+    media = value.media;
     reconnecting = false;
     turnError = null;
     refusal = null;
@@ -597,6 +599,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         return;
       case ComputerOfflineChanged(:final offline):
         computerOffline = offline;
+      case MediaAccessChanged(:final media):
+        this.media = media;
       case SessionEnded(:final reason):
         _wipe(reason);
         return;
@@ -668,6 +672,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     deletingNow = false;
     reconnecting = false;
     computerOffline = false;
+    media = const MediaAccess();
     turnError = null;
     qrComputer = null;
     qrMessage = null;

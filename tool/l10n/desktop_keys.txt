@@ -20,3 +20,8 @@ mobile.connect.footer
 mobile.assistant.reconnectLine
 mobile.assistant.newShort
 payments.deleteDialog.confirm
+mobile.audio.*
+mobile.photos.*
+mobile.cards.*
+mobile.errors.notArrived
+mobile.assistant.audioFile

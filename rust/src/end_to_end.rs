@@ -12,8 +12,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use phone_protocol::channel::{FromPhone, Password};
+use phone_protocol::media::Kind;
 use phone_protocol::pairing::key_fingerprint;
 use phone_protocol::to_phone::{Action, Card, Conversation, Event};
+
+use zeroize::Zeroizing;
 
 use crate::client::{login, search, LoggedIn, Reason, Refusal, Status};
 use crate::clock::{boot_clock, Clock};
@@ -90,7 +93,7 @@ fn a_colleague_books_from_the_phone() {
     assert_eq!(refused("user10", "wrong").reason, Reason::WrongPassword);
 
     let Ok(logged_in) = login(&addresses, &server_key(), " USER10 ", Password::from(PASSWORD)) else { panic!("refused") };
-    assert!(logged_in.connected.conversation.is_none() && !logged_in.connected.offline);
+    assert!(logged_in.connected.conversation.is_none() && !logged_in.connected.status.offline);
     let (session, updates) = start(logged_in);
 
     // The first message starts the conversation by itself.
@@ -497,6 +500,66 @@ fn a_tap_whose_link_breaks_books_once() {
         }
         assert_eq!(desk.tell("appointments"), (round + 1).to_string());
     }
+    session.disconnect();
+}
+
+/// FR-37, AC-103, AC-104: photos and a recording of 3 minutes reach the computer, which refuses what it must not take. A
+/// link that breaks on the way fails them, and the next try works.
+#[test]
+#[ignore = "needs the desktop's phone_test_host"]
+fn photos_and_a_recording_reach_the_computer() {
+    let desk = Desk::new();
+    let network = Network::to(&desk);
+    let (session, updates) = start(network.login());
+    let of = |head: &[u8], size: usize| {
+        let mut data = head.to_vec();
+        data.resize(size, 7);
+        Zeroizing::new(data)
+    };
+    let (photo, sound) = (&b"\xff\xd8\xff"[..], &b"RIFF\0\0\0\0WAVEfmt "[..]);
+    // The key of its failure, if it failed.
+    let end = |id: u64| loop {
+        match next(&updates) {
+            Update::Progress { .. } => {}
+            Update::Done { request } if request == id => return None,
+            Update::Failed { request, message } if request == id => return Some(message.key),
+            _ => panic!("another update"),
+        }
+    };
+    for (id, kind, data, failure) in [
+        (1, Kind::Recording, of(sound, 5_760_044), None),
+        (2, Kind::AudioFile, of(sound, 100), Some("mobile.errors.unexpected")),
+        (3, Kind::Photo, of(photo, 2 * 1024 * 1024), None),
+        (4, Kind::Photo, of(b"\x89PNG", 5000), Some("mobile.errors.unexpected")),
+        (5, Kind::Photo, of(photo, 1), Some("mobile.errors.unexpected")),
+        (6, Kind::Photo, of(photo, 900_000), None),
+        (7, Kind::Photo, of(photo, 900_000), None),
+        (8, Kind::Photo, of(photo, 900_000), Some("mobile.photos.max")),
+    ] {
+        session.attach(id, kind, data);
+        assert_eq!(end(id).as_deref(), failure, "attachment {id}");
+    }
+    // Stopped: there is room again.
+    session.attach(9, Kind::Recording, of(sound, 5_000_000));
+    session.drop_attachments();
+    session.attach(10, Kind::Recording, of(sound, 5_760_044));
+    assert_eq!(end(10), None);
+
+    session.drop_attachments();
+    session.attach(11, Kind::Recording, of(sound, 5_760_044));
+    assert!(matches!(next(&updates), Update::Progress { request: 11, .. }));
+    network.cut();
+    loop {
+        match next(&updates) {
+            Update::Failed { request: 11, .. } => break,
+            Update::Link { reconnecting: true } | Update::Progress { .. } => {}
+            _ => panic!("another update"),
+        }
+    }
+    network.mend();
+    while !matches!(next(&updates), Update::Link { reconnecting: false }) {}
+    session.attach(12, Kind::Recording, of(sound, 5_760_044));
+    assert_eq!(end(12), None, "what was there went with the link");
     session.disconnect();
 }
 

@@ -308,6 +308,11 @@ void main() {
     expect(find.text(fa.assistantCardsDenied(permission: fa.rolesPermissionsAiAppointmentsCancel)), findsOneWidget);
     await app.play(tester, DemoTurn.tooMany);
     expect(find.text(fa.assistantCardsTooMany), findsOneWidget);
+    // AC-105: a card of a newer computer ends nothing.
+    await app.play(tester, DemoTurn.unknownCard);
+    expect(find.text(fa.mobileCardsUnknown), findsOneWidget);
+    await app.play(tester, DemoTurn.denied);
+    expect(find.text(fa.assistantCardsDenied(permission: fa.rolesPermissionsAiAppointmentsCancel)), findsNWidgets(2));
     await app.close(tester);
   });
 

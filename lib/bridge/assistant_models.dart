@@ -198,6 +198,11 @@ class FailedCard extends AssistantCard {
   final String key;
 }
 
+/// A card of a newer computer, which this app cannot show (FR-38).
+class UnknownCard extends AssistantCard {
+  const UnknownCard();
+}
+
 class DateChoiceCard extends AssistantCard {
   const DateChoiceCard(this.options);
 
@@ -251,6 +256,11 @@ class NoticeEvent extends AssistantEvent {
 
   /// The turn can be tried again: a retry button shows while this is the last line.
   final bool retry;
+}
+
+/// Something else a newer computer shows. The answer of the assistant comes without it.
+class UnknownEvent extends AssistantEvent {
+  const UnknownEvent();
 }
 
 /// The conversation expired (desktop FR-16).

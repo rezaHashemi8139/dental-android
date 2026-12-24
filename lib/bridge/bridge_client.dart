@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'assistant_models.dart';
 
 /// The phone's only door to the clinic computers. The real implementation is the Rust bridge
@@ -41,6 +43,15 @@ abstract interface class BridgeClient {
   /// turn waits for a card or ends (its events come before that), and throws [BridgeFailure] when the
   /// computer refuses it.
   Future<void> sendTurn(String text);
+
+  /// Sends a photo or recording ahead of the message it belongs to (FR-37), one at a time; completes when the computer
+  /// has all of it. [onProgress] gets the bytes that arrived so far. Fails when the link drops: the computer then has
+  /// nothing of it, and the bridge sends nothing again.
+  Future<void> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress});
+
+  /// The computer forgets what was attached and not used: the colleague stopped, or a part of the message failed. An
+  /// [attach] still on its way fails with [BridgeFailure.stopped].
+  Future<void> dropAttachments();
 
   /// «توقف» (FR-29a).
   Future<void> stopTurn();
@@ -136,13 +147,34 @@ class Discovery {
   final OtherVersion? otherVersion;
 }
 
+enum AttachmentKind {
+  photo,
+
+  /// Spoken just now on this phone.
+  recording,
+
+  /// A picked file: whatever it asks for needs a card (FR-36).
+  audioFile,
+}
+
+/// What the computer's assistant takes besides text now.
+class MediaAccess {
+  const MediaAccess({this.photos = 0, this.voice = false});
+
+  /// How many photos a message may have; 0: none (FR-25).
+  final int photos;
+
+  /// Recordings and audio files.
+  final bool voice;
+}
+
 /// The connected session (FR-6, FR-22).
 class Session {
   const Session({
     required this.events,
     required this.fullName,
     required this.hostname,
-    this.acceptsMedia = false,
+    this.media = const MediaAccess(),
     this.conversation,
     this.computerOffline = false,
   });
@@ -154,8 +186,7 @@ class Session {
   final String fullName;
   final String hostname;
 
-  /// The computer's assistant takes photos and voice (desktop step 2, told by the bridge version, FR-21).
-  final bool acceptsMedia;
+  final MediaAccess media;
 
   /// The colleague's latest phone conversation on that computer, if it still takes messages; null for an empty new
   /// one, which the first message starts.
@@ -299,6 +330,13 @@ class ComputerOfflineChanged extends SessionEvent {
   final bool offline;
 }
 
+/// The owner switched voice or photos on or off, or the internet is back; the connection stays.
+class MediaAccessChanged extends SessionEvent {
+  const MediaAccessChanged(this.media);
+
+  final MediaAccess media;
+}
+
 /// The connection is over; the UI wipes everything and returns to the connect screen.
 class SessionEnded extends SessionEvent {
   const SessionEnded(this.reason);
@@ -312,6 +350,9 @@ class BridgeFailure implements Exception {
 
   /// Anything without a message of its own.
   static const unexpected = BridgeFailure('mobile.errors.unexpected');
+
+  /// The colleague stopped it himself: never shown.
+  static const stopped = BridgeFailure('assistant.voice.errors.stopped');
 
   final String key;
   final Map<String, String> values;

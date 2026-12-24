@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:dental_mobile/bridge/assistant_models.dart';
 import 'package:dental_mobile/bridge/bridge_client.dart';
 import 'package:dental_mobile/bridge/computer_finder.dart';
-import 'package:dental_mobile/bridge/rust/api.dart';
+import 'package:dental_mobile/bridge/rust/api.dart' as rust_api;
+import 'package:dental_mobile/bridge/rust/api.dart' show RequestKind;
 import 'package:dental_mobile/bridge/rust/frb_generated.dart';
 import 'package:dental_mobile/bridge/rust_bridge_client.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +60,20 @@ class _Rust implements RustLibApi {
   }
 
   @override
+  Future<bool> crateApiAttach({
+    required int number,
+    required int id,
+    required rust_api.AttachmentKind kind,
+    required List<int> data,
+  }) async {
+    calls.add('$id attach ${kind.name} ${data.length}');
+    return true;
+  }
+
+  @override
+  Future<void> crateApiDropAttachments({required int number}) async => calls.add('drop $number');
+
+  @override
   Future<void> crateApiForgetConversation({required int number}) async => calls.add('forget $number');
 
   @override
@@ -107,6 +123,13 @@ class _Current implements RustLibApi {
       confirm: invocation.namedArguments[#confirm],
       at: invocation.namedArguments[#at],
     ),
+    #crateApiAttach => rust.crateApiAttach(
+      number: invocation.namedArguments[#number],
+      id: invocation.namedArguments[#id],
+      kind: invocation.namedArguments[#kind],
+      data: invocation.namedArguments[#data],
+    ),
+    #crateApiDropAttachments => rust.crateApiDropAttachments(number: invocation.namedArguments[#number]),
     #crateApiForgetConversation => rust.crateApiForgetConversation(number: invocation.namedArguments[#number]),
     #crateApiFoundAddresses => rust.crateApiFoundAddresses(
       number: invocation.namedArguments[#number],
@@ -138,9 +161,10 @@ void main() {
       'session': 7,
       'fullName': 'User 10',
       'hostname': 'DESKTOP-TEST',
-      'acceptsMedia': false,
       'offline': false,
       'canCreatePatients': true,
+      'photos': 0,
+      'voice': false,
       'conversation': null,
     },
   });
@@ -171,6 +195,36 @@ void main() {
       ..add('{"type":"done","request":1}');
     expect(((await part).from, (await part).more), (4, true));
     expect((await page).items.single.updatedAt.millisecondsSinceEpoch, 60);
+  });
+
+  test('an attachment tells how far it is, and a stopped one ends at once', () async {
+    final events = await openSession();
+    rust.updates.add('{"type":"status","offline":false,"canCreatePatients":true,"photos":3,"voice":true}');
+    await pumpEventQueue();
+    final media = (events.last as MediaAccessChanged).media;
+    expect((media.photos, media.voice), (3, true));
+
+    final progress = <int>[];
+    final photo = bridge.attach(AttachmentKind.photo, Uint8List(9), onProgress: progress.add);
+    await pumpEventQueue();
+    rust.updates
+      ..add('{"type":"progress","request":1,"bytes":5}')
+      ..add('{"type":"done","request":1}');
+    await photo;
+    expect(progress, [5]);
+
+    final stopped = expectLater(bridge.attach(AttachmentKind.audioFile, Uint8List(9)), throwsA(BridgeFailure.stopped));
+    await pumpEventQueue();
+    await bridge.dropAttachments();
+    await stopped;
+    expect(rust.calls, ['1 attach photo 9', '2 attach audioFile 9', 'drop 7']);
+  });
+
+  test('a card this app does not know', () async {
+    final events = await openSession();
+    rust.updates.add('{"type":"assistant","event":{"kind":"card","callId":"c1","card":{"type":"unknown"}}}');
+    await pumpEventQueue();
+    expect(((events.single as AssistantUpdate).event as CardEvent).card, isA<UnknownCard>());
   });
 
   test('a refused delete says why', () async {

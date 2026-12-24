@@ -838,6 +838,10 @@
       }
     }
   },
+  "mobileAssistantAudioFile": "فایل صوتی",
+  "@mobileAssistantAudioFile": {
+    "description": "mobile.assistant.audioFile"
+  },
   "mobileAssistantBusyPlaceholder": "دندان هوشمند مشغول است؛ صبر کنید یا «توقف» را بزنید.",
   "@mobileAssistantBusyPlaceholder": {
     "description": "mobile.assistant.busyPlaceholder"
@@ -953,6 +957,22 @@
   "@mobileAssistantYou": {
     "description": "mobile.assistant.you"
   },
+  "mobileAudioPreparing": "در حال آماده کردن فایل صوتی...",
+  "@mobileAudioPreparing": {
+    "description": "mobile.audio.preparing"
+  },
+  "mobileAudioTooLarge": "حجم این فایل بیشتر از ۱۰ مگابایت است. فایل کوچک‌تری انتخاب کنید.",
+  "@mobileAudioTooLarge": {
+    "description": "mobile.audio.tooLarge"
+  },
+  "mobileAudioTooLong": "این فایل بیشتر از ۳ دقیقه است. فایل کوتاه‌تری انتخاب کنید.",
+  "@mobileAudioTooLong": {
+    "description": "mobile.audio.tooLong"
+  },
+  "mobileAudioUnreadable": "این فایل صوتی باز نشد. فایل دیگری انتخاب کنید یا همین‌جا صدا ضبط کنید.",
+  "@mobileAudioUnreadable": {
+    "description": "mobile.audio.unreadable"
+  },
   "mobileCalendarMonth1": "فروردین",
   "@mobileCalendarMonth1": {
     "description": "mobile.calendar.month1"
@@ -1028,6 +1048,10 @@
   "mobileCalendarWeekday7": "یکشنبه",
   "@mobileCalendarWeekday7": {
     "description": "mobile.calendar.weekday7"
+  },
+  "mobileCardsUnknown": "این نسخه‌ی برنامه‌ی گوشی نمی‌تواند این کارت را نشان دهد. آن را روی کامپیوتر ببینید.",
+  "@mobileCardsUnknown": {
+    "description": "mobile.cards.unknown"
   },
   "mobileChatsBusyOnComputer": "این گفت‌وگو الان روی کامپیوتر در جریان است. کار آنجا که تمام شد، می‌توانید اینجا ادامه دهید.",
   "@mobileChatsBusyOnComputer": {
@@ -1475,6 +1499,10 @@
   "@mobileDemoTurnTooMany": {
     "description": "mobile.demo.turn.tooMany"
   },
+  "mobileDemoTurnUnknownCard": "کارت ناشناخته",
+  "@mobileDemoTurnUnknownCard": {
+    "description": "mobile.demo.turn.unknownCard"
+  },
   "mobileEndedByComputer": "اتصال گوشی از روی کامپیوتر قطع شد.",
   "@mobileEndedByComputer": {
     "description": "mobile.ended.byComputer"
@@ -1515,6 +1543,10 @@
   "mobileErrorsNoComputerHint": "گوشی باید به Wi-Fi مطب وصل باشد و برنامه روی کامپیوتر باز باشد.",
   "@mobileErrorsNoComputerHint": {
     "description": "mobile.errors.noComputerHint"
+  },
+  "mobileErrorsNotArrived": "ارتباط قطع شده بود و چیزی ثبت نشد. دوباره امتحان کنید.",
+  "@mobileErrorsNotArrived": {
+    "description": "mobile.errors.notArrived"
   },
   "mobileErrorsNotOpenHint": "اول روی کامپیوتر وارد شوید، بعد دوباره «ورود» را بزنید.",
   "@mobileErrorsNotOpenHint": {
@@ -1600,6 +1632,27 @@
     "description": "mobile.link.unreachable",
     "placeholders": {
       "computer": {
+        "type": "String"
+      }
+    }
+  },
+  "mobilePhotosCount": "{count} از {number} عکس",
+  "@mobilePhotosCount": {
+    "description": "mobile.photos.count",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mobilePhotosMax": "حداکثر {number} عکس در هر پیام. برای افزودن عکس دیگر، یکی را بردارید.",
+  "@mobilePhotosMax": {
+    "description": "mobile.photos.max",
+    "placeholders": {
+      "number": {
         "type": "String"
       }
     }

@@ -28,6 +28,8 @@ OtherVersion? _otherVersion(Json json) => switch (json['otherVersion']) {
 BridgeFailure failureFrom(Json json) =>
     BridgeFailure(json['key'], {for (final MapEntry(:key, :value) in (json['params'] as Json).entries) key: '$value'});
 
+MediaAccess mediaFrom(Json json) => MediaAccess(photos: json['photos'], voice: json['voice']);
+
 HistoryItem historyFrom(Json json) => switch (json['kind']) {
   'card' => HistoryCard(tool: json['tool'], outcome: json['outcome']),
   final kind => HistoryText(
@@ -65,6 +67,7 @@ AssistantEvent eventFrom(Json json, {required bool mayCreatePatients}) => switch
   'text' => TextEvent(json['text']),
   'notice' => NoticeEvent(json['key'], retry: json['retry']),
   'ended' => const ConversationEndedEvent(),
+  'unknown' => const UnknownEvent(),
   _ => throw const FormatException('unknown event'),
 };
 
@@ -126,6 +129,7 @@ AssistantCard _card(Json json, bool mayCreatePatients) => switch (json['type']) 
   'failed' => FailedCard(json['key']),
   'dateChoice' => DateChoiceCard([for (final day in _strings(json['options'])) DateTime.parse(day)]),
   'timeChoice' => TimeChoiceCard(_strings(json['options'])),
+  'unknown' => const UnknownCard(),
   _ => throw const FormatException('unknown card'),
 };
 

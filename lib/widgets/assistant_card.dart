@@ -68,6 +68,7 @@ class AssistantCardView extends StatelessWidget {
         children: [Text(l.assistantCardsDenied(permission: context.message('roles.permissions.$permission')))],
       ),
       FailedCard(:final key) => _Frame(children: [Text(context.message(key))]),
+      UnknownCard() => _Frame(children: [Text(l.mobileCardsUnknown)]),
       DateChoiceCard(:final options) => _choice(l.assistantCardsDateChoice, [
         for (final date in options) DateText(l).date(date),
       ]),

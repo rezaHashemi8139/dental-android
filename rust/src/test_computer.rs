@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use ed25519_dalek::{Signer as _, SigningKey};
 use phone_protocol::channel::phone::{connect, Answer};
-use phone_protocol::channel::{accept, ComputerIdentity, Receiver, Sender, BRIDGE_VERSION, HANDSHAKE_TIMEOUT};
+use phone_protocol::channel::{accept, ComputerIdentity, Incoming, Receiver, Sender, BRIDGE_VERSION, HANDSHAKE_TIMEOUT};
 use phone_protocol::crypto::{self, KeyPair};
 use phone_protocol::proto::{PeerCertificate, SignedPeerCertificate};
 use prost::Message as _;
@@ -31,6 +31,15 @@ impl Desk {
     /// The phone's next frame.
     pub fn receive(&mut self) -> Value {
         self.receiver.receive(Duration::from_secs(5)).unwrap()
+    }
+
+    /// The bytes of the phone's next frame, a piece of the attachment of request `request`.
+    pub fn receive_piece(&mut self, request: u64) -> Vec<u8> {
+        match self.receiver.receive_incoming_by::<Value>(Instant::now() + Duration::from_secs(5)).unwrap() {
+            Incoming::Piece(piece) if piece.request == request => piece.bytes().to_vec(),
+            Incoming::Piece(_) => panic!("a piece of another one"),
+            Incoming::Frame(frame) => panic!("no piece: {frame}"),
+        }
     }
 
     pub fn drop_link(&self) {
@@ -76,9 +85,10 @@ pub fn link() -> (Computer, Desk) {
     let phone = TcpStream::connect(address).unwrap();
     let computer = thread::spawn(move || {
         let (stream, _) = listener.accept().unwrap();
-        let (mut sender, receiver) = accept(stream, Some(&me), Instant::now() + HANDSHAKE_TIMEOUT).unwrap();
-        let welcome = serde_json::json!({ "type": "welcome", "computer": "DESKTOP-TEST", "mobileAllowed": true, "acceptsMedia": false });
+        let (mut sender, mut receiver) = accept(stream, Some(&me), Instant::now() + HANDSHAKE_TIMEOUT).unwrap();
+        let welcome = serde_json::json!({ "type": "welcome", "computer": "DESKTOP-TEST", "mobileAllowed": true });
         sender.send(&welcome).unwrap();
+        receiver.connected();
         Desk { sender, receiver }
     });
     let answer = connect(phone, &server.verifying_key().to_bytes(), 1000, BRIDGE_VERSION, Instant::now() + HANDSHAKE_TIMEOUT);
