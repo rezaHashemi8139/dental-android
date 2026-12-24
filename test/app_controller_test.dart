@@ -60,6 +60,26 @@ void main() {
     expect((controller.running, controller.turnError, controller.attachments.photos.length), (false, null, 1));
   });
 
+  test('sent photos leave the box for their message, and go when the conversation is read again', () async {
+    await connect();
+    final photos = [Uint8List(3), Uint8List(4)];
+    controller.attachments.allow(const MediaAccess(photos: 2));
+    photos.forEach(controller.attachments.addPhoto);
+    final sending = controller.send('look', withPhotos: true);
+    bridge.sessionEvents.add(const AssistantUpdate(SentEvent('look', photos: 2)));
+    bridge.turnAnswer.complete();
+    await sending;
+    expect(controller.attachments.photos, isEmpty);
+    expect((controller.chat.items.single as UserLine).pictures, photos);
+    bridge.sessionEvents.add(const AssistantUpdate(TextEvent('seen')));
+    expect((controller.chat.items.first as UserLine).pictures, photos);
+    // A message of the computer's own list has none.
+    bridge.sessionEvents.add(const AssistantUpdate(SentEvent('other', photos: 1)));
+    expect((controller.chat.items.last as UserLine).pictures, isEmpty);
+    bridge.sessionEvents.add(const SessionEnded(EndReason.linkLost));
+    expect(controller.chat.items, isEmpty);
+  });
+
   void found(List<Computer> computers) => bridge.discoveries.add(Discovery(DiscoveryStatus.found, computers));
 
   void say(AssistantEvent event) => bridge.sessionEvents.add(AssistantUpdate(event));

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:dental_mobile/app_controller.dart';
 import 'package:dental_mobile/assistant/chat_state.dart';
@@ -240,6 +241,43 @@ void main() {
       }
       expect(find.text(fa.assistantNotice), findsOneWidget);
     }
+    await app.close(tester);
+  });
+
+  testWidgets('a sent photo shows small in its message, a photo of an earlier conversation as a number', (
+    tester,
+  ) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await app.connect(tester);
+    final photo = File('assets/images/logo.png').readAsBytesSync();
+    app.controller.attachments
+      ..addPhoto(photo)
+      ..addPhoto(photo);
+    await app.settle(tester);
+    expect(find.byType(PhotoThumb), findsNWidgets(2));
+    app.fake.nextTurn = DemoTurn.patient;
+    unawaited(app.controller.send('request', withPhotos: true));
+    await app.settle(tester);
+    final message = find.ancestor(of: find.text('request'), matching: find.byType(FractionallySizedBox));
+    expect(find.descendant(of: message, matching: find.byType(PhotoThumb)), findsNWidgets(2));
+    expect(find.byType(PhotoThumb), findsNWidgets(2));
+    expect(find.text(fa.mobileChatsPhotos(number: '2')), findsNothing);
+    final own = app.controller.chat.conversation!;
+    Future<void> open(String id) async {
+      app.controller.openChats();
+      await app.settle(tester);
+      unawaited(app.controller.openChat(app.controller.chats.items.firstWhere((item) => item.id == id)));
+      await app.settle(tester);
+      expect((app.controller.screen, app.controller.chat.conversation), (AppScreen.assistant, id));
+    }
+
+    await open(own);
+    expect(find.byType(PhotoThumb), findsNWidgets(2));
+    await open('chat-2');
+    await open(own);
+    expect(find.byType(PhotoThumb), findsNothing);
+    expect(find.text(fa.mobileChatsPhotos(number: '2')), findsOneWidget);
     await app.close(tester);
   });
 

@@ -377,12 +377,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The computer took [text] with [photos]: the message box empties, unless something else is typed by now. Until then
   /// it keeps them, so an ended conversation does not lose them (desktop AC-83).
-  void _taken(String text, int photos) {
-    if (text != _sending) return;
+  /// Returns its photos.
+  List<Uint8List> _taken(String text, int photos) {
+    if (text != _sending) return const [];
     _sending = null;
-    attachments.photosTaken(photos);
+    final pictures = attachments.photosTaken(photos);
     if (attachments.transcript.text.trim() == text) attachments.transcriptTaken();
     if (draft.text.trim() == text) draft.clear();
+    return pictures;
   }
 
   void _onAttachments() {
@@ -695,8 +697,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   void _onEvent(SessionEvent event) {
     switch (event) {
       case AssistantUpdate(:final event):
-        if (event case SentEvent(:final text, :final photos)) _taken(text, photos);
         chat = chat.apply(event, at: DateTime.now());
+        if (event case SentEvent(:final text, :final photos)) chat = chat.withPictures(_taken(text, photos));
       case ConversationOpened(:final conversation):
         _show(conversation);
         return;
@@ -719,7 +721,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     olderFailed = false;
     leaving = null;
     for (final event in conversation?.live ?? const <AssistantEvent>[]) {
-      if (event case SentEvent(:final text, :final photos)) _taken(text, photos);
+      if (event case SentEvent(:final text, :final photos)) chat = chat.withPictures(_taken(text, photos));
     }
     if (conversation?.state == ConversationState.gone) return _showChats(_gone);
     if (screen == AppScreen.connecting) screen = AppScreen.assistant;

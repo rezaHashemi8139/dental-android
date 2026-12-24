@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../bridge/assistant_models.dart';
 
 /// The conversation as a list of lines, built from the bridge's events (port of the desktop's
@@ -9,13 +11,17 @@ sealed class ChatItem {
 }
 
 class UserLine extends ChatItem {
-  const UserLine(super.id, this.text, {this.at, this.photos = 0});
+  const UserLine(super.id, this.text, {this.at, this.photos = 0, this.pictures = const []});
 
   final String text;
   final DateTime? at;
 
   /// How many photos came with it.
   final int photos;
+
+  /// The photos themselves, while this conversation stays in memory. Empty in one read from the computer, which keeps
+  /// only their number.
+  final List<Uint8List> pictures;
 }
 
 class AssistantLine extends ChatItem {
@@ -168,6 +174,18 @@ class ChatState {
       CardEvent(:final callId, :final card) => _copy(items: _placeCard(id, callId, card)),
       UnknownEvent() => this,
     };
+  }
+
+  /// Shows [pictures] in the message they were just sent with, the latest one of the colleague.
+  ChatState withPictures(List<Uint8List> pictures) {
+    final index = items.lastIndexWhere((item) => item is UserLine);
+    if (pictures.isEmpty || index < 0) return this;
+    final line = items[index] as UserLine;
+    if (line.photos != pictures.length) return this;
+    return _copy(
+      items: [...items]..[index] = UserLine(line.id, line.text, at: line.at, photos: line.photos, pictures: pictures),
+      nextId: nextId,
+    );
   }
 
   List<ChatItem> _placeCard(int id, String callId, AssistantCard card) {

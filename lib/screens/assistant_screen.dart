@@ -369,7 +369,16 @@ class _UserBubble extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
+                spacing: line.pictures.isEmpty ? 0 : 6,
                 children: [
+                  if (line.pictures.isNotEmpty)
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final (index, picture) in line.pictures.indexed) PhotoThumb(picture, number: index + 1),
+                      ],
+                    ),
                   // Photos can go without words.
                   if (line.text.isNotEmpty)
                     Text(
@@ -377,7 +386,7 @@ class _UserBubble extends StatelessWidget {
                       semanticsLabel: '${context.l.mobileAssistantYou} ${line.text}',
                       style: const TextStyle(height: 1.7),
                     ),
-                  if (line.photos > 0) _Photos(line.photos),
+                  if (line.photos > 0 && line.pictures.isEmpty) _Photos(line.photos),
                 ],
               ),
             ),
@@ -388,7 +397,7 @@ class _UserBubble extends StatelessWidget {
   }
 }
 
-/// How many photos went with a message. The photos themselves stay on the computer.
+/// How many photos went with a message of an earlier conversation: nobody keeps the photos themselves.
 class _Photos extends StatelessWidget {
   const _Photos(this.number);
 

@@ -162,11 +162,14 @@ class Attachments extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The computer took the message with [number] photos.
-  void photosTaken(int number) {
+  /// The computer took the message with [number] photos: they leave the message box, and are returned for the
+  /// conversation.
+  List<Uint8List> photosTaken(int number) {
+    final taken = number > 0 ? [...photos] : const <Uint8List>[];
     if (number > 0) photos.clear();
     sentPhotos = null;
     notifyListeners();
+    return taken;
   }
 
   // Sound.

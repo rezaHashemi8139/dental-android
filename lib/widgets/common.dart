@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/generated/app_localizations.dart';
@@ -26,6 +28,37 @@ class HostnameText extends StatelessWidget {
     maxLines: 1,
     overflow: TextOverflow.ellipsis,
     style: (style ?? const TextStyle()).copyWith(fontFamily: latinFont),
+  );
+}
+
+/// A photo as a small square.
+class PhotoThumb extends StatelessWidget {
+  const PhotoThumb(this.photo, {super.key, required this.number});
+
+  final Uint8List photo;
+
+  /// Which of the message's photos, for screen readers.
+  final int number;
+
+  static const size = 64.0;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(10),
+    child: Image.memory(
+      photo,
+      width: size,
+      height: size,
+      // Twice the width, so that a wide photo stays sharp at this height.
+      cacheWidth: (2 * size * MediaQuery.devicePixelRatioOf(context)).round(),
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      semanticLabel: context.l.mobilePhotosItem(number: '$number'),
+      errorBuilder: (_, _, _) => ColoredBox(
+        color: AppColors.of(context).muted,
+        child: const SizedBox.square(dimension: size, child: Icon(Icons.image_outlined)),
+      ),
+    ),
   );
 }
 

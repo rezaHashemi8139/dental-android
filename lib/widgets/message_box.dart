@@ -129,8 +129,6 @@ class _Photos extends StatelessWidget {
 
   final AppController controller;
 
-  static const _size = 64.0;
-
   @override
   Widget build(BuildContext context) {
     final l = context.l;
@@ -144,29 +142,10 @@ class _Photos extends StatelessWidget {
       children: [
         for (final (index, photo) in attachments.photos.indexed)
           SizedBox.square(
-            dimension: _size + 10,
+            dimension: PhotoThumb.size + 10,
             child: Stack(
               children: [
-                PositionedDirectional(
-                  bottom: 0,
-                  start: 0,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.memory(
-                      photo,
-                      width: _size,
-                      height: _size,
-                      cacheWidth: (_size * MediaQuery.devicePixelRatioOf(context)).round(),
-                      fit: BoxFit.cover,
-                      gaplessPlayback: true,
-                      semanticLabel: l.mobilePhotosItem(number: '${index + 1}'),
-                      errorBuilder: (_, _, _) => ColoredBox(
-                        color: colors.muted,
-                        child: const SizedBox.square(dimension: _size, child: Icon(Icons.image_outlined)),
-                      ),
-                    ),
-                  ),
-                ),
+                PositionedDirectional(bottom: 0, start: 0, child: PhotoThumb(photo, number: index + 1)),
                 PositionedDirectional(
                   top: 0,
                   end: 0,
