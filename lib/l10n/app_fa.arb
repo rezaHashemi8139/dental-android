@@ -493,6 +493,14 @@
   "@assistantLogToolsListPatientAppointments": {
     "description": "assistant.log.tools.list_patient_appointments"
   },
+  "assistantLogToolsOpenMemberForm": "باز کردن فرم همکار جدید",
+  "@assistantLogToolsOpenMemberForm": {
+    "description": "assistant.log.tools.open_member_form"
+  },
+  "assistantLogToolsRecordPayment": "ثبت دریافتی",
+  "@assistantLogToolsRecordPayment": {
+    "description": "assistant.log.tools.record_payment"
+  },
   "assistantLogToolsSearchPatients": "جست‌وجوی بیمار",
   "@assistantLogToolsSearchPatients": {
     "description": "assistant.log.tools.search_patients"
@@ -501,15 +509,19 @@
   "@assistantLogToolsUndo": {
     "description": "assistant.log.tools.undo"
   },
+  "assistantLogToolsUndoPayment": "برگرداندن دریافتی",
+  "@assistantLogToolsUndoPayment": {
+    "description": "assistant.log.tools.undo_payment"
+  },
   "assistantLogToolsUpdateAppointment": "جابه‌جایی نوبت",
   "@assistantLogToolsUpdateAppointment": {
     "description": "assistant.log.tools.update_appointment"
   },
-  "assistantNewConversation": "گفتگوی جدید",
+  "assistantNewConversation": "گفت‌وگوی جدید",
   "@assistantNewConversation": {
     "description": "assistant.newConversation"
   },
-  "assistantNoConversations": "هنوز گفتگویی ندارید.",
+  "assistantNoConversations": "هنوز گفت‌وگویی ندارید.",
   "@assistantNoConversations": {
     "description": "assistant.noConversations"
   },
@@ -524,6 +536,72 @@
   "assistantOffline": "دندان هوشمند به اینترنت و سرور نیاز دارد. گفتگوهای قبلی را می‌توانید بخوانید و بقیه‌ی برنامه کار می‌کند.",
   "@assistantOffline": {
     "description": "assistant.offline"
+  },
+  "assistantPaymentChanged": "حساب این بیمار در این فاصله تغییر کرد. دوباره بررسی کنید.",
+  "@assistantPaymentChanged": {
+    "description": "assistant.payment.changed"
+  },
+  "assistantPaymentEquals": "برابر با {amount}",
+  "@assistantPaymentEquals": {
+    "description": "assistant.payment.equals",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPaymentMethodMissing": "روش پرداخت را انتخاب کنید.",
+  "@assistantPaymentMethodMissing": {
+    "description": "assistant.payment.methodMissing"
+  },
+  "assistantPaymentNotRecorded": "دریافتی ثبت نشد",
+  "@assistantPaymentNotRecorded": {
+    "description": "assistant.payment.notRecorded"
+  },
+  "assistantPaymentRecord": "ثبت دریافتی",
+  "@assistantPaymentRecord": {
+    "description": "assistant.payment.record"
+  },
+  "assistantPaymentRecordAnyway": "با این حال ثبت شود",
+  "@assistantPaymentRecordAnyway": {
+    "description": "assistant.payment.recordAnyway"
+  },
+  "assistantPaymentRecorded": "دریافتی ثبت شد",
+  "@assistantPaymentRecorded": {
+    "description": "assistant.payment.recorded"
+  },
+  "assistantPaymentRepeated": "امروز ساعت {time} همین مبلغ برای این بیمار ثبت شده است (ثبت‌کننده: {name}).",
+  "@assistantPaymentRepeated": {
+    "description": "assistant.payment.repeated",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPaymentTitle": "این دریافتی ثبت شود؟",
+  "@assistantPaymentTitle": {
+    "description": "assistant.payment.title"
+  },
+  "assistantPaymentTodayAt": "امروز، ساعت {time}",
+  "@assistantPaymentTodayAt": {
+    "description": "assistant.payment.todayAt",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPaymentUndone": "دریافتی برگردانده شد",
+  "@assistantPaymentUndone": {
+    "description": "assistant.payment.undone"
+  },
+  "assistantPaymentWhichAmount": "کدام مبلغ؟",
+  "@assistantPaymentWhichAmount": {
+    "description": "assistant.payment.whichAmount"
   },
   "assistantPlaceholder": "پیامتان را بنویسید…",
   "@assistantPlaceholder": {
@@ -733,9 +811,57 @@
   "@assistantTitle": {
     "description": "assistant.title"
   },
-  "assistantUntitled": "گفتگوی بدون عنوان",
+  "assistantUntitled": "گفت‌وگوی بدون عنوان",
   "@assistantUntitled": {
     "description": "assistant.untitled"
+  },
+  "assistantVoiceErrorsEmpty": "صدایی ضبط نشد. دوباره امتحان کنید.",
+  "@assistantVoiceErrorsEmpty": {
+    "description": "assistant.voice.errors.empty"
+  },
+  "assistantVoiceErrorsMicrophone": "میکروفن کار نمی‌کند. شاید برنامه‌ی دیگری از آن استفاده می‌کند.",
+  "@assistantVoiceErrorsMicrophone": {
+    "description": "assistant.voice.errors.microphone"
+  },
+  "assistantVoiceErrorsNothingHeard": "حرفی در این صدا شنیده نشد. به آن گوش دهید یا دوباره ضبط کنید.",
+  "@assistantVoiceErrorsNothingHeard": {
+    "description": "assistant.voice.errors.nothingHeard"
+  },
+  "assistantVoiceErrorsStopped": "متوقف شد.",
+  "@assistantVoiceErrorsStopped": {
+    "description": "assistant.voice.errors.stopped"
+  },
+  "assistantVoiceFinish": "پایان ضبط",
+  "@assistantVoiceFinish": {
+    "description": "assistant.voice.finish"
+  },
+  "assistantVoiceListen": "گوش دادن",
+  "@assistantVoiceListen": {
+    "description": "assistant.voice.listen"
+  },
+  "assistantVoiceRecording": "در حال ضبط",
+  "@assistantVoiceRecording": {
+    "description": "assistant.voice.recording"
+  },
+  "assistantVoiceShorten": "این متن از صدا نوشته شده و بیش از ۲٬۰۰۰ نویسه است. آن را کوتاه کنید تا فرستاده شود.",
+  "@assistantVoiceShorten": {
+    "description": "assistant.voice.shorten"
+  },
+  "assistantVoiceTime": "{time} از {limit}",
+  "@assistantVoiceTime": {
+    "description": "assistant.voice.time",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantVoiceTranscribing": "در حال تبدیل به متن...",
+  "@assistantVoiceTranscribing": {
+    "description": "assistant.voice.transcribing"
   },
   "assistantWorkingCancelAppointment": "در حال آماده کردن لغو...",
   "@assistantWorkingCancelAppointment": {
@@ -769,6 +895,14 @@
   "@assistantWorkingListPatientAppointments": {
     "description": "assistant.working.list_patient_appointments"
   },
+  "assistantWorkingOpenMemberForm": "در حال آماده کردن فرم...",
+  "@assistantWorkingOpenMemberForm": {
+    "description": "assistant.working.open_member_form"
+  },
+  "assistantWorkingRecordPayment": "در حال آماده کردن دریافتی...",
+  "@assistantWorkingRecordPayment": {
+    "description": "assistant.working.record_payment"
+  },
   "assistantWorkingSearchPatients": "در حال جست‌وجوی بیمار...",
   "@assistantWorkingSearchPatients": {
     "description": "assistant.working.search_patients"
@@ -792,6 +926,10 @@
   "authLoginWorking": "در حال ورود...",
   "@authLoginWorking": {
     "description": "auth.login.working"
+  },
+  "dateFieldToday": "امروز",
+  "@dateFieldToday": {
+    "description": "dateField.today"
   },
   "dateFormatDateTime": "{date}، {time}",
   "@dateFormatDateTime": {
@@ -854,6 +992,10 @@
   "@mobileAssistantCardNote": {
     "description": "mobile.assistant.cardNote"
   },
+  "mobileAssistantCloseMessage": "بستن پیام",
+  "@mobileAssistantCloseMessage": {
+    "description": "mobile.assistant.closeMessage"
+  },
   "mobileAssistantConnectedTo": "وصل به {computer}",
   "@mobileAssistantConnectedTo": {
     "description": "mobile.assistant.connectedTo",
@@ -887,9 +1029,22 @@
   "@mobileAssistantExamplesLabel": {
     "description": "mobile.assistant.examplesLabel"
   },
+  "mobileAssistantFromPhone": "انتخاب از گوشی",
+  "@mobileAssistantFromPhone": {
+    "description": "mobile.assistant.fromPhone"
+  },
   "mobileAssistantGallery": "گالری",
   "@mobileAssistantGallery": {
     "description": "mobile.assistant.gallery"
+  },
+  "mobileAssistantGalleryLimit": "حداکثر {number} عکس در هر پیام",
+  "@mobileAssistantGalleryLimit": {
+    "description": "mobile.assistant.galleryLimit",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
   },
   "mobileAssistantMessageLabel": "پیام به دندان هوشمند",
   "@mobileAssistantMessageLabel": {
@@ -957,9 +1112,25 @@
   "@mobileAssistantYou": {
     "description": "mobile.assistant.you"
   },
+  "mobileAudioHint": "گوش دهید و بفرستید. اول متن آن را می‌بینید و تأیید می‌کنید.",
+  "@mobileAudioHint": {
+    "description": "mobile.audio.hint"
+  },
+  "mobileAudioLimit": "حداکثر ۳ دقیقه و ۱۰ مگابایت",
+  "@mobileAudioLimit": {
+    "description": "mobile.audio.limit"
+  },
   "mobileAudioPreparing": "در حال آماده کردن فایل صوتی...",
   "@mobileAudioPreparing": {
     "description": "mobile.audio.preparing"
+  },
+  "mobileAudioRemove": "برداشتن فایل صوتی",
+  "@mobileAudioRemove": {
+    "description": "mobile.audio.remove"
+  },
+  "mobileAudioSend": "فرستادن فایل صوتی",
+  "@mobileAudioSend": {
+    "description": "mobile.audio.send"
   },
   "mobileAudioTooLarge": "حجم این فایل بیشتر از ۱۰ مگابایت است. فایل کوچک‌تری انتخاب کنید.",
   "@mobileAudioTooLarge": {
@@ -969,7 +1140,15 @@
   "@mobileAudioTooLong": {
     "description": "mobile.audio.tooLong"
   },
-  "mobileAudioUnreadable": "این فایل صوتی باز نشد. فایل دیگری انتخاب کنید یا همین‌جا صدا ضبط کنید.",
+  "mobileAudioTranscript": "متن پیام صوتی",
+  "@mobileAudioTranscript": {
+    "description": "mobile.audio.transcript"
+  },
+  "mobileAudioTranscriptHint": "اگر لازم است درستش کنید. تا نفرستید، دندان هوشمند کاری نمی‌کند.",
+  "@mobileAudioTranscriptHint": {
+    "description": "mobile.audio.transcriptHint"
+  },
+  "mobileAudioUnreadable": "این فایل باز نشد یا فایل صوتی نیست. فایل صوتی دیگری انتخاب کنید یا همین‌جا صدا ضبط کنید.",
   "@mobileAudioUnreadable": {
     "description": "mobile.audio.unreadable"
   },
@@ -1175,6 +1354,38 @@
   "@mobileConnectSubtitle": {
     "description": "mobile.connect.subtitle"
   },
+  "mobileDemoAmountsDebt": "۵٬۰۰۰٬۰۰۰ تومان",
+  "@mobileDemoAmountsDebt": {
+    "description": "mobile.demo.amounts.debt"
+  },
+  "mobileDemoAmountsMain": "۲٬۰۰۰٬۰۰۰ تومان",
+  "@mobileDemoAmountsMain": {
+    "description": "mobile.demo.amounts.main"
+  },
+  "mobileDemoAmountsOther": "۲۰٬۰۰۰٬۰۰۰ ریال",
+  "@mobileDemoAmountsOther": {
+    "description": "mobile.demo.amounts.other"
+  },
+  "mobileDemoAmountsRemainder": "۳٬۰۰۰٬۰۰۰ تومان",
+  "@mobileDemoAmountsRemainder": {
+    "description": "mobile.demo.amounts.remainder"
+  },
+  "mobileDemoAmountsSmall": "۵۰۰٬۰۰۰ تومان",
+  "@mobileDemoAmountsSmall": {
+    "description": "mobile.demo.amounts.small"
+  },
+  "mobileDemoAmountsSmallOther": "۵٬۰۰۰٬۰۰۰ ریال",
+  "@mobileDemoAmountsSmallOther": {
+    "description": "mobile.demo.amounts.smallOther"
+  },
+  "mobileDemoAmountsSmallWords": "پانصد هزار تومان",
+  "@mobileDemoAmountsSmallWords": {
+    "description": "mobile.demo.amounts.smallWords"
+  },
+  "mobileDemoAmountsWords": "دو میلیون تومان",
+  "@mobileDemoAmountsWords": {
+    "description": "mobile.demo.amounts.words"
+  },
   "mobileDemoBanner": "نسخه‌ی نمایشی: به هیچ کامپیوتری وصل نیست و همه‌چیز ساختگی است.",
   "@mobileDemoBanner": {
     "description": "mobile.demo.banner"
@@ -1218,6 +1429,10 @@
   "mobileDemoLinkDrop": "قطع و وصل کوتاه (۵ ثانیه)",
   "@mobileDemoLinkDrop": {
     "description": "mobile.demo.link.drop"
+  },
+  "mobileDemoLinkDropDuringTap": "قطع هنگام پاسخ به کارت (کارت بعدی)",
+  "@mobileDemoLinkDropDuringTap": {
+    "description": "mobile.demo.link.dropDuringTap"
   },
   "mobileDemoLinkDropWithReload": "قطع کوتاه و بارگیری دوباره",
   "@mobileDemoLinkDropWithReload": {
@@ -1310,6 +1525,54 @@
   "mobileDemoLoginWrongPassword": "رمز اشتباه",
   "@mobileDemoLoginWrongPassword": {
     "description": "mobile.demo.login.wrongPassword"
+  },
+  "mobileDemoMediaAudioFile": "فایل صوتی انتخاب‌شده",
+  "@mobileDemoMediaAudioFile": {
+    "description": "mobile.demo.media.audioFile"
+  },
+  "mobileDemoMediaMicrophoneDenied": "میکروفون اجازه ندارد",
+  "@mobileDemoMediaMicrophoneDenied": {
+    "description": "mobile.demo.media.microphoneDenied"
+  },
+  "mobileDemoMediaOff": "عکس و صدا خاموش",
+  "@mobileDemoMediaOff": {
+    "description": "mobile.demo.media.off"
+  },
+  "mobileDemoMediaOn": "عکس و صدا روشن",
+  "@mobileDemoMediaOn": {
+    "description": "mobile.demo.media.on"
+  },
+  "mobileDemoMediaPhoto": "افزودن عکس نمونه",
+  "@mobileDemoMediaPhoto": {
+    "description": "mobile.demo.media.photo"
+  },
+  "mobileDemoMediaPhotosUnreadable": "دو عکس باز نشود",
+  "@mobileDemoMediaPhotosUnreadable": {
+    "description": "mobile.demo.media.photosUnreadable"
+  },
+  "mobileDemoMediaPreparing": "در حال آماده کردن فایل",
+  "@mobileDemoMediaPreparing": {
+    "description": "mobile.demo.media.preparing"
+  },
+  "mobileDemoMediaRecorded": "ضبط تمام شده",
+  "@mobileDemoMediaRecorded": {
+    "description": "mobile.demo.media.recorded"
+  },
+  "mobileDemoMediaRecording": "در حال ضبط",
+  "@mobileDemoMediaRecording": {
+    "description": "mobile.demo.media.recording"
+  },
+  "mobileDemoMediaTitle": "عکس و صدا (ساختگی، بدون دوربین و میکروفون)",
+  "@mobileDemoMediaTitle": {
+    "description": "mobile.demo.media.title"
+  },
+  "mobileDemoMediaTooLong": "فایل طولانی",
+  "@mobileDemoMediaTooLong": {
+    "description": "mobile.demo.media.tooLong"
+  },
+  "mobileDemoMediaTranscript": "متن پیام صوتی",
+  "@mobileDemoMediaTranscript": {
+    "description": "mobile.demo.media.transcript"
   },
   "mobileDemoOpen": "حالت‌ها",
   "@mobileDemoOpen": {
@@ -1419,6 +1682,10 @@
   "@mobileDemoSearchVersionUnclear": {
     "description": "mobile.demo.search.versionUnclear"
   },
+  "mobileDemoSpoken": "خانم صادقی سه‌شنبه نمی‌تونه بیاد، نوبتش رو ببر به چهارشنبه همون ساعت",
+  "@mobileDemoSpoken": {
+    "description": "mobile.demo.spoken"
+  },
   "mobileDemoTitle": "حالت‌های نسخه‌ی نمایشی",
   "@mobileDemoTitle": {
     "description": "mobile.demo.title"
@@ -1483,6 +1750,30 @@
   "@mobileDemoTurnPatient": {
     "description": "mobile.demo.turn.patient"
   },
+  "mobileDemoTurnPayment": "ثبت دریافتی",
+  "@mobileDemoTurnPayment": {
+    "description": "mobile.demo.turn.payment"
+  },
+  "mobileDemoTurnPaymentAmount": "دریافتی با مبلغ نامشخص",
+  "@mobileDemoTurnPaymentAmount": {
+    "description": "mobile.demo.turn.paymentAmount"
+  },
+  "mobileDemoTurnPaymentNoMethod": "دریافتی بدون روش پرداخت",
+  "@mobileDemoTurnPaymentNoMethod": {
+    "description": "mobile.demo.turn.paymentNoMethod"
+  },
+  "mobileDemoTurnPaymentOver": "دریافتی بیشتر از بدهی، تکراری",
+  "@mobileDemoTurnPaymentOver": {
+    "description": "mobile.demo.turn.paymentOver"
+  },
+  "mobileDemoTurnPaymentPhoto": "دریافتی از روی عکس",
+  "@mobileDemoTurnPaymentPhoto": {
+    "description": "mobile.demo.turn.paymentPhoto"
+  },
+  "mobileDemoTurnPaymentRefund": "بازگشت وجه",
+  "@mobileDemoTurnPaymentRefund": {
+    "description": "mobile.demo.turn.paymentRefund"
+  },
   "mobileDemoTurnRetry": "خطا با تلاش دوباره",
   "@mobileDemoTurnRetry": {
     "description": "mobile.demo.turn.retry"
@@ -1544,7 +1835,7 @@
   "@mobileErrorsNoComputerHint": {
     "description": "mobile.errors.noComputerHint"
   },
-  "mobileErrorsNotArrived": "ارتباط قطع شده بود و چیزی ثبت نشد. دوباره امتحان کنید.",
+  "mobileErrorsNotArrived": "ارتباط قطع شد. درخواست شما به کامپیوتر نرسید و انجام نشد. دوباره امتحان کنید.",
   "@mobileErrorsNotArrived": {
     "description": "mobile.errors.notArrived"
   },
@@ -1636,6 +1927,62 @@
       }
     }
   },
+  "mobilePaymentChangeMethod": "تغییر",
+  "@mobilePaymentChangeMethod": {
+    "description": "mobile.payment.changeMethod"
+  },
+  "mobilePaymentConnectedComputer": "فقط بر اساس ثبت‌های کامپیوتر وصل‌شده",
+  "@mobilePaymentConnectedComputer": {
+    "description": "mobile.payment.connectedComputer"
+  },
+  "mobilePaymentNoAmount": "چیزی ثبت نشد. مبلغ را کامل و به تومان بنویسید، یا روی کامپیوتر در «پرونده مالی» بیمار ثبت کنید.",
+  "@mobilePaymentNoAmount": {
+    "description": "mobile.payment.noAmount"
+  },
+  "mobilePaymentNotArrived": "ارتباط قطع شده بود و چیزی ثبت نشد. اگر درست است، دوباره «ثبت دریافتی» را بزنید.",
+  "@mobilePaymentNotArrived": {
+    "description": "mobile.payment.notArrived"
+  },
+  "mobilePaymentOnComputer": "این مورد از گوشی ثبت نمی‌شود. روی کامپیوتر، در «پرونده مالی» بیمار ثبت کنید.",
+  "@mobilePaymentOnComputer": {
+    "description": "mobile.payment.onComputer"
+  },
+  "mobilePaymentPhoto": "پیام عکس داشت. نام بیمار و مبلغ را بدون عکس بنویسید، یا روی کامپیوتر در «پرونده مالی» بیمار ثبت کنید.",
+  "@mobilePaymentPhoto": {
+    "description": "mobile.payment.photo"
+  },
+  "mobilePaymentUndoOver": "زمان برگرداندن گذشت. برای اصلاح، روی کامپیوتر به «پرونده مالی» بیمار بروید.",
+  "@mobilePaymentUndoOver": {
+    "description": "mobile.payment.undoOver"
+  },
+  "mobilePaymentUndoTitle": "برگرداندن دریافتی",
+  "@mobilePaymentUndoTitle": {
+    "description": "mobile.payment.undoTitle"
+  },
+  "mobilePaymentUnknown": "نتیجه هنوز معلوم نیست. پس از وصل شدن دوباره نشان داده می‌شود.",
+  "@mobilePaymentUnknown": {
+    "description": "mobile.payment.unknown"
+  },
+  "mobilePhotosAgain": "عکس دوباره",
+  "@mobilePhotosAgain": {
+    "description": "mobile.photos.again"
+  },
+  "mobilePhotosCameraDenied": "برای عکس گرفتن، در تنظیمات گوشی برای «دندان هوشمند» اجازه‌ی دوربین را بدهید. نوشتن و «گالری» بدون این اجازه هم کار می‌کنند.",
+  "@mobilePhotosCameraDenied": {
+    "description": "mobile.photos.cameraDenied"
+  },
+  "mobilePhotosCameraFailed": "دوربین باز نشد. دوباره امتحان کنید یا عکس را از «گالری» بردارید.",
+  "@mobilePhotosCameraFailed": {
+    "description": "mobile.photos.cameraFailed"
+  },
+  "mobilePhotosCameraHint": "گوشی را راست نگه دارید تا همه‌ی نوشته‌ها در تصویر جا شوند و خوانا باشند.",
+  "@mobilePhotosCameraHint": {
+    "description": "mobile.photos.cameraHint"
+  },
+  "mobilePhotosCheck": "نوشته‌ها خوانا هستند؟",
+  "@mobilePhotosCheck": {
+    "description": "mobile.photos.check"
+  },
   "mobilePhotosCount": "{count} از {number} عکس",
   "@mobilePhotosCount": {
     "description": "mobile.photos.count",
@@ -1643,6 +1990,15 @@
       "count": {
         "type": "String"
       },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mobilePhotosItem": "عکس {number}",
+  "@mobilePhotosItem": {
+    "description": "mobile.photos.item",
+    "placeholders": {
       "number": {
         "type": "String"
       }
@@ -1656,6 +2012,36 @@
         "type": "String"
       }
     }
+  },
+  "mobilePhotosReading": "در حال آماده کردن عکس...",
+  "@mobilePhotosReading": {
+    "description": "mobile.photos.reading"
+  },
+  "mobilePhotosRemove": "برداشتن عکس {number}",
+  "@mobilePhotosRemove": {
+    "description": "mobile.photos.remove",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mobilePhotosTake": "گرفتن عکس",
+  "@mobilePhotosTake": {
+    "description": "mobile.photos.take"
+  },
+  "mobilePhotosUnreadable": "{number} عکس اضافه نشد، چون باز نشد یا خیلی بزرگ است. عکس دیگری انتخاب کنید یا با «دوربین» عکس بگیرید.",
+  "@mobilePhotosUnreadable": {
+    "description": "mobile.photos.unreadable",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mobilePhotosUse": "همین عکس",
+  "@mobilePhotosUse": {
+    "description": "mobile.photos.use"
   },
   "mobileQrBack": "بازگشت",
   "@mobileQrBack": {
@@ -1743,6 +2129,34 @@
   "@mobileTestBuildBanner": {
     "description": "mobile.testBuild.banner"
   },
+  "mobileVoiceAskAgain": "بدون اجازه‌ی میکروفون نمی‌شود ضبط کرد. دکمه‌ی میکروفون را دوباره بزنید و اجازه بدهید. نوشتن و عکس بدون این اجازه هم کار می‌کنند.",
+  "@mobileVoiceAskAgain": {
+    "description": "mobile.voice.askAgain"
+  },
+  "mobileVoiceDenied": "برای ضبط پیام صوتی، در تنظیمات گوشی برای «دندان هوشمند» اجازه‌ی میکروفون را بدهید. نوشتن و عکس بدون این اجازه هم کار می‌کنند.",
+  "@mobileVoiceDenied": {
+    "description": "mobile.voice.denied"
+  },
+  "mobileVoiceDiscard": "دور انداختن ضبط",
+  "@mobileVoiceDiscard": {
+    "description": "mobile.voice.discard"
+  },
+  "mobileVoiceHint": "در ۲ دقیقه خودبه‌خود تمام می‌شود. اگر از برنامه بیرون بروید، ضبط پاک می‌شود.",
+  "@mobileVoiceHint": {
+    "description": "mobile.voice.hint"
+  },
+  "mobileVoiceReadyHint": "گوش دهید و بفرستید. پیامی که فرستاده نشود، پاک می‌شود.",
+  "@mobileVoiceReadyHint": {
+    "description": "mobile.voice.readyHint"
+  },
+  "mobileVoiceSend": "فرستادن پیام صوتی",
+  "@mobileVoiceSend": {
+    "description": "mobile.voice.send"
+  },
+  "mobileVoiceStopListening": "توقف پخش",
+  "@mobileVoiceStopListening": {
+    "description": "mobile.voice.stopListening"
+  },
   "patientsAlertsSeveritiesCritical": "بحرانی",
   "@patientsAlertsSeveritiesCritical": {
     "description": "patients.alerts.severities.critical"
@@ -1758,6 +2172,58 @@
   "paymentsDeleteDialogConfirm": "حذف",
   "@paymentsDeleteDialogConfirm": {
     "description": "payments.deleteDialog.confirm"
+  },
+  "paymentsDialogAddTitle": "ثبت دریافتی",
+  "@paymentsDialogAddTitle": {
+    "description": "payments.dialog.addTitle"
+  },
+  "paymentsDialogRefundTitle": "ثبت بازگشت وجه",
+  "@paymentsDialogRefundTitle": {
+    "description": "payments.dialog.refundTitle"
+  },
+  "paymentsFieldsMethod": "روش پرداخت",
+  "@paymentsFieldsMethod": {
+    "description": "payments.fields.method"
+  },
+  "paymentsFieldsPaidOn": "تاریخ دریافت",
+  "@paymentsFieldsPaidOn": {
+    "description": "payments.fields.paidOn"
+  },
+  "paymentsFieldsRefundAmount": "مبلغ بازگشتی",
+  "@paymentsFieldsRefundAmount": {
+    "description": "payments.fields.refundAmount"
+  },
+  "paymentsMethodsAccountTransfer": "انتقال حساب",
+  "@paymentsMethodsAccountTransfer": {
+    "description": "payments.methods.accountTransfer"
+  },
+  "paymentsMethodsBankTransfer": "انتقال بانکی (پایا / ساتنا)",
+  "@paymentsMethodsBankTransfer": {
+    "description": "payments.methods.bankTransfer"
+  },
+  "paymentsMethodsCardToCard": "کارت به کارت",
+  "@paymentsMethodsCardToCard": {
+    "description": "payments.methods.cardToCard"
+  },
+  "paymentsMethodsCash": "نقدی",
+  "@paymentsMethodsCash": {
+    "description": "payments.methods.cash"
+  },
+  "paymentsMethodsCheque": "چک",
+  "@paymentsMethodsCheque": {
+    "description": "payments.methods.cheque"
+  },
+  "paymentsMethodsOnline": "درگاه پرداخت اینترنتی",
+  "@paymentsMethodsOnline": {
+    "description": "payments.methods.online"
+  },
+  "paymentsMethodsOther": "سایر",
+  "@paymentsMethodsOther": {
+    "description": "payments.methods.other"
+  },
+  "paymentsMethodsPos": "کارت‌خوان",
+  "@paymentsMethodsPos": {
+    "description": "payments.methods.pos"
   },
   "rolesPermissionsAiAppointmentsAutoCreate": "ثبت نوبت با دندان هوشمند بدون تأیید، وقتی همه‌چیز روشن است",
   "@rolesPermissionsAiAppointmentsAutoCreate": {
@@ -1786,6 +2252,10 @@
   "rolesPermissionsAiPatientsSearch": "پیدا کردن بیمار با دندان هوشمند",
   "@rolesPermissionsAiPatientsSearch": {
     "description": "roles.permissions.ai.patients.search"
+  },
+  "rolesPermissionsAiPaymentsRecord": "ثبت دریافتی از بیمار با دندان هوشمند (با تأیید)",
+  "@rolesPermissionsAiPaymentsRecord": {
+    "description": "roles.permissions.ai.payments.record"
   },
   "rolesPermissionsAiUse": "استفاده از دندان هوشمند",
   "@rolesPermissionsAiUse": {
@@ -1950,5 +2420,38 @@
   "rolesPermissionsWorkHoursViewAll": "دیدن ساعات کاری و گزارش همه‌ی همکاران",
   "@rolesPermissionsWorkHoursViewAll": {
     "description": "roles.permissions.workHours.viewAll"
+  },
+  "visitCloseoutBillCredit": "بستانکاری بیمار پس از ثبت",
+  "@visitCloseoutBillCredit": {
+    "description": "visitCloseout.bill.credit"
+  },
+  "visitCloseoutBillCreditBefore": "بستانکاری قبلی",
+  "@visitCloseoutBillCreditBefore": {
+    "description": "visitCloseout.bill.creditBefore"
+  },
+  "visitCloseoutBillDebtBefore": "بدهی قبلی",
+  "@visitCloseoutBillDebtBefore": {
+    "description": "visitCloseout.bill.debtBefore"
+  },
+  "visitCloseoutBillRemaining": "مانده‌ی بدهی پس از ثبت",
+  "@visitCloseoutBillRemaining": {
+    "description": "visitCloseout.bill.remaining"
+  },
+  "visitCloseoutPayAdvance": "مازاد به‌عنوان پیش‌پرداخت ثبت شود",
+  "@visitCloseoutPayAdvance": {
+    "description": "visitCloseout.pay.advance"
+  },
+  "visitCloseoutPayAdvanceRequired": "برای ثبت این مبلغ، این گزینه را بزنید یا مبلغ را کم کنید.",
+  "@visitCloseoutPayAdvanceRequired": {
+    "description": "visitCloseout.pay.advanceRequired"
+  },
+  "visitCloseoutPayOver": "این مبلغ {extra} بیشتر از کل بدهی است.",
+  "@visitCloseoutPayOver": {
+    "description": "visitCloseout.pay.over",
+    "placeholders": {
+      "extra": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use flutter_rust_bridge::frb;
-use phone_protocol::channel::{FromPhone, ListedAt, Password};
+use phone_protocol::channel::{FromPhone, ListedAt, Password, PaymentTap};
 use phone_protocol::pairing::key_fingerprint;
 use phone_protocol::media::Kind;
 use phone_protocol::to_phone::{Conversation, Status};
@@ -193,7 +193,7 @@ pub fn request(number: u32, id: u32, kind: RequestKind, value: String, confirm: 
         // The phone's time zone is not known yet; the computer works in its own.
         RequestKind::Send => FromPhone::Send { text: value, time_zone: String::new() },
         RequestKind::Stop => FromPhone::Stop,
-        RequestKind::Decide => FromPhone::Decide { token: value, confirm },
+        RequestKind::Decide => FromPhone::Decide { token: value, confirm, payment: None },
         RequestKind::Undo => FromPhone::Undo { token: value },
         RequestKind::Recheck => FromPhone::Recheck { token: value },
         RequestKind::Retry => FromPhone::Retry,
@@ -208,6 +208,15 @@ pub fn request(number: u32, id: u32, kind: RequestKind, value: String, confirm: 
     let session = session(number);
     if let Some(session) = &session {
         session.request(id.into(), frame);
+    }
+    session.is_some()
+}
+
+/// «ثبت دریافتی» on the payment card of `token`, sent once like every tap; answered as `request`.
+pub fn pay(number: u32, id: u32, token: String, method: String, advance: bool) -> bool {
+    let session = session(number);
+    if let Some(session) = &session {
+        session.request(id.into(), FromPhone::Decide { token, confirm: true, payment: Some(PaymentTap { method, advance }) });
     }
     session.is_some()
 }

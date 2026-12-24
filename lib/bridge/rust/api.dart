@@ -50,6 +50,15 @@ Future<bool> request({
   required PlatformInt64 at,
 }) => RustLib.instance.api.crateApiRequest(number: number, id: id, kind: kind, value: value, confirm: confirm, at: at);
 
+/// «ثبت دریافتی» on the payment card of `token`, sent once like every tap; answered as `request`.
+Future<bool> pay({
+  required int number,
+  required int id,
+  required String token,
+  required String method,
+  required bool advance,
+}) => RustLib.instance.api.crateApiPay(number: number, id: id, token: token, method: method, advance: advance);
+
 /// Sends a photo or recording of session `number` ahead of the message it belongs to, one at a time. How far it is comes
 /// as `progress`, its end as `done` or `failed`. False when the session is over.
 Future<bool> attach({required int number, required int id, required AttachmentKind kind, required List<int> data}) =>

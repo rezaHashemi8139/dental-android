@@ -801,7 +801,7 @@ mod tests {
     fn requests_have_one_true_outcome() {
         let mut phone = phone(still, None);
         for id in [11, 12, 13] {
-            phone.session.request(id, FromPhone::Decide { token: "t".into(), confirm: true });
+            phone.session.request(id, FromPhone::Decide { token: "t".into(), confirm: true, payment: None });
             phone.desk.receive();
         }
         phone.session.request(14, FromPhone::Conversations { after: None });

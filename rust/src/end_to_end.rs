@@ -99,14 +99,14 @@ fn a_colleague_books_from_the_phone() {
     // The first message starts the conversation by itself.
     session.request(1, FromPhone::Send { text: "book".into(), time_zone: String::new() });
     let events = until_done(&updates, 1);
-    assert!(matches!(&events[0], Event::Sent { text } if text == "book"));
-    session.request(2, FromPhone::Decide { token: confirm_token(&events), confirm: false });
+    assert!(matches!(&events[0], Event::Sent { text, .. } if text == "book"));
+    session.request(2, FromPhone::Decide { token: confirm_token(&events), confirm: false, payment: None });
     let events = until_done(&updates, 2);
     assert!(events.iter().any(|event| matches!(event, Event::Card { card: Card::Cancelled { .. }, .. })));
 
     session.request(3, FromPhone::Send { text: "again".into(), time_zone: String::new() });
     let events = until_done(&updates, 3);
-    session.request(4, FromPhone::Decide { token: confirm_token(&events), confirm: true });
+    session.request(4, FromPhone::Decide { token: confirm_token(&events), confirm: true, payment: None });
     let events = until_done(&updates, 4);
     assert!(events.iter().any(|event| matches!(event, Event::Card { card: Card::Done { action: Action::Create, .. }, .. })));
 
@@ -407,7 +407,7 @@ fn a_locked_phone_comes_back_hours_later_with_the_result() {
     let (session, updates) = start_at(network.login(), || boot_clock() + Duration::from_secs(SKIPPED.load(Ordering::SeqCst)));
     session.request(1, FromPhone::Send { text: "book".into(), time_zone: String::new() });
     let events = until_done(&updates, 1);
-    session.request(2, FromPhone::Decide { token: confirm_token(&events), confirm: false });
+    session.request(2, FromPhone::Decide { token: confirm_token(&events), confirm: false, payment: None });
     until_done(&updates, 2);
 
     // The phone is locked while the next turn runs, and its link goes after 2 minutes.
@@ -426,8 +426,8 @@ fn a_locked_phone_comes_back_hours_later_with_the_result() {
     session.set_visible(true);
     let shown = conversation(&updates);
     let token = confirm_token(&shown.live);
-    assert!(shown.live.iter().any(|event| matches!(event, Event::Sent { text } if text == "again")));
-    session.request(4, FromPhone::Decide { token, confirm: true });
+    assert!(shown.live.iter().any(|event| matches!(event, Event::Sent { text, .. } if text == "again")));
+    session.request(4, FromPhone::Decide { token, confirm: true, payment: None });
     let mut done = Vec::new();
     while !done.contains(&4) {
         match next(&updates) {
@@ -470,7 +470,7 @@ fn a_tap_whose_link_breaks_books_once() {
         session.request(id + 1, FromPhone::Send { text: "book".into(), time_zone: String::new() });
         let token = confirm_token(&until_done(&updates, id + 1));
         desk.tell_with("slow", 1000);
-        session.request(id + 2, FromPhone::Decide { token: token.clone(), confirm: true });
+        session.request(id + 2, FromPhone::Decide { token: token.clone(), confirm: true, payment: None });
         thread::sleep(Duration::from_millis(300));
         network.cut();
         expect_link(&updates, true);
@@ -491,7 +491,7 @@ fn a_tap_whose_link_breaks_books_once() {
         assert_eq!(desk.tell("appointments"), (round + 1).to_string());
         desk.tell_with("slow", 0);
         // A second tap on the same card books nothing.
-        session.request(id + 3, FromPhone::Decide { token, confirm: true });
+        session.request(id + 3, FromPhone::Decide { token, confirm: true, payment: None });
         loop {
             match next(&updates) {
                 Update::Failed { request, .. } | Update::Done { request } if request == id + 3 => break,
