@@ -18,6 +18,8 @@ dependencies:
   intl: 0.20.3
   # QR scanning with zxing-cpp: no ML Kit, no Play services, no network (D-088). Exact version on purpose.
   flutter_zxing: 4.2.0
+  # The photo of a paper, one frame of the live picture. flutter_zxing brings the same package and version (D-136).
+  camera: 0.12.2
   permission_handler: 13.1.1
   # Finds the clinic's computers on the network with Android's own service (mDNS, D-089). Its log is off.
   bonsoir: 7.1.6

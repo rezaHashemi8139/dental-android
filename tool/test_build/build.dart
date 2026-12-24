@@ -22,7 +22,7 @@ const outputs = '$workDir/build/app/outputs/flutter-apk';
 const trialApk = 'build/dental-mobile-trial.apk';
 
 /// The packages overridesFile replaces.
-const standIns = {'flutter_zxing', 'permission_handler'};
+const standIns = {'camera', 'flutter_zxing', 'permission_handler'};
 
 /// Kept between runs, for speed.
 const caches = {'build', '.dart_tool', '.gradle'};

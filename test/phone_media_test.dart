@@ -60,10 +60,10 @@ void main() {
     var status = 0;
     messenger.setMockMethodCallHandler(_permissions, (call) async => {for (final asked in call.arguments as List) asked: status});
     answer((_) => null);
-    expect(await PhoneMedia().startRecording(), isFalse);
+    expect(await PhoneMedia().startRecording(), MicrophoneAccess.refused);
     expect(calls, isEmpty);
     status = 1;
-    expect(await PhoneMedia().startRecording(), isTrue);
+    expect(await PhoneMedia().startRecording(), MicrophoneAccess.granted);
     expect(calls.single.method, 'startRecording');
   });
 

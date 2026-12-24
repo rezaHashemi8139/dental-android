@@ -13,7 +13,7 @@ import '../widgets/message_box.dart';
 import '../widgets/question.dart';
 
 /// «دندان هوشمند» on the phone: one conversation in the colleague's session on the computer (FR-21). Camera,
-/// gallery and microphone are absent until the computer's assistant takes them (D-088).
+/// gallery and microphone are absent while the clinic's assistant does not take them (D-088).
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key, required this.controller});
 
@@ -73,7 +73,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     final session = _controller.session;
     if (session == null) return const SizedBox.shrink();
     final chat = _controller.chat;
-    final asking = _controller.leaving != null;
+    final asking = _controller.leaving != null || _controller.picking;
     return Stack(
       children: [
         ExcludeFocus(
@@ -113,7 +113,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
             ),
           ),
         ),
-        if (asking) LeaveQuestion(controller: _controller),
+        if (_controller.leaving != null)
+          LeaveQuestion(controller: _controller)
+        else if (_controller.picking)
+          PickerSheet(controller: _controller),
       ],
     );
   }
@@ -429,11 +432,13 @@ class _UserBubble extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    line.text,
-                    semanticsLabel: '${context.l.mobileAssistantYou} ${line.text}',
-                    style: const TextStyle(height: 1.7),
-                  ),
+                  // Photos can go without words.
+                  if (line.text.isNotEmpty)
+                    Text(
+                      line.text,
+                      semanticsLabel: '${context.l.mobileAssistantYou} ${line.text}',
+                      style: const TextStyle(height: 1.7),
+                    ),
                   if (line.photos > 0) _Photos(line.photos),
                 ],
               ),

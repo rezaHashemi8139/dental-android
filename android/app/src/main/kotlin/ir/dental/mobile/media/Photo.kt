@@ -6,10 +6,13 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
+import android.graphics.ImageFormat
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.PorterDuff
+import android.graphics.Rect
+import android.graphics.YuvImage
 import android.media.ExifInterface
 import android.os.Build
 import androidx.annotation.RequiresApi
@@ -22,10 +25,28 @@ import kotlin.math.roundToInt
  * A picked photo as it goes to the computer (FR-25): upright, at most 1,600 pixels long, a JPEG written anew, so nothing
  * of the original's EXIF or location is in it.
  */
-fun photoFrom(original: ByteArray): ByteArray {
+fun photoFrom(original: ByteArray) = jpegOf {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decode(original) else decodeOld(original, turnOf(original))
+}
+
+/**
+ * One frame of the camera's live picture ([nv21]), turned clockwise by [degrees]: so no picture is ever written to the
+ * phone's storage, as the camera's own way would (FR-25).
+ */
+fun photoFromFrame(nv21: ByteArray, width: Int, height: Int, degrees: Int) = jpegOf {
+    val frame = WipedStream().use {
+        if (!YuvImage(nv21, ImageFormat.NV21, width, height, null).compressToJpeg(Rect(0, 0, width, height), FRAME_QUALITY, it)) {
+            throw Refused(Refused.Reason.UNREADABLE)
+        }
+        it.toByteArray()
+    }
+    try { decodeOld(frame, Turn(degrees, false)) } finally { frame.fill(0) }
+}
+
+private fun jpegOf(decode: () -> Bitmap): ByteArray {
     var bitmap: Bitmap? = null
     try {
-        bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) decode(original) else decodeOld(original)
+        bitmap = decode()
         for (quality in QUALITIES) {
             val jpeg = WipedStream().use {
                 bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it)
@@ -62,8 +83,8 @@ private fun decode(original: ByteArray): Bitmap =
         }
     }
 
-/** Android 8 has no ImageDecoder. */
-private fun decodeOld(original: ByteArray): Bitmap {
+/** For Android 8, which has no ImageDecoder, and where the turn is known. */
+private fun decodeOld(original: ByteArray, turn: Turn): Bitmap {
     val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(original, 0, original.size, options)
     if (options.outWidth <= 0 || options.outHeight <= 0) throw Refused(Refused.Reason.UNREADABLE)
@@ -73,7 +94,6 @@ private fun decodeOld(original: ByteArray): Bitmap {
     options.inMutable = true
     val decoded = BitmapFactory.decodeByteArray(original, 0, original.size, options) ?: throw Refused(Refused.Reason.UNREADABLE)
     try {
-        val turn = turnOf(original)
         val (width, height) = fit(decoded.width, decoded.height, MAX_SIDE)
         val matrix = Matrix().apply {
             postTranslate(-decoded.width / 2f, -decoded.height / 2f)
@@ -112,4 +132,7 @@ private class WipedStream : ByteArrayOutputStream(512 * 1024) {
 const val MAX_PICKED_PHOTO_BYTES = 32 * 1024 * 1024
 private const val MAX_PHOTO_BYTES = 2 * 1024 * 1024
 private const val MAX_SIDE = 1600
+
+/** High, as the photo is compressed again. */
+private const val FRAME_QUALITY = 95
 private val QUALITIES = listOf(85, 70, 50)

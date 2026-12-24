@@ -11,6 +11,8 @@ enum PermissionStatus {
   denied;
 
   bool get isGranted => this == granted;
+
+  bool get isPermanentlyDenied => false;
 }
 
 Future<bool> openAppSettings() async => false;

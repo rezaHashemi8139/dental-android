@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:material_ui/material_ui.dart';
 
+import 'assistant/attachments.dart';
 import 'assistant/chat_list.dart';
 import 'assistant/chat_state.dart';
 import 'bridge/assistant_models.dart';
@@ -11,7 +13,8 @@ import 'platform/elapsed_clock.dart';
 import 'platform/phone_media.dart';
 
 /// [connecting]: a session whose conversation left the screen and is read again (FR-19). [chats]: the list (FR-32).
-enum AppScreen { connect, qrList, scanner, cameraDenied, connecting, assistant, chats }
+/// [camera]: a photo for the next message (FR-25).
+enum AppScreen { connect, qrList, scanner, cameraDenied, connecting, assistant, chats, camera }
 
 /// A message on the QR list (FR-10, FR-12, FR-13).
 enum QrListMessage { stale, expired, cancelledOnComputer, busy, failed }
@@ -48,6 +51,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _qrSubscription = bridge.qrClosed.listen((reason) {
       if (screen == AppScreen.scanner) _leaveScanner(_closeMessage(reason));
     }, onError: (Object _) => _failScan());
+    attachments.addListener(_onAttachments);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -110,7 +114,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   bool moving = false;
   bool reconnecting = false;
   bool computerOffline = false;
-  MediaAccess media = const MediaAccess();
+
+  /// Photos and sound of the next message. It changes many times a second while it records, so the message box
+  /// listens to it itself.
+  late final attachments = Attachments(bridge, phoneMedia);
+  bool _transcribing = false;
+
+  /// The «+» sheet is open.
+  bool picking = false;
   BridgeFailure? turnError;
 
   /// The card button on its way, until the computer answered (FR-121).
@@ -146,8 +157,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   bool get blockedByDiscovery =>
       discovery.status != DiscoveryStatus.searching && discovery.status != DiscoveryStatus.found;
 
-  /// Another conversation can be opened: not while a turn runs or the link is down (FR-19, FR-33).
-  bool get canLeave => session != null && !running && !moving && !reconnecting;
+  MediaAccess get media => attachments.access;
+
+  /// Another conversation can be opened: not while a turn runs, a sound is turned into text or the link is down
+  /// (FR-19, FR-33).
+  bool get canLeave => session != null && !running && !moving && !reconnecting && !attachments.transcribing;
 
   /// Card buttons work: one turn at a time, in a conversation that is on the phone.
   bool get canDecide => canLeave && !chat.busy;
@@ -334,7 +348,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     chat = ChatState.of(value.conversation);
     draft.clear();
     computerOffline = value.computerOffline;
-    media = value.media;
+    attachments.allow(value.media);
     reconnecting = false;
     turnError = null;
     refusal = null;
@@ -345,19 +359,63 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
-  Future<void> send(String text) async {
+  /// [withPhotos]: from the message box; a button in the conversation sends its words alone.
+  Future<void> send(String text, {bool withPhotos = false}) async {
     final message = text.trim();
-    if (message.isEmpty || !canSend) return;
+    final photos = withPhotos ? [...attachments.photos] : const <Uint8List>[];
+    if ((message.isEmpty && photos.isEmpty) || !canSend) return;
     _sending = message;
-    await _runTurn(() => bridge.sendTurn(message));
+    final generation = _generation;
+    await _runTurn(
+      () => bridge.sendTurn(message, photos: photos, onProgress: photos.isEmpty ? null : attachments.photosOnTheirWay),
+    );
+    if (generation == _generation) attachments.photosTaken(0);
   }
 
-  /// The computer took [text]: the message box empties, unless something else is typed by now. Until then it keeps
-  /// it, so an ended conversation does not lose it (desktop AC-83).
-  void _taken(String text) {
+  /// The computer took [text] with [photos]: the message box empties, unless something else is typed by now. Until then
+  /// it keeps them, so an ended conversation does not lose them (desktop AC-83).
+  void _taken(String text, int photos) {
     if (text != _sending) return;
     _sending = null;
+    attachments.photosTaken(photos);
+    if (attachments.transcript.text.trim() == text) attachments.transcriptTaken();
     if (draft.text.trim() == text) draft.clear();
+  }
+
+  void _onAttachments() {
+    if (attachments.transcribing == _transcribing) return;
+    _transcribing = attachments.transcribing;
+    notifyListeners();
+  }
+
+  void openPicker() {
+    if (screen != AppScreen.assistant) return;
+    picking = true;
+    notifyListeners();
+  }
+
+  void closePicker() {
+    picking = false;
+    notifyListeners();
+  }
+
+  /// The camera for a photo, after its permission; not when no other photo fits.
+  Future<void> openCamera() async {
+    if (screen != AppScreen.assistant || !attachments.hasRoom()) return;
+    final generation = _generation;
+    final allowed = await camera.ensure();
+    if (generation != _generation || screen != AppScreen.assistant) return;
+    if (!allowed) return attachments.tell(const BridgeFailure('mobile.photos.cameraDenied'), settings: true);
+    screen = AppScreen.camera;
+    notifyListeners();
+  }
+
+  /// [photo]: «همین عکس».
+  void closeCamera([Uint8List? photo]) {
+    if (screen != AppScreen.camera) return;
+    if (photo != null) attachments.addPhoto(photo);
+    screen = AppScreen.assistant;
+    notifyListeners();
   }
 
   Future<void> decide(String token, {required bool confirm}) =>
@@ -621,7 +679,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   void _onEvent(SessionEvent event) {
     switch (event) {
       case AssistantUpdate(:final event):
-        if (event case SentEvent(:final text)) _taken(text);
+        if (event case SentEvent(:final text, :final photos)) _taken(text, photos);
         chat = chat.apply(event, at: DateTime.now());
       case ConversationOpened(:final conversation):
         _show(conversation);
@@ -632,7 +690,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       case ComputerOfflineChanged(:final offline):
         computerOffline = offline;
       case MediaAccessChanged(:final media):
-        this.media = media;
+        attachments.allow(media);
       case SessionEnded(:final reason):
         _wipe(reason);
         return;
@@ -645,7 +703,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     olderFailed = false;
     leaving = null;
     for (final event in conversation?.live ?? const <AssistantEvent>[]) {
-      if (event case SentEvent(:final text)) _taken(text);
+      if (event case SentEvent(:final text, :final photos)) _taken(text, photos);
     }
     if (conversation?.state == ConversationState.gone) return _showChats(_gone);
     if (screen == AppScreen.connecting) screen = AppScreen.assistant;
@@ -676,6 +734,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     olderFailed = false;
     turnError = null;
     _dropChats();
+    picking = false;
     screen = AppScreen.connecting;
     _clearImages();
     unawaited(_quietly(bridge.forgetConversation));
@@ -706,8 +765,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     deletingNow = false;
     reconnecting = false;
     computerOffline = false;
-    media = const MediaAccess();
-    unawaited(_quietly(phoneMedia.reset));
+    picking = false;
+    attachments.clear();
     turnError = null;
     qrComputer = null;
     qrMessage = null;
@@ -767,6 +826,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _qrSubscription.cancel();
     _sessionSubscription?.cancel();
     _awayTimer?.cancel();
+    attachments.dispose();
     draft.dispose();
     super.dispose();
   }

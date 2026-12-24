@@ -1,13 +1,32 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
+import '../assistant/attachments.dart';
+import '../bridge/bridge_client.dart';
 import '../bridge/fake_bridge_client.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../l10n/message_lookup.g.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+
+/// Photos and sound without a camera, picker or microphone.
+enum DemoMedia {
+  photo,
+  photosUnreadable,
+  recording,
+  recorded,
+  preparing,
+  audioFile,
+  tooLong,
+  transcript,
+  microphoneDenied,
+  off,
+  on,
+}
 
 /// The label of a state in the demo list; null for a key that does not exist (`test/screens_test.dart`).
 String? demoLabel(AppLocalizations l, String group, String name) => lookupMessage(l, 'mobile.demo.$group.$name');
@@ -89,7 +108,12 @@ class _DemoSheet extends StatelessWidget {
             AppScreen.scanner => [
               _group(context, 'scan', DemoScan.values, (scan, _) => controller.submitScan(scan.name)),
             ],
-            AppScreen.assistant => [_group(context, 'turn', DemoTurn.values, _turn), _link(context)],
+            AppScreen.assistant => [
+              _group(context, 'turn', DemoTurn.values, _turn),
+              _group(context, 'media', DemoMedia.values, (media, _) => _media(media)),
+              _link(context),
+            ],
+            AppScreen.camera => const [],
             AppScreen.connecting => [_link(context)],
             AppScreen.chats => [_group(context, 'chats', DemoChats.values, _chats), _link(context)],
           },
@@ -114,6 +138,41 @@ class _DemoSheet extends StatelessWidget {
     fake.nextLogin = login;
     unawaited(controller.login(FakeBridgeClient.username, ''));
   }
+
+  void _media(DemoMedia media) {
+    final attachments = controller.attachments;
+    // Three seconds of silence, and a picture of one point.
+    final sound = Uint8List(44 + 3 * 32000);
+    switch (media) {
+      case DemoMedia.photo:
+        attachments.show(photo: _point);
+      case DemoMedia.photosUnreadable:
+        attachments.tell(const BridgeFailure('mobile.photos.unreadable', {'number': '2'}));
+      case DemoMedia.recording:
+        attachments.show(step: const Recording(Duration(seconds: 12), 0.6));
+      case DemoMedia.recorded:
+        attachments.show(step: SoundReady(sound, AttachmentKind.recording));
+      case DemoMedia.preparing:
+        attachments.show(step: const PreparingSound());
+      case DemoMedia.audioFile:
+        attachments.show(step: SoundReady(sound, AttachmentKind.audioFile));
+      case DemoMedia.tooLong:
+        attachments.tell(const BridgeFailure('mobile.audio.tooLong'));
+      case DemoMedia.transcript:
+        attachments.transcript.text = fake.people.spoken;
+        attachments.show(step: const TranscriptReady());
+      case DemoMedia.microphoneDenied:
+        attachments.tell(const BridgeFailure('mobile.voice.denied'), settings: true);
+      case DemoMedia.off:
+        fake.playMedia(on: false);
+      case DemoMedia.on:
+        fake.playMedia(on: true);
+    }
+  }
+
+  static final _point = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  );
 
   void _turn(DemoTurn turn, String label) {
     fake.nextTurn = turn;

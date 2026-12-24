@@ -4,3 +4,5 @@ dependency_overrides:
     path: tool/test_build/stubs/flutter_zxing
   permission_handler:
     path: tool/test_build/stubs/permission_handler
+  camera:
+    path: tool/test_build/stubs/camera

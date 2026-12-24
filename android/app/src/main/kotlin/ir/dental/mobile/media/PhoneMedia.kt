@@ -43,6 +43,7 @@ class PhoneMedia(private val activity: Activity, messenger: BinaryMessenger) {
             when (call.method) {
                 "pickPhotos" -> pick(result, call.arguments<Int>()!!)
                 "pickAudio" -> pick(result, null)
+                "photoFromFrame" -> readFrame(call, result)
                 "startRecording" -> result.success(startRecording())
                 "stopRecording" -> result.success(stopRecording())
                 "play" -> result.success(play(call.arguments<ByteArray>()!!))
@@ -126,6 +127,16 @@ class PhoneMedia(private val activity: Activity, messenger: BinaryMessenger) {
             }
         }
         mapOf("photos" to photos, "tooMany" to maxOf(0, uris.size - max), "unreadable" to unreadable)
+    }
+
+    private fun readFrame(call: MethodCall, result: MethodChannel.Result) {
+        val nv21 = call.argument<ByteArray>("nv21")!!
+        val width = call.argument<Int>("width")!!
+        val height = call.argument<Int>("height")!!
+        val degrees = call.argument<Int>("degrees")!!
+        work(result) {
+            try { photoFromFrame(nv21, width, height, degrees) } finally { nv21.fill(0) }
+        }
     }
 
     private fun read(uri: Uri, max: Int): ByteArray {

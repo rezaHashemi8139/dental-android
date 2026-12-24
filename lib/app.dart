@@ -8,6 +8,7 @@ import 'demo/demo_bar.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'screens/assistant_screen.dart';
 import 'screens/camera_denied_screen.dart';
+import 'screens/camera_screen.dart';
 import 'screens/chats_screen.dart';
 import 'screens/connect_screen.dart';
 import 'screens/connecting_screen.dart';
@@ -57,7 +58,7 @@ class _DentalAppState extends State<DentalApp> {
       builder: (context, _) => PopScope(
         canPop: switch (_controller.screen) {
           AppScreen.connect || AppScreen.connecting => true,
-          AppScreen.assistant => _controller.leaving == null,
+          AppScreen.assistant => _controller.leaving == null && !_controller.picking,
           _ => false,
         },
         onPopInvokedWithResult: (popped, _) {
@@ -94,7 +95,9 @@ class _DentalAppState extends State<DentalApp> {
     AppScreen.qrList => _controller.backToConnect(),
     AppScreen.cameraDenied => _controller.openQrList(),
     AppScreen.scanner => _controller.cancelScan(),
+    AppScreen.assistant when _controller.picking => _controller.closePicker(),
     AppScreen.assistant => _controller.stay(),
+    AppScreen.camera => _controller.closeCamera(),
     AppScreen.chats when _controller.deleting != null => _controller.keepChat(),
     AppScreen.chats when _controller.leaving != null => _controller.stay(),
     AppScreen.chats => _controller.closeChats(),
@@ -109,5 +112,6 @@ class _DentalAppState extends State<DentalApp> {
     AppScreen.connecting => ConnectingScreen(controller: _controller),
     AppScreen.assistant => AssistantScreen(controller: _controller),
     AppScreen.chats => ChatsScreen(controller: _controller),
+    AppScreen.camera => CameraScreen(controller: _controller),
   };
 }

@@ -23,6 +23,10 @@ class PickedPhotos {
   final int unreadable;
 }
 
+/// Whether Android lets the app use the microphone. After [refusedForGood] it does not ask again: only the phone's
+/// settings help.
+enum MicrophoneAccess { granted, refused, refusedForGood }
+
 sealed class MediaEvent {
   const MediaEvent();
 }
@@ -74,6 +78,10 @@ class PhoneMedia {
     );
   }
 
+  /// A photo as in [pickPhotos] from one NV21 frame of the live picture, turned clockwise by [degrees]. Null as there.
+  Future<Uint8List?> photoFromFrame(Uint8List nv21, {required int width, required int height, required int degrees}) =>
+      _call('photoFromFrame', {'nv21': nv21, 'width': width, 'height': height, 'degrees': degrees});
+
   /// Android's own picker for one sound file of at most 10 MiB and three minutes. Null as in [pickPhotos], or after
   /// [stopReading].
   Future<Uint8List?> pickAudio() => _call('pickAudio');
@@ -81,11 +89,14 @@ class PhoneMedia {
   /// The colleague no longer waits for a picked file.
   Future<void> stopReading() => _call<void>('stopReading');
 
-  /// Asks for the microphone if Android has not asked yet; false when it may not be used.
-  Future<bool> startRecording() async {
-    if (!(await Permission.microphone.request()).isGranted) return false;
+  /// Asks for the microphone if Android has not asked yet; records only when it may be used.
+  Future<MicrophoneAccess> startRecording() async {
+    final permission = await Permission.microphone.request();
+    if (!permission.isGranted) {
+      return permission.isPermanentlyDenied ? MicrophoneAccess.refusedForGood : MicrophoneAccess.refused;
+    }
     await _call<void>('startRecording');
-    return true;
+    return MicrophoneAccess.granted;
   }
 
   /// Null when nothing was recorded.
