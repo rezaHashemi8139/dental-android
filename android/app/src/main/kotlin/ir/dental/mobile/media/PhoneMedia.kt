@@ -44,11 +44,11 @@ class PhoneMedia(private val activity: Activity, messenger: BinaryMessenger) {
                 "pickPhotos" -> pick(result, call.arguments<Int>()!!)
                 "pickAudio" -> pick(result, null)
                 "photoFromFrame" -> readFrame(call, result)
-                "startRecording" -> result.success(startRecording())
-                "stopRecording" -> result.success(stopRecording())
-                "play" -> result.success(play(call.arguments<ByteArray>()!!))
-                "stopPlaying" -> result.success(stopPlaying())
-                "stopReading" -> result.success(stopReading())
+                "startRecording" -> result.answer(startRecording())
+                "stopRecording" -> result.answer(stopRecording())
+                "play" -> result.answer(play(call.arguments<ByteArray>()!!))
+                "stopPlaying" -> result.answer(stopPlaying())
+                "stopReading" -> result.answer(stopReading())
                 "reset" -> {
                     stopReading()
                     stopSound()
@@ -64,6 +64,9 @@ class PhoneMedia(private val activity: Activity, messenger: BinaryMessenger) {
             result.error(UNAVAILABLE, null, null)
         }
     }
+
+    /** Flutter cannot send [Unit], what a function without an answer gives: it throws, as if the work had failed. */
+    private fun MethodChannel.Result.answer(value: Any?) = success(value.takeIf { it != Unit })
 
     // Picking.
 
@@ -166,7 +169,7 @@ class PhoneMedia(private val activity: Activity, messenger: BinaryMessenger) {
         thread(name = "media") {
             val answer = runCatching { job { generation != started } }
             main.post {
-                answer.fold({ result.success(it.takeIf { it != Unit }) }) {
+                answer.fold({ result.answer(it) }) {
                     result.error((it as? Refused)?.reason?.name ?: Refused.Reason.UNREADABLE.name, null, null)
                 }
             }
