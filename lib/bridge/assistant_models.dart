@@ -264,13 +264,16 @@ sealed class HistoryItem {
 }
 
 class HistoryText extends HistoryItem {
-  const HistoryText({required this.fromColleague, required this.text, this.at});
+  const HistoryText({required this.fromColleague, required this.text, this.at, this.photos = 0});
 
   final bool fromColleague;
   final String text;
 
   /// When the computer stored it.
   final DateTime? at;
+
+  /// How many photos came with it: no history keeps the photos themselves.
+  final int photos;
 }
 
 /// [outcome] is a key under `assistant.log.outcomes`, such as `expired` for a card nobody answered in time.
@@ -279,4 +282,70 @@ class HistoryCard extends HistoryItem {
 
   final String tool;
   final String outcome;
+}
+
+/// Some stored messages of a conversation, in order.
+class HistoryPart {
+  const HistoryPart({this.messages = const [], this.from = 1, this.more = false});
+
+  final List<HistoryItem> messages;
+
+  /// The number of the first one: the way to ask for those before it.
+  final int from;
+
+  /// There are earlier ones.
+  final bool more;
+}
+
+/// What the phone may do in a conversation (FR-33).
+enum ConversationState {
+  open,
+
+  /// It takes no more messages (desktop FR-16).
+  ended,
+
+  /// A turn runs or a card waits on the computer: read-only until the computer sends the conversation again.
+  busy,
+
+  /// It is no longer on the computer.
+  gone,
+}
+
+/// A conversation as the computer sends it to be shown.
+class ConversationView {
+  const ConversationView({
+    required this.id,
+    this.state = ConversationState.open,
+    this.part = const HistoryPart(),
+    this.live = const [],
+  });
+
+  final String id;
+  final ConversationState state;
+
+  /// Its newest stored messages.
+  final HistoryPart part;
+
+  /// What the turns after them showed, as it is now: steps, a waiting card, an Undo that still works.
+  final List<AssistantEvent> live;
+}
+
+/// A row of the colleague's conversations (FR-32).
+class ListedConversation {
+  const ListedConversation({required this.id, required this.title, required this.updatedAt});
+
+  final String id;
+
+  /// The start of its first message; empty when that had no text.
+  final String title;
+  final DateTime updatedAt;
+}
+
+class ConversationPage {
+  const ConversationPage(this.items, {this.more = false});
+
+  final List<ListedConversation> items;
+
+  /// There are older ones.
+  final bool more;
 }

@@ -2,21 +2,31 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'assistant/chat_list.dart';
 import 'assistant/chat_state.dart';
 import 'bridge/assistant_models.dart';
 import 'bridge/bridge_client.dart';
 import 'platform/camera_access.dart';
 import 'platform/elapsed_clock.dart';
 
-enum AppScreen { connect, qrList, scanner, cameraDenied, assistant }
+/// [connecting]: a session whose conversation left the screen and is read again (FR-19). [chats]: the list (FR-32).
+enum AppScreen { connect, qrList, scanner, cameraDenied, connecting, assistant, chats }
 
 /// A message on the QR list (FR-10, FR-12, FR-13).
 enum QrListMessage { stale, expired, cancelledOnComputer, busy, failed }
 
 enum ScanState { scanning, wrongComputer, read }
 
-/// After this long in the background the conversation is wiped before the next frame (FR-19).
-const resumeWindow = Duration(minutes: 2);
+/// After this long in the background or without a link, what the computer sent leaves the memory and the screen
+/// until it is read again (FR-19).
+const awayLimit = Duration(minutes: 2);
+
+/// Where the colleague wants to go while a card waits; [to] null is an empty new conversation.
+class Leaving {
+  const Leaving(this.to);
+
+  final ListedConversation? to;
+}
 
 /// The app's whole state: which screen shows and what it holds. Everything lives in memory only and is
 /// dropped by [_wipe] (FR-20, FR-29f).
@@ -53,7 +63,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// When the app went to the background; null when the clock could not be read.
   Duration? _hiddenAt;
 
-  /// Times the app was away longer than [resumeWindow]; the connect screen drops a typed password then.
+  /// Times the app was away longer than [awayLimit]; the connect screen drops a typed password then.
   int longAbsences = 0;
 
   /// Counts openings and wipes, so an answer that belongs to an earlier connection is dropped.
@@ -86,19 +96,51 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Session? session;
   ChatState chat = ChatState.empty;
 
-  /// Messages the computer took since the connection opened; the message box empties when it grows.
-  int sentCount = 0;
+  /// What is typed and not sent: it outlives the absence of the conversation, not the connection.
+  final draft = TextEditingController();
+
+  /// The message on its way, until the computer took it.
+  String? _sending;
   bool running = false;
+
+  /// Another conversation is being opened.
+  bool moving = false;
   bool reconnecting = false;
   bool computerOffline = false;
   BridgeFailure? turnError;
+
+  /// Runs while the link is down.
+  Timer? _awayTimer;
+  bool loadingOlder = false;
+
+  /// The last try to read older messages failed.
+  bool olderFailed = false;
+
+  /// Set while the question shows whether to leave a waiting card.
+  Leaving? leaving;
+
+  // The list.
+  ChatList chats = ChatList.empty;
+
+  /// Counts readings of the list, so an answer to an earlier one is dropped.
+  int _listReading = 0;
+
+  /// One line above the list.
+  BridgeFailure? chatsNotice;
+
+  /// The conversation of the delete question, and whether the computer is deleting it.
+  ListedConversation? deleting;
+  bool deletingNow = false;
 
   /// Nothing to connect to: both ways in are closed, and the screen says why.
   bool get blockedByDiscovery =>
       discovery.status != DiscoveryStatus.searching && discovery.status != DiscoveryStatus.found;
 
-  /// Card buttons work: one turn at a time, and not while the link is down (FR-19).
-  bool get canDecide => session != null && !running && !reconnecting;
+  /// Another conversation can be opened: not while a turn runs or the link is down (FR-19, FR-33).
+  bool get canLeave => session != null && !running && !moving && !reconnecting;
+
+  /// Card buttons work: one turn at a time, in a conversation that is on the phone.
+  bool get canDecide => canLeave && !chat.busy;
 
   bool get canSend => canDecide && !computerOffline && !chat.ended;
 
@@ -279,8 +321,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     // A broken or closed stream could no longer say that the session ended.
     unawaited(_sessionSubscription?.cancel());
     _sessionSubscription = value.events.listen(_onEvent, onError: (Object _) => _lose(), onDone: _lose);
-    chat = ChatState.fromHistory(value.history);
-    sentCount = 0;
+    chat = ChatState.of(value.conversation);
+    draft.clear();
     computerOffline = value.computerOffline;
     reconnecting = false;
     turnError = null;
@@ -295,7 +337,16 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> send(String text) async {
     final message = text.trim();
     if (message.isEmpty || !canSend) return;
+    _sending = message;
     await _runTurn(() => bridge.sendTurn(message));
+  }
+
+  /// The computer took [text]: the message box empties, unless something else is typed by now. Until then it keeps
+  /// it, so an ended conversation does not lose it (desktop AC-83).
+  void _taken(String text) {
+    if (text != _sending) return;
+    _sending = null;
+    if (draft.text.trim() == text) draft.clear();
   }
 
   Future<void> decide(String token, {required bool confirm}) => _runTurn(() => bridge.decide(token, confirm: confirm));
@@ -320,7 +371,183 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// Any other error than a [BridgeFailure] shows the general message (MC-4).
   static BridgeFailure _failure(Object error) => error is BridgeFailure ? error : BridgeFailure.unexpected;
 
-  Future<void> newConversation() => _runTurn(bridge.newConversation, onDone: () => chat = ChatState.empty);
+  /// Earlier messages of the open conversation, while the colleague scrolls up (FR-33).
+  Future<void> loadOlder() async {
+    final id = chat.conversation;
+    if (id == null || !chat.more || loadingOlder || reconnecting) return;
+    final generation = _generation;
+    final before = chat.from;
+    loadingOlder = true;
+    olderFailed = false;
+    notifyListeners();
+    HistoryPart? part;
+    try {
+      part = await bridge.messagesBefore(id, before);
+    } catch (_) {}
+    // What was read may belong to a conversation that is not on screen any more, or came anew meanwhile.
+    if (generation != _generation) return;
+    loadingOlder = false;
+    if (chat.conversation == id && chat.from == before) {
+      if (part == null) {
+        olderFailed = true;
+      } else {
+        chat = chat.withOlder(part);
+      }
+    }
+    notifyListeners();
+  }
+
+  void openChats() {
+    if (screen != AppScreen.assistant || reconnecting) return;
+    _showChats(null);
+  }
+
+  void _showChats(BridgeFailure? notice) {
+    screen = AppScreen.chats;
+    chats = ChatList.empty;
+    chatsNotice = notice;
+    notifyListeners();
+    unawaited(loadChats());
+  }
+
+  void closeChats() {
+    _dropChats();
+    screen = AppScreen.assistant;
+    notifyListeners();
+  }
+
+  void _dropChats() {
+    _listReading++;
+    chats = ChatList.empty;
+    chatsNotice = null;
+    deleting = null;
+    leaving = null;
+  }
+
+  /// Reads the list from its start; the rows on screen stay until the answer is there.
+  Future<void> loadChats() => _readChats(ChatList.empty);
+
+  Future<void> loadMoreChats() async {
+    if (chats.more && !chats.loading) await _readChats(chats);
+  }
+
+  /// Reads the page after the rows of [before].
+  Future<void> _readChats(ChatList before) async {
+    if (session == null || reconnecting) return;
+    final reading = ++_listReading;
+    chats = chats.asLoading;
+    notifyListeners();
+    ChatList? read;
+    try {
+      read = before.withNext(await bridge.conversations(after: before.items.lastOrNull));
+    } catch (_) {}
+    if (reading != _listReading) return;
+    chats = read ?? chats.asFailed;
+    notifyListeners();
+  }
+
+  Future<void> openChat(ListedConversation chosen) async {
+    if (!canLeave) return;
+    if (chosen.id == chat.conversation) return closeChats();
+    await _leave(Leaving(chosen));
+  }
+
+  Future<void> newConversation() => _leave(const Leaving(null));
+
+  /// A waiting card closes with nothing recorded: that is said first.
+  Future<void> _leave(Leaving to) async {
+    if (!canLeave) return;
+    if (!chat.cardWaits) return _move(to);
+    leaving = to;
+    notifyListeners();
+  }
+
+  void stay() {
+    leaving = null;
+    notifyListeners();
+  }
+
+  Future<void> leaveCard() async {
+    final to = leaving;
+    if (to == null || !canLeave) return;
+    leaving = null;
+    await _move(to);
+  }
+
+  Future<void> _move(Leaving leaving) async {
+    final generation = _generation;
+    final to = leaving.to;
+    moving = true;
+    turnError = null;
+    chatsNotice = null;
+    notifyListeners();
+    BridgeFailure? failed;
+    try {
+      await (to == null ? bridge.newConversation() : bridge.openConversation(to.id));
+    } catch (error) {
+      failed = _failure(error);
+    }
+    if (generation != _generation) return;
+    moving = false;
+    if (failed == null) {
+      if (screen == AppScreen.chats) return closeChats();
+    } else if (screen == AppScreen.chats) {
+      final gone = failed.key == _notFound;
+      chatsNotice = gone ? _gone : failed;
+      if (gone) chats = chats.without(to!.id);
+    } else {
+      turnError = failed;
+    }
+    notifyListeners();
+  }
+
+  static const _notFound = 'assistant.errors.conversationNotFound';
+  static const _gone = BridgeFailure('mobile.chats.gone');
+
+  /// The bin only asks (FR-34).
+  void askDelete(ListedConversation chosen) {
+    if (reconnecting || deletingNow) return;
+    if (running && chosen.id == chat.conversation) {
+      chatsNotice = const BridgeFailure('assistant.errors.deleteWhileRunning');
+    } else {
+      chatsNotice = null;
+      deleting = chosen;
+    }
+    notifyListeners();
+  }
+
+  void keepChat() {
+    if (deletingNow) return;
+    deleting = null;
+    notifyListeners();
+  }
+
+  Future<void> deleteChat() async {
+    final chosen = deleting;
+    if (chosen == null || deletingNow || reconnecting) return;
+    final generation = _generation;
+    deletingNow = true;
+    notifyListeners();
+    BridgeFailure? failed;
+    try {
+      await bridge.deleteConversation(chosen.id);
+    } catch (error) {
+      failed = _failure(error);
+    }
+    if (generation != _generation) return;
+    deletingNow = false;
+    // Closed meanwhile: the link dropped, and the list is read again.
+    if (identical(deleting, chosen)) {
+      deleting = null;
+      // One that is gone already is deleted.
+      if (failed == null || failed.key == _notFound) {
+        chats = chats.without(chosen.id);
+      } else {
+        chatsNotice = failed;
+      }
+    }
+    notifyListeners();
+  }
 
   /// One turn at a time (FR-24); the box stays locked until it waits for a card or ends.
   Future<void> _runTurn(Future<void> Function() work, {VoidCallback? onDone}) async {
@@ -339,6 +566,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (failed == null) onDone?.call();
     turnError = failed;
     running = false;
+    // It told to wait for this turn.
+    chatsNotice = null;
     chat = chat.idle();
     notifyListeners();
   }
@@ -358,12 +587,14 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   void _onEvent(SessionEvent event) {
     switch (event) {
       case AssistantUpdate(:final event):
-        if (event is SentEvent) sentCount++;
+        if (event case SentEvent(:final text)) _taken(text);
         chat = chat.apply(event, at: DateTime.now());
-      case ConversationReplaced(:final history):
-        chat = ChatState.fromHistory(history);
+      case ConversationOpened(:final conversation):
+        _show(conversation);
+        return;
       case LinkChanged(:final reconnecting):
-        this.reconnecting = reconnecting;
+        _linkChanged(reconnecting: reconnecting);
+        return;
       case ComputerOfflineChanged(:final offline):
         computerOffline = offline;
       case SessionEnded(:final reason):
@@ -373,15 +604,68 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  void _show(ConversationView? conversation) {
+    chat = ChatState.of(conversation);
+    olderFailed = false;
+    leaving = null;
+    for (final event in conversation?.live ?? const <AssistantEvent>[]) {
+      if (event case SentEvent(:final text)) _taken(text);
+    }
+    if (conversation?.state == ConversationState.gone) return _showChats(_gone);
+    if (screen == AppScreen.connecting) screen = AppScreen.assistant;
+    notifyListeners();
+  }
+
+  void _linkChanged({required bool reconnecting}) {
+    this.reconnecting = reconnecting;
+    _awayTimer?.cancel();
+    if (reconnecting) {
+      if (screen != AppScreen.connecting) _awayTimer = Timer(awayLimit, _dropConversation);
+      if (deletingNow) {
+        deleting = null;
+        chatsNotice = const BridgeFailure('mobile.chats.deleteUnknown');
+      }
+    } else if (screen == AppScreen.chats) {
+      chatsNotice = null;
+      unawaited(loadChats());
+    }
+    notifyListeners();
+  }
+
+  /// The computer's content leaves the memory; the connecting screen shows until it is read again (FR-19).
+  void _dropConversation() {
+    _awayTimer?.cancel();
+    chat = ChatState.empty;
+    loadingOlder = false;
+    olderFailed = false;
+    turnError = null;
+    _dropChats();
+    screen = AppScreen.connecting;
+    _clearImages();
+    unawaited(_quietly(bridge.forgetConversation));
+    notifyListeners();
+  }
+
+  static void _clearImages() => PaintingBinding.instance.imageCache
+    ..clear()
+    ..clearLiveImages();
+
   /// Drops everything the connection showed (FR-17, FR-20, FR-29f).
   void _wipe(EndReason? reason) {
     _generation++;
     unawaited(_sessionSubscription?.cancel());
     _sessionSubscription = null;
     session = null;
+    _awayTimer?.cancel();
     chat = ChatState.empty;
-    sentCount = 0;
+    draft.clear();
+    _sending = null;
     running = false;
+    moving = false;
+    loadingOlder = false;
+    olderFailed = false;
+    _dropChats();
+    deletingNow = false;
     reconnecting = false;
     computerOffline = false;
     turnError = null;
@@ -391,9 +675,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     username = '';
     endReason = reason;
     screen = AppScreen.connect;
-    PaintingBinding.instance.imageCache
-      ..clear()
-      ..clearLiveImages();
+    _clearImages();
     notifyListeners();
   }
 
@@ -412,19 +694,19 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       unawaited(_quietly(() => bridge.setVisible(visible: false)));
       return;
     }
-    // The first state on the way back is `hidden`, while frames are still off: the wipe comes before any
-    // frame of the conversation (AC-45).
+    // The first state on the way back is `hidden`, while frames are still off: the conversation is gone before any
+    // frame of it (AC-45).
     if (!_hidden) return;
     _hidden = false;
     final hiddenAt = _hiddenAt;
     final now = _readClock();
     // Without a clock the absence counts as too long.
-    if (hiddenAt == null || now == null || now - hiddenAt > resumeWindow) {
+    if (hiddenAt == null || now == null || now - hiddenAt > awayLimit) {
       longAbsences++;
       if (session == null) {
         notifyListeners();
       } else {
-        unawaited(_lose());
+        _dropConversation();
       }
     }
     unawaited(_quietly(() => bridge.setVisible(visible: true)));
@@ -444,6 +726,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _discoverySubscription.cancel();
     _qrSubscription.cancel();
     _sessionSubscription?.cancel();
+    _awayTimer?.cancel();
+    draft.dispose();
     super.dispose();
   }
 }

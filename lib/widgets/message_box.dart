@@ -10,10 +10,11 @@ const maxMessageLength = 2000;
 
 /// The message box, its send or stop button, why it is closed, and the notice that is always there (AC-61).
 class MessageBox extends StatelessWidget {
-  const MessageBox({super.key, required this.controller, required this.text});
+  const MessageBox({super.key, required this.controller});
 
   final AppController controller;
-  final TextEditingController text;
+
+  TextEditingController get text => controller.draft;
 
   static const _maxLines = 5;
 
@@ -22,7 +23,7 @@ class MessageBox extends StatelessWidget {
     final l = context.l;
     final colors = AppColors.of(context);
     final running = controller.running;
-    final closed = controller.reconnecting || controller.computerOffline || controller.chat.ended;
+    final closed = controller.reconnecting || controller.computerOffline;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       decoration: BoxDecoration(
@@ -34,31 +35,13 @@ class MessageBox extends StatelessWidget {
         spacing: 6,
         children: [
           if (controller.reconnecting)
-            _Line(warn: true, child: Text(l.mobileAssistantReconnectLine))
+            StatusLine(tone: AlertTone.warn, icon: Icons.wifi_off, child: Text(l.mobileAssistantReconnectLine))
           else if (controller.computerOffline)
-            _Line(
+            StatusLine(
+              icon: Icons.wifi_off,
               child: HostnameMessage((name) => l.mobileAssistantOffline(computer: name), controller.session!.hostname),
             ),
-          if (controller.turnError case final error?)
-            Semantics(
-              liveRegion: true,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Icon(Icons.error_outline, size: 16, color: colors.errorForeground),
-                  ),
-                  Expanded(
-                    child: Text(
-                      context.message(error.key, error.values),
-                      style: TextStyle(fontSize: 13, height: 1.7, color: colors.errorForeground),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          ?turnErrorLine(context, controller),
           if (controller.canSend && controller.chat.retryOffered)
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -113,7 +96,9 @@ class MessageBox extends StatelessWidget {
                     ),
                     Align(
                       alignment: AlignmentDirectional.centerEnd,
-                      child: running ? _stopButton(context) : _sendButton(context),
+                      child: running
+                          ? StopButton(onPressed: controller.reconnecting ? null : controller.stop)
+                          : _sendButton(context),
                     ),
                   ],
                 ),
@@ -141,14 +126,6 @@ class MessageBox extends StatelessWidget {
     );
   }
 
-  Widget _stopButton(BuildContext context) => OutlinedButton.icon(
-    key: const Key('stop'),
-    style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
-    onPressed: controller.reconnecting ? null : controller.stop,
-    icon: const Icon(Icons.stop, size: 18),
-    label: Text(context.l.assistantStop),
-  );
-
   Widget _sendButton(BuildContext context) => ListenableBuilder(
     listenable: text,
     builder: (context, _) => IconButton.filled(
@@ -165,41 +142,67 @@ class MessageBox extends StatelessWidget {
   );
 }
 
-/// Why the box is closed.
-class _Line extends StatelessWidget {
-  const _Line({required this.child, this.warn = false});
+/// Why the last request was refused; null when it was not.
+Widget? turnErrorLine(BuildContext context, AppController controller) => switch (controller.turnError) {
+  final error? => StatusLine(
+    tone: AlertTone.error,
+    icon: Icons.error_outline,
+    child: Text(context.message(error.key, error.values)),
+  ),
+  null => null,
+};
 
-  final Widget child;
-  final bool warn;
+/// Stands in the place of the message box when nothing can be written: the conversation is over, or its turn or
+/// card is on the computer (FR-33).
+class ReadOnlyBand extends StatelessWidget {
+  const ReadOnlyBand({super.key, required this.controller});
+
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l;
     final colors = AppColors.of(context);
-    final foreground = warn ? colors.warnForeground : colors.foreground;
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: warn ? colors.warnBackground : colors.muted,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 8,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Icon(Icons.wifi_off, size: 16, color: warn ? foreground : colors.mutedForeground),
+    final ended = controller.chat.ended;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(colors.muted.withValues(alpha: 0.6), colors.background),
+        border: Border(top: BorderSide(color: colors.border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 10,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Icon(ended ? Icons.schedule : Icons.desktop_windows_outlined, size: 18, color: colors.primary),
+                ),
+                Expanded(
+                  child: Text(
+                    ended ? l.assistantEnded : l.mobileChatsBusyOnComputer,
+                    style: const TextStyle(fontSize: 14, height: 1.75),
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: DefaultTextStyle.merge(
-                style: TextStyle(fontSize: 13, height: 1.7, color: foreground),
-                child: child,
-              ),
+          ),
+          ?turnErrorLine(context, controller),
+          if (ended)
+            FilledButton.icon(
+              key: const Key('startNew'),
+              style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: controller.canLeave ? controller.newConversation : null,
+              icon: const Icon(Icons.add_comment_outlined, size: 18),
+              label: Text(l.assistantStartNew),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

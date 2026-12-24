@@ -8,7 +8,7 @@ import 'rust/api.dart' as rust;
 import 'rust/frb_generated.dart';
 
 /// The real client: the Rust code in rust/ makes every connection and every check, this class keeps the screens told.
-/// Not there yet: photos, voice, and resuming a dropped link, which ends the session instead.
+/// Not there yet: photos and voice.
 class RustBridgeClient implements BridgeClient {
   RustBridgeClient({ComputerFinder? finder, Future<void> Function()? load})
     : _finder = finder ?? PresenceFinder(),
@@ -128,8 +128,30 @@ class RustBridgeClient implements BridgeClient {
       }),
     );
     _visibility = told.catchError((Object _) {});
-    if (_link == null) unawaited(visible ? _startSearch() : _stopSearch());
+    if (_link case final link?) {
+      unawaited(_seek(link));
+    } else {
+      unawaited(visible ? _startSearch() : _stopSearch());
+    }
     return told;
+  }
+
+  /// Looks for the computer of [link] while its link is down: its address may have changed.
+  Future<void> _seek(_Link link) async {
+    bool wanted() => _link == link && link.reconnecting && _visible;
+    try {
+      if (wanted()) {
+        await _finder.start(
+          () => unawaited(
+            rust.foundAddresses(number: link.number, addresses: _finder.addresses).catchError((Object _) {}),
+          ),
+        );
+      }
+      // Also when it came back while the search started.
+      if (_link == link && !wanted()) await _finder.stop();
+    } catch (_) {
+      // It is still tried where it was last.
+    }
   }
 
   @override
@@ -150,7 +172,7 @@ class RustBridgeClient implements BridgeClient {
   });
 
   Session _open(Json connected) {
-    final link = _link = _Link(connected, onClosed: _closed);
+    final link = _link = _Link(connected, onLink: _seek, onClosed: _closed);
     unawaited(_stopSearch());
     return link.session;
   }
@@ -171,11 +193,13 @@ class RustBridgeClient implements BridgeClient {
     await _guarded(() => rust.disconnect(number: link.number));
   }
 
-  Future<void> _request(rust.RequestKind kind, {String value = '', bool confirm = false}) => _guarded(() async {
-    final link = _link;
-    if (link == null) throw BridgeFailure.unexpected;
-    await link.request(kind, value, confirm);
-  });
+  /// What it reads, if anything.
+  Future<Object?> _request(rust.RequestKind kind, {String value = '', bool confirm = false, int at = 0}) =>
+      _guarded(() async {
+        final link = _link;
+        if (link == null) throw BridgeFailure.unexpected;
+        return link.request(kind, value, confirm, at);
+      });
 
   @override
   Future<void> sendTurn(String text) => _request(rust.RequestKind.send, value: text);
@@ -198,6 +222,30 @@ class RustBridgeClient implements BridgeClient {
 
   @override
   Future<void> newConversation() => _request(rust.RequestKind.newConversation);
+
+  @override
+  Future<ConversationPage> conversations({ListedConversation? after}) async =>
+      await _request(
+            rust.RequestKind.conversations,
+            value: after?.id ?? '',
+            at: after?.updatedAt.millisecondsSinceEpoch ?? 0,
+          )
+          as ConversationPage;
+
+  @override
+  Future<void> openConversation(String id) => _request(rust.RequestKind.open, value: id);
+
+  @override
+  Future<HistoryPart> messagesBefore(String id, int before) async =>
+      await _request(rust.RequestKind.messages, value: id, at: before) as HistoryPart;
+
+  @override
+  Future<void> deleteConversation(String id) => _request(rust.RequestKind.delete, value: id);
+
+  @override
+  Future<void> forgetConversation() => _guarded(() async {
+    if (_link case final link?) await rust.forgetConversation(number: link.number);
+  });
 
   @override
   Future<QrRequestOutcome> requestQr(String computerId) => _guarded(() async {
@@ -283,7 +331,7 @@ class RustBridgeClient implements BridgeClient {
 
 /// One connected session (MC-1): its events, and its requests that wait for their end.
 class _Link {
-  _Link(Json connected, {required this.onClosed})
+  _Link(Json connected, {required this.onLink, required this.onClosed})
     : number = connected['session'],
       _mayCreatePatients = connected['canCreatePatients'] {
     session = Session(
@@ -291,7 +339,7 @@ class _Link {
       fullName: connected['fullName'],
       hostname: connected['hostname'],
       acceptsMedia: connected['acceptsMedia'],
-      history: [for (final Json item in connected['history']) historyFrom(item)],
+      conversation: conversationFrom(connected['conversation'], mayCreatePatients: _mayCreatePatients),
       computerOffline: connected['offline'],
     );
     _updates = rust
@@ -301,25 +349,32 @@ class _Link {
 
   final int number;
   final bool _mayCreatePatients;
+
+  /// [reconnecting] changed.
+  final void Function(_Link link) onLink;
   final void Function(_Link link) onClosed;
   late final Session session;
   final _events = StreamController<SessionEvent>();
   late final StreamSubscription<String> _updates;
-  final Map<int, Completer<void>> _waiting = {};
+  final Map<int, Completer<Object?>> _waiting = {};
+
+  /// What the requests in [_waiting] read.
+  final Map<int, Object> _read = {};
   int _nextRequest = 1;
+  bool reconnecting = false;
   bool _closed = false;
 
-  Future<void> request(rust.RequestKind kind, String value, bool confirm) async {
+  Future<Object?> request(rust.RequestKind kind, String value, bool confirm, int at) async {
     final id = _nextRequest++;
-    final done = _waiting[id] = Completer<void>();
+    final done = _waiting[id] = Completer<Object?>();
     // It may fail before anyone waits for it below.
     done.future.ignore();
-    final taken = await rust.request(number: number, id: id, kind: kind, value: value, confirm: confirm);
+    final taken = await rust.request(number: number, id: id, kind: kind, value: value, confirm: confirm, at: at);
     if (!taken) {
       _waiting.remove(id);
       throw BridgeFailure.unexpected;
     }
-    await done.future;
+    return done.future;
   }
 
   void _onUpdate(String text) {
@@ -329,10 +384,23 @@ class _Link {
       switch (update['type']) {
         case 'assistant':
           _events.add(AssistantUpdate(eventFrom(update['event'], mayCreatePatients: _mayCreatePatients)));
+        case 'conversation':
+          _events.add(
+            ConversationOpened(conversationFrom(update['conversation'], mayCreatePatients: _mayCreatePatients)),
+          );
+        case 'conversations':
+          _read[update['request']] = pageFrom(update);
+        case 'messages':
+          _read[update['request']] = partFrom(update);
         case 'done':
-          _waiting.remove(update['request'])?.complete();
+          final int request = update['request'];
+          _waiting.remove(request)?.complete(_read.remove(request));
         case 'failed':
           _waiting.remove(update['request'])?.completeError(failureFrom(update['message']));
+        case 'link':
+          reconnecting = update['reconnecting'];
+          _events.add(LinkChanged(reconnecting: reconnecting));
+          onLink(this);
         case 'offline':
           _events.add(ComputerOfflineChanged(offline: update['offline']));
         case 'ended':
@@ -360,6 +428,7 @@ class _Link {
       request.completeError(BridgeFailure.unexpected);
     }
     _waiting.clear();
+    _read.clear();
     onClosed(this);
   }
 }

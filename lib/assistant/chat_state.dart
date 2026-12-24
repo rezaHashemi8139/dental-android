@@ -9,10 +9,13 @@ sealed class ChatItem {
 }
 
 class UserLine extends ChatItem {
-  const UserLine(super.id, this.text, {this.at});
+  const UserLine(super.id, this.text, {this.at, this.photos = 0});
 
   final String text;
   final DateTime? at;
+
+  /// How many photos came with it.
+  final int photos;
 }
 
 class AssistantLine extends ChatItem {
@@ -51,31 +54,47 @@ class PastCardLine extends ChatItem {
 }
 
 class ChatState {
-  const ChatState({this.items = const [], this.working, this.ended = false, this.nextId = 1});
+  const ChatState({
+    this.conversation,
+    this.items = const [],
+    this.from = 1,
+    this.more = false,
+    this.working,
+    this.state = ConversationState.open,
+    this.nextId = 1,
+  });
 
-  factory ChatState.fromHistory(List<HistoryItem> history) {
-    var id = 0;
-    final items = history.map<ChatItem>((item) {
-      id++;
-      return switch (item) {
-        HistoryText(fromColleague: true, :final text, :final at) => UserLine(id, text, at: at),
-        HistoryText(:final text) => AssistantLine(id, text),
-        HistoryCard(:final tool, :final outcome) => PastCardLine(id, tool, outcome),
-      };
-    }).toList();
-    return ChatState(items: items, nextId: id + 1);
+  /// What the computer sent to be shown; null for an empty new conversation.
+  factory ChatState.of(ConversationView? view) {
+    if (view == null || view.state == ConversationState.gone) return empty;
+    final stored = ChatState(conversation: view.id, state: view.state).withOlder(view.part);
+    return view.live.fold(stored, (state, event) => state.apply(event));
   }
 
   static const empty = ChatState();
 
+  /// Its id on the computer; null until something is written in it.
+  final String? conversation;
   final List<ChatItem> items;
+
+  /// The number of the first message in [items], and whether the computer has earlier ones.
+  final int from;
+  final bool more;
 
   /// The tool being run while a turn runs.
   final String? working;
-  final bool ended;
+  final ConversationState state;
   final int nextId;
 
   bool get isEmpty => items.isEmpty;
+  bool get ended => state == ConversationState.ended;
+
+  /// Only to read: its turn or card is on the computer.
+  bool get busy => state == ConversationState.busy;
+
+  /// A card waits for a button here, which is void once another conversation is opened.
+  bool get cardWaits =>
+      !busy && items.any((item) => item is CardLine && (item.card is ConfirmCard || item.card is ChooserCard));
 
   /// Only the latest line can offer a retry.
   bool get retryOffered => switch (items.lastOrNull) {
@@ -83,12 +102,41 @@ class ChatState {
     _ => false,
   };
 
-  ChatState _copy({List<ChatItem>? items, String? working, bool clearWorking = false, bool? ended}) => ChatState(
+  ChatState _copy({
+    List<ChatItem>? items,
+    HistoryPart? older,
+    String? working,
+    bool clearWorking = false,
+    ConversationState? state,
+    int? nextId,
+  }) => ChatState(
+    conversation: conversation,
     items: items ?? this.items,
+    from: older?.from ?? from,
+    more: older?.more ?? more,
     working: clearWorking ? null : (working ?? this.working),
-    ended: ended ?? this.ended,
-    nextId: nextId + 1,
+    state: state ?? this.state,
+    nextId: nextId ?? this.nextId + 1,
   );
+
+  /// With the stored messages before [items].
+  ChatState withOlder(HistoryPart part) {
+    var id = nextId;
+    final older = [
+      for (final item in part.messages)
+        switch (item) {
+          HistoryText(fromColleague: true, :final text, :final at, :final photos) => UserLine(
+            id++,
+            text,
+            at: at,
+            photos: photos,
+          ),
+          HistoryText(:final text) => AssistantLine(id++, text),
+          HistoryCard(:final tool, :final outcome) => PastCardLine(id++, tool, outcome),
+        },
+    ];
+    return _copy(items: [...older, ...items], older: part, nextId: id);
+  }
 
   /// Applies one event that arrived at [at]: a card replaces the earlier card of the same call (a
   /// confirmation becoming done).
@@ -110,7 +158,7 @@ class ChatState {
         ],
         clearWorking: true,
       ),
-      ConversationEndedEvent() => _copy(clearWorking: true, ended: true),
+      ConversationEndedEvent() => _copy(clearWorking: true, state: ConversationState.ended),
       CardEvent(:final callId, :final card) => _copy(items: _placeCard(id, callId, card)),
     };
   }
@@ -123,7 +171,7 @@ class ChatState {
   }
 
   /// After an undo went through, its card no longer offers Undo (the computer refuses a second one).
-  ChatState spendUndo(String token) => ChatState(
+  ChatState spendUndo(String token) => _copy(
     items: [
       for (final item in items)
         if (item is CardLine && item.card is DoneCard && (item.card as DoneCard).undoToken == token)
@@ -131,11 +179,8 @@ class ChatState {
         else
           item,
     ],
-    working: working,
-    ended: ended,
-    nextId: nextId,
   );
 
   /// The turn stopped or failed: no tool is running any more.
-  ChatState idle() => ChatState(items: items, ended: ended, nextId: nextId);
+  ChatState idle() => _copy(clearWorking: true);
 }

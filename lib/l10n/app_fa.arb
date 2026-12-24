@@ -4,6 +4,70 @@
   "@appointmentsNoDoctor": {
     "description": "appointments.noDoctor"
   },
+  "assistantAccessAccept": "موافقم؛ روشن شود",
+  "@assistantAccessAccept": {
+    "description": "assistant.access.accept"
+  },
+  "assistantAccessAskOwner": "دندان هوشمند برای این مطب خاموش است. فقط صاحب امتیاز مطب می‌تواند آن را روشن کند.",
+  "@assistantAccessAskOwner": {
+    "description": "assistant.access.askOwner"
+  },
+  "assistantAccessCancel": "انصراف",
+  "@assistantAccessCancel": {
+    "description": "assistant.access.cancel"
+  },
+  "assistantAccessClose": "بستن",
+  "@assistantAccessClose": {
+    "description": "assistant.access.close"
+  },
+  "assistantAccessNeedsServer": "وضعیت دندان هوشمند معلوم نیست. برای دیدن، روشن کردن یا خاموش کردن آن باید به سرور وصل باشید.",
+  "@assistantAccessNeedsServer": {
+    "description": "assistant.access.needsServer"
+  },
+  "assistantAccessNotYet": "دندان هوشمند هنوز برای این مطب در دسترس نیست.",
+  "@assistantAccessNotYet": {
+    "description": "assistant.access.notYet"
+  },
+  "assistantAccessOff": "دندان هوشمند برای این مطب خاموش است.",
+  "@assistantAccessOff": {
+    "description": "assistant.access.off"
+  },
+  "assistantAccessOffHint": "پیش از روشن کردن، بخوانید چه اطلاعاتی از مطب بیرون می‌رود.",
+  "@assistantAccessOffHint": {
+    "description": "assistant.access.offHint"
+  },
+  "assistantAccessOffNotSure": "سرور پاسخ نداد؛ شاید هنوز روشن باشد. دوباره «خاموش کردن» را بزنید.",
+  "@assistantAccessOffNotSure": {
+    "description": "assistant.access.offNotSure"
+  },
+  "assistantAccessOn": "برای این مطب روشن است",
+  "@assistantAccessOn": {
+    "description": "assistant.access.on"
+  },
+  "assistantAccessPaused": "فعلاً از طرف ما متوقف شده است و نمی‌شود از آن استفاده کرد.",
+  "@assistantAccessPaused": {
+    "description": "assistant.access.paused"
+  },
+  "assistantAccessRead": "خواندن متن",
+  "@assistantAccessRead": {
+    "description": "assistant.access.read"
+  },
+  "assistantAccessReadAndTurnOn": "خواندن متن و روشن کردن",
+  "@assistantAccessReadAndTurnOn": {
+    "description": "assistant.access.readAndTurnOn"
+  },
+  "assistantAccessTurnOff": "خاموش کردن",
+  "@assistantAccessTurnOff": {
+    "description": "assistant.access.turnOff"
+  },
+  "assistantAccessTurnedOff": "خاموش شد. دیگر درخواست تازه‌ای فرستاده نمی‌شود.",
+  "@assistantAccessTurnedOff": {
+    "description": "assistant.access.turnedOff"
+  },
+  "assistantAccessTurnedOn": "دندان هوشمند برای این مطب روشن شد.",
+  "@assistantAccessTurnedOn": {
+    "description": "assistant.access.turnedOn"
+  },
   "assistantCardsAppointmentsEmpty": "نوبتی پیدا نشد.",
   "@assistantCardsAppointmentsEmpty": {
     "description": "assistant.cards.appointments.empty"
@@ -248,9 +312,22 @@
   "@assistantConversations": {
     "description": "assistant.conversations"
   },
-  "assistantDeleteConversation": "حذف گفتگو",
+  "assistantDeleteConversation": "حذف گفت‌وگو",
   "@assistantDeleteConversation": {
     "description": "assistant.deleteConversation"
+  },
+  "assistantDeleteDialogDescription": "گفت‌وگوی «{title}» از کامپیوتر مطب پاک می‌شود و دیگر برنمی‌گردد. نوبت‌هایی که از این گفت‌وگو ثبت شده‌اند سر جایشان می‌مانند. نسخه‌های پشتیبانی که قبلاً گرفته شده‌اند ممکن است هنوز آن را داشته باشند.",
+  "@assistantDeleteDialogDescription": {
+    "description": "assistant.deleteDialog.description",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantDeleteDialogWaitingCard": "کارتی که منتظر جواب شماست هم بسته می‌شود و چیزی ثبت نمی‌شود.",
+  "@assistantDeleteDialogWaitingCard": {
+    "description": "assistant.deleteDialog.waitingCard"
   },
   "assistantEnded": "این گفت‌وگو تمام شده است",
   "@assistantEnded": {
@@ -284,6 +361,10 @@
   "@assistantErrorsConversationNotFound": {
     "description": "assistant.errors.conversationNotFound"
   },
+  "assistantErrorsDeleteWhileRunning": "دندان هوشمند هنوز در این گفت‌وگو مشغول است. صبر کنید یا «توقف» را بزنید، بعد حذف کنید.",
+  "@assistantErrorsDeleteWhileRunning": {
+    "description": "assistant.errors.deleteWhileRunning"
+  },
   "assistantErrorsNotAllowed": "نقش شما به هیچ کاری از دندان هوشمند دسترسی ندارد.",
   "@assistantErrorsNotAllowed": {
     "description": "assistant.errors.notAllowed"
@@ -291,6 +372,10 @@
   "assistantErrorsOneChangePerMessage": "هر پیام فقط یک تغییر. برای تغییر بعدی، پیام جدیدی بفرستید.",
   "@assistantErrorsOneChangePerMessage": {
     "description": "assistant.errors.oneChangePerMessage"
+  },
+  "assistantErrorsOwnerOnly": "فقط صاحب امتیاز مطب می‌تواند دندان هوشمند را روشن یا خاموش کند.",
+  "@assistantErrorsOwnerOnly": {
+    "description": "assistant.errors.ownerOnly"
   },
   "assistantLogAutomatic": "خودکار",
   "@assistantLogAutomatic": {
@@ -323,6 +408,10 @@
   "assistantLogOutcomesDenied": "بدون دسترسی",
   "@assistantLogOutcomesDenied": {
     "description": "assistant.log.outcomes.denied"
+  },
+  "assistantLogOutcomesDisconnectedComputer": "اتصال گوشی تمام شد (قطع از روی کامپیوتر)",
+  "@assistantLogOutcomesDisconnectedComputer": {
+    "description": "assistant.log.outcomes.disconnected_computer"
   },
   "assistantLogOutcomesDisconnectedLost": "اتصال گوشی تمام شد (ارتباط قطع شد)",
   "@assistantLogOutcomesDisconnectedLost": {
@@ -424,9 +513,13 @@
   "@assistantNoConversations": {
     "description": "assistant.noConversations"
   },
-  "assistantNotice": "آنچه می‌نویسید به سرویس هوش مصنوعی بیرون از مطب فرستاده می‌شود. پاسخ‌های دندان هوشمند ممکن است اشتباه باشد و نظر پزشکی نیست.",
+  "assistantNotice": "پاسخ‌های دندان هوشمند ممکن است اشتباه باشد و نظر پزشکی نیست.",
   "@assistantNotice": {
     "description": "assistant.notice"
+  },
+  "assistantOffTopic": "من در مورد این موضوعات اطلاعی ندارم.",
+  "@assistantOffTopic": {
+    "description": "assistant.offTopic"
   },
   "assistantOffline": "دندان هوشمند به اینترنت و سرور نیاز دارد. گفتگوهای قبلی را می‌توانید بخوانید و بقیه‌ی برنامه کار می‌کند.",
   "@assistantOffline": {
@@ -435,6 +528,14 @@
   "assistantPlaceholder": "پیامتان را بنویسید…",
   "@assistantPlaceholder": {
     "description": "assistant.placeholder"
+  },
+  "assistantReasonsAiAttachmentTooLarge": "فایل پیوست بیش از حد بزرگ یا طولانی است.",
+  "@assistantReasonsAiAttachmentTooLarge": {
+    "description": "assistant.reasons.ai_attachment_too_large"
+  },
+  "assistantReasonsAiAudioFormatUnsupported": "سرویس هوش مصنوعی این نوع صدا را نمی‌پذیرد.",
+  "@assistantReasonsAiAudioFormatUnsupported": {
+    "description": "assistant.reasons.ai_audio_format_unsupported"
   },
   "assistantReasonsAiBudgetReached": "سقف هزینه‌ی دندان هوشمند در این ماه پر شده است.",
   "@assistantReasonsAiBudgetReached": {
@@ -448,9 +549,21 @@
   "@assistantReasonsAiClinicNotEnabled": {
     "description": "assistant.reasons.ai_clinic_not_enabled"
   },
+  "assistantReasonsAiContentRejected": "سرویس هوش مصنوعی این درخواست را نپذیرفت. آن را جور دیگری بنویسید.",
+  "@assistantReasonsAiContentRejected": {
+    "description": "assistant.reasons.ai_content_rejected"
+  },
+  "assistantReasonsAiContextTooLarge": "این گفت‌وگو بیش از حد طولانی شده است. گفتگوی جدیدی شروع کنید.",
+  "@assistantReasonsAiContextTooLarge": {
+    "description": "assistant.reasons.ai_context_too_large"
+  },
   "assistantReasonsAiConversationExpired": "این گفت‌وگو تمام شده است. گفتگوی جدیدی شروع کنید.",
   "@assistantReasonsAiConversationExpired": {
     "description": "assistant.reasons.ai_conversation_expired"
+  },
+  "assistantReasonsAiConversationMismatch": "این گفت‌وگو را نمی‌شود ادامه داد. گفتگوی جدیدی شروع کنید.",
+  "@assistantReasonsAiConversationMismatch": {
+    "description": "assistant.reasons.ai_conversation_mismatch"
   },
   "assistantReasonsAiDailyCapReached": "سقف استفاده‌ی امروز پر شده است. فردا دوباره امتحان کنید.",
   "@assistantReasonsAiDailyCapReached": {
@@ -459,6 +572,18 @@
   "assistantReasonsAiDisabled": "دندان هوشمند خاموش است.",
   "@assistantReasonsAiDisabled": {
     "description": "assistant.reasons.ai_disabled"
+  },
+  "assistantReasonsAiDisclosureOutdated": "متن آگاهی‌نامه عوض شده است. متن جدید را بخوانید و دوباره تأیید کنید.",
+  "@assistantReasonsAiDisclosureOutdated": {
+    "description": "assistant.reasons.ai_disclosure_outdated"
+  },
+  "assistantReasonsAiInvalidModelOutput": "دندان هوشمند پاسخ درستی نداد. درخواست را جور دیگری بنویسید.",
+  "@assistantReasonsAiInvalidModelOutput": {
+    "description": "assistant.reasons.ai_invalid_model_output"
+  },
+  "assistantReasonsAiInvalidToolResult": "این درخواست کامل نشد. دوباره بنویسید.",
+  "@assistantReasonsAiInvalidToolResult": {
+    "description": "assistant.reasons.ai_invalid_tool_result"
   },
   "assistantReasonsAiNoModel": "سرویس هوش مصنوعی الان در دسترس نیست.",
   "@assistantReasonsAiNoModel": {
@@ -476,17 +601,53 @@
   "@assistantReasonsAiRateLimited": {
     "description": "assistant.reasons.ai_rate_limited"
   },
+  "assistantReasonsAiStepMismatch": "این درخواست کامل نشد. دوباره بنویسید.",
+  "@assistantReasonsAiStepMismatch": {
+    "description": "assistant.reasons.ai_step_mismatch"
+  },
+  "assistantReasonsAiTooManyAttachments": "تعداد پیوست‌ها زیاد است. چند پیوست را بردارید.",
+  "@assistantReasonsAiTooManyAttachments": {
+    "description": "assistant.reasons.ai_too_many_attachments"
+  },
   "assistantReasonsAiToolCatalogOutdated": "برای استفاده از دندان هوشمند، برنامه را به‌روز کنید.",
   "@assistantReasonsAiToolCatalogOutdated": {
     "description": "assistant.reasons.ai_tool_catalog_outdated"
+  },
+  "assistantReasonsAiToolResultsMismatch": "این درخواست کامل نشد. دوباره بنویسید.",
+  "@assistantReasonsAiToolResultsMismatch": {
+    "description": "assistant.reasons.ai_tool_results_mismatch"
   },
   "assistantReasonsAiTurnExpired": "زمان این درخواست تمام شد. دوباره بنویسید.",
   "@assistantReasonsAiTurnExpired": {
     "description": "assistant.reasons.ai_turn_expired"
   },
+  "assistantReasonsAiTurnIdConflict": "این درخواست کامل نشد. دوباره بنویسید.",
+  "@assistantReasonsAiTurnIdConflict": {
+    "description": "assistant.reasons.ai_turn_id_conflict"
+  },
   "assistantReasonsAiTurnLimit": "این درخواست بیش از حد طول کشید یا کار زیادی خواست و متوقف شد. آن را ساده‌تر بنویسید.",
   "@assistantReasonsAiTurnLimit": {
     "description": "assistant.reasons.ai_turn_limit"
+  },
+  "assistantReasonsAiTurnNotFound": "زمان این درخواست تمام شد. دوباره بنویسید.",
+  "@assistantReasonsAiTurnNotFound": {
+    "description": "assistant.reasons.ai_turn_not_found"
+  },
+  "assistantReasonsAiUnavailable": "سرویس هوش مصنوعی الان پاسخ نمی‌دهد. چند دقیقه‌ی دیگر دوباره امتحان کنید.",
+  "@assistantReasonsAiUnavailable": {
+    "description": "assistant.reasons.ai_unavailable"
+  },
+  "assistantReasonsAiUnknownTool": "برای استفاده از دندان هوشمند، برنامه را به‌روز کنید.",
+  "@assistantReasonsAiUnknownTool": {
+    "description": "assistant.reasons.ai_unknown_tool"
+  },
+  "assistantReasonsAiUnsupportedMediaType": "این نوع فایل پذیرفته نمی‌شود.",
+  "@assistantReasonsAiUnsupportedMediaType": {
+    "description": "assistant.reasons.ai_unsupported_media_type"
+  },
+  "assistantReasonsAiVoiceNotEnabled": "پیام صوتی برای این مطب فعال نشده است.",
+  "@assistantReasonsAiVoiceNotEnabled": {
+    "description": "assistant.reasons.ai_voice_not_enabled"
   },
   "assistantReasonsAttachment": "پیام پیوست داشت.",
   "@assistantReasonsAttachment": {
@@ -632,6 +793,33 @@
   "@authLoginWorking": {
     "description": "auth.login.working"
   },
+  "dateFormatDateTime": "{date}، {time}",
+  "@dateFormatDateTime": {
+    "description": "dateFormat.dateTime",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "dateFormatDayMonthYear": "{day} {month} {year}",
+  "@dateFormatDayMonthYear": {
+    "description": "dateFormat.dayMonthYear",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
   "dateFormatWeekdayDayMonthYear": "{weekday}، {day} {month} {year}",
   "@dateFormatWeekdayDayMonthYear": {
     "description": "dateFormat.weekdayDayMonthYear",
@@ -707,6 +895,10 @@
   "@mobileAssistantMicrophone": {
     "description": "mobile.assistant.microphone"
   },
+  "mobileAssistantNewShort": "جدید",
+  "@mobileAssistantNewShort": {
+    "description": "mobile.assistant.newShort"
+  },
   "mobileAssistantNotFoundOnComputer": "بیمار جدید را روی کامپیوتر ثبت کنید.",
   "@mobileAssistantNotFoundOnComputer": {
     "description": "mobile.assistant.notFoundOnComputer"
@@ -724,7 +916,7 @@
   "@mobileAssistantPatient": {
     "description": "mobile.assistant.patient"
   },
-  "mobileAssistantReconnectLine": "ارتباط با کامپیوتر لحظه‌ای قطع شد. تا ۲ دقیقه خودبه‌خود دوباره وصل می‌شود و گفت‌وگو سر جایش می‌ماند.",
+  "mobileAssistantReconnectLine": "ارتباط با کامپیوتر لحظه‌ای قطع شد. خودبه‌خود دوباره وصل می‌شود.",
   "@mobileAssistantReconnectLine": {
     "description": "mobile.assistant.reconnectLine"
   },
@@ -837,13 +1029,99 @@
   "@mobileCalendarWeekday7": {
     "description": "mobile.calendar.weekday7"
   },
-  "mobileConnectFooter": "گوشی فقط به کامپیوتری وصل می‌شود که حساب شما همین حالا روی آن باز است. این برنامه چیزی روی گوشی نگه نمی‌دارد.",
+  "mobileChatsBusyOnComputer": "این گفت‌وگو الان روی کامپیوتر در جریان است. کار آنجا که تمام شد، می‌توانید اینجا ادامه دهید.",
+  "@mobileChatsBusyOnComputer": {
+    "description": "mobile.chats.busyOnComputer"
+  },
+  "mobileChatsCardCloses": "کارتی که منتظر جواب شماست بسته می‌شود و چیزی ثبت نمی‌شود.",
+  "@mobileChatsCardCloses": {
+    "description": "mobile.chats.cardCloses"
+  },
+  "mobileChatsCardOnComputer": "این کارت روی کامپیوتر جواب داده می‌شود.",
+  "@mobileChatsCardOnComputer": {
+    "description": "mobile.chats.cardOnComputer"
+  },
+  "mobileChatsCurrent": "باز است",
+  "@mobileChatsCurrent": {
+    "description": "mobile.chats.current"
+  },
+  "mobileChatsDayMonth": "{day} {month}",
+  "@mobileChatsDayMonth": {
+    "description": "mobile.chats.dayMonth",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileChatsDeleteUnknown": "ارتباط قطع شد و معلوم نیست گفت‌وگو حذف شده باشد. بعد از وصل شدن، فهرست تازه می‌شود.",
+  "@mobileChatsDeleteUnknown": {
+    "description": "mobile.chats.deleteUnknown"
+  },
+  "mobileChatsGone": "این گفت‌وگو دیگر روی کامپیوتر نیست.",
+  "@mobileChatsGone": {
+    "description": "mobile.chats.gone"
+  },
+  "mobileChatsLeaveCard": "باز کردن گفت‌وگو",
+  "@mobileChatsLeaveCard": {
+    "description": "mobile.chats.leaveCard"
+  },
+  "mobileChatsLoadFailed": "گفت‌وگوها خوانده نشد.",
+  "@mobileChatsLoadFailed": {
+    "description": "mobile.chats.loadFailed"
+  },
+  "mobileChatsOpen": "گفت‌وگوها",
+  "@mobileChatsOpen": {
+    "description": "mobile.chats.open"
+  },
+  "mobileChatsPhotos": "{number} عکس",
+  "@mobileChatsPhotos": {
+    "description": "mobile.chats.photos",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileChatsReading": "در حال خواندن...",
+  "@mobileChatsReading": {
+    "description": "mobile.chats.reading"
+  },
+  "mobileChatsTitle": "گفت‌وگوهای من",
+  "@mobileChatsTitle": {
+    "description": "mobile.chats.title"
+  },
+  "mobileChatsWaitForTurn": "تا پایان کار دندان هوشمند صبر کنید یا «توقف» را بزنید.",
+  "@mobileChatsWaitForTurn": {
+    "description": "mobile.chats.waitForTurn"
+  },
+  "mobileChatsWhere": "گفت‌وگوها روی کامپیوتر {computer} می‌مانند تا خودتان حذفشان کنید؛ روی گوشی ذخیره نمی‌شوند.",
+  "@mobileChatsWhere": {
+    "description": "mobile.chats.where",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileChatsYesterday": "دیروز",
+  "@mobileChatsYesterday": {
+    "description": "mobile.chats.yesterday"
+  },
+  "mobileConnectFooter": "گوشی فقط به کامپیوتری وصل می‌شود که حساب شما همین حالا روی آن باز است.",
   "@mobileConnectFooter": {
     "description": "mobile.connect.footer"
   },
   "mobileConnectHidePassword": "پنهان کردن رمز عبور",
   "@mobileConnectHidePassword": {
     "description": "mobile.connect.hidePassword"
+  },
+  "mobileConnectLoginAgain": "چیزی روی گوشی ذخیره نمی‌شود؛ اگر برنامه بسته شود، دوباره وارد شوید.",
+  "@mobileConnectLoginAgain": {
+    "description": "mobile.connect.loginAgain"
   },
   "mobileConnectOr": "یا",
   "@mobileConnectOr": {
@@ -1169,6 +1447,10 @@
   "@mobileDemoTurnTooMany": {
     "description": "mobile.demo.turn.tooMany"
   },
+  "mobileEndedByComputer": "اتصال گوشی از روی کامپیوتر قطع شد.",
+  "@mobileEndedByComputer": {
+    "description": "mobile.ended.byComputer"
+  },
   "mobileEndedLocked": "روی کامپیوتر قفل شد یا از حساب خارج شدید؛ اتصال تمام شد.",
   "@mobileEndedLocked": {
     "description": "mobile.ended.locked"
@@ -1275,6 +1557,24 @@
   "mobileErrorsWrongPassword": "رمز عبور اشتباه است.",
   "@mobileErrorsWrongPassword": {
     "description": "mobile.errors.wrongPassword"
+  },
+  "mobileLinkConnecting": "در حال وصل شدن به کامپیوتر {computer}...",
+  "@mobileLinkConnecting": {
+    "description": "mobile.link.connecting",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileLinkUnreachable": "کامپیوتر {computer} پیدا نشد. گوشی باید به Wi-Fi مطب وصل باشد و برنامه روی کامپیوتر باز باشد. تا این صفحه باز است، خودش دوباره امتحان می‌کند.",
+  "@mobileLinkUnreachable": {
+    "description": "mobile.link.unreachable",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      }
+    }
   },
   "mobileQrBack": "بازگشت",
   "@mobileQrBack": {

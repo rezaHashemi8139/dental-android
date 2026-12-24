@@ -10,3 +10,12 @@ appointments.noDoctor
 patients.alerts.severities.*
 roles.permissions.*
 dateFormat.weekdayDayMonthYear
+dateFormat.dayMonthYear
+dateFormat.dateTime
+mobile.chats.*
+mobile.link.*
+mobile.ended.*
+mobile.connect.loginAgain
+mobile.connect.footer
+mobile.assistant.reconnectLine
+mobile.assistant.newShort

@@ -15,8 +15,8 @@ abstract interface class BridgeClient {
   Future<void> searchAgain();
 
   /// The app went to the background or came back (MC-2). While it is hidden the bridge searches for nothing, and
-  /// after 2 minutes it ends the session by itself: it drops the resume secret, tells the computer and sends
-  /// [SessionEnded] with [EndReason.linkLost]. Back earlier, it resumes a dropped link and searches again.
+  /// after 2 minutes it closes the link, not the session. Back on screen it searches again, and brings a dropped
+  /// link back by itself for as long as that takes (FR-19).
   Future<void> setVisible({required bool visible});
 
   /// Method a (FR-4..FR-9): the password goes only to the computer whose signed username matches.
@@ -57,8 +57,26 @@ abstract interface class BridgeClient {
   /// «تلاش دوباره» after a [NoticeEvent] that allows it.
   Future<void> retryTurn();
 
-  /// «گفت‌وگوی جدید».
+  /// «گفت‌وگوی جدید». Its [ConversationOpened] comes before this completes, as for [openConversation].
   Future<void> newConversation();
+
+  /// The colleague's own conversations on the computer (FR-32), newest activity first, those after [after]; from
+  /// the first one without it. Reading fails when the link drops, and is not tried again.
+  Future<ConversationPage> conversations({ListedConversation? after});
+
+  /// Shows the conversation [id] on the phone in place of the one it has (FR-33).
+  Future<void> openConversation(String id);
+
+  /// The messages of conversation [id] before number [before] ([HistoryPart.from]).
+  Future<HistoryPart> messagesBefore(String id, int before);
+
+  /// Deletes a conversation on the computer (FR-34). When the link drops meanwhile, this completes with what really
+  /// happened once it is back; the bridge never repeats it. Deleting the open one opens an empty new one.
+  Future<void> deleteConversation(String id);
+
+  /// The screens dropped the conversation (FR-19): the bridge hands over nothing more of it until it has read it
+  /// from the computer again, as a [ConversationOpened].
+  Future<void> forgetConversation();
 
   /// «قطع اتصال» (FR-18). The computer session is not affected. Ends [session] only: nothing happens when it is
   /// already over or another one took its place.
@@ -125,7 +143,7 @@ class Session {
     required this.fullName,
     required this.hostname,
     this.acceptsMedia = false,
-    this.history = const [],
+    this.conversation,
     this.computerOffline = false,
   });
 
@@ -139,9 +157,9 @@ class Session {
   /// The computer's assistant takes photos and voice (desktop step 2, told by the bridge version, FR-21).
   final bool acceptsMedia;
 
-  /// The colleague's latest phone conversation on that computer, if still open; empty for a new one. The computer
-  /// sends its newest messages only: at most 100, and fewer when they are long.
-  final List<HistoryItem> history;
+  /// The colleague's latest phone conversation on that computer, if it still takes messages; null for an empty new
+  /// one, which the first message starts.
+  final ConversationView? conversation;
   final bool computerOffline;
 }
 
@@ -236,8 +254,7 @@ enum EndReason {
   /// Locked, logged out, another colleague logged in or session ended on the computer (FR-17).
   computerSessionEnded,
 
-  /// The 2-minute resume window passed (FR-19), or the app was closed on the computer (AC-41). A computer that
-  /// closes may not get to say so: the link drops, and the resume is refused.
+  /// The computer does not know the session any more, and not why: its app was closed (AC-41).
   linkLost,
 
   /// Another phone connected to the same session (FR-16).
@@ -245,6 +262,9 @@ enum EndReason {
 
   /// `mobile.use` was removed from the role (AC-54), while connected or while the link was down.
   roleRemoved,
+
+  /// «قطع اتصال گوشی» on the computer (FR-31).
+  byComputer,
 }
 
 sealed class SessionEvent {
@@ -257,12 +277,12 @@ class AssistantUpdate extends SessionEvent {
   final AssistantEvent event;
 }
 
-/// The computer sent the whole conversation again, after a resume whose missed events were too many: it takes
-/// the place of what is on screen.
-class ConversationReplaced extends SessionEvent {
-  const ConversationReplaced(this.history);
+/// The conversation the phone shows from now on, in place of what is on screen: another one, the same after a
+/// return, or the one that was busy on the computer. Null: an empty new one.
+class ConversationOpened extends SessionEvent {
+  const ConversationOpened(this.conversation);
 
-  final List<HistoryItem> history;
+  final ConversationView? conversation;
 }
 
 /// The link dropped and the bridge is resuming (FR-19), or it is back.

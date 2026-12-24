@@ -135,12 +135,13 @@ class SearchAgainButton extends StatelessWidget {
   );
 }
 
-/// A header with a back button, for the QR screens.
+/// A header with a back button, for the QR screens and the list of conversations.
 class SubHeader extends StatelessWidget {
-  const SubHeader({super.key, required this.title, required this.onBack});
+  const SubHeader({super.key, required this.title, required this.onBack, this.action});
 
   final String title;
   final VoidCallback onBack;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -163,6 +164,7 @@ class SubHeader extends StatelessWidget {
           Expanded(
             child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           ),
+          ?action,
         ],
       ),
     );
@@ -206,6 +208,69 @@ class HostnameMessage extends StatelessWidget {
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
     );
   }
+}
+
+/// One line inside a screen: why something is closed, what went wrong, or what to wait for.
+class StatusLine extends StatelessWidget {
+  const StatusLine({super.key, required this.child, this.icon, this.tone = AlertTone.info, this.action});
+
+  final Widget child;
+
+  /// Null: a spinner.
+  final IconData? icon;
+  final AlertTone tone;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    final (background, foreground) = switch (tone) {
+      AlertTone.warn => (colors.warnBackground, colors.warnForeground),
+      AlertTone.error => (null, colors.errorForeground),
+      AlertTone.info => (colors.muted, colors.foreground),
+    };
+    final mark = tone == AlertTone.info ? colors.mutedForeground : foreground;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: background == null ? 4 : 10, vertical: background == null ? 0 : 8),
+        decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(radius)),
+        child: Row(
+          crossAxisAlignment: action == null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+          spacing: 8,
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: action == null ? 3 : 0),
+              child: icon == null ? SmallSpinner(color: mark) : Icon(icon, size: 16, color: mark),
+            ),
+            Expanded(
+              child: DefaultTextStyle.merge(
+                style: TextStyle(fontSize: 13, height: 1.7, color: foreground),
+                child: child,
+              ),
+            ),
+            ?action,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// «توقف».
+class StopButton extends StatelessWidget {
+  const StopButton({super.key, required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    key: const Key('stop'),
+    style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+    onPressed: onPressed,
+    icon: const Icon(Icons.stop, size: 18),
+    label: Text(context.l.assistantStop),
+  );
 }
 
 /// The spinner in a line of text.

@@ -30,8 +30,33 @@ BridgeFailure failureFrom(Json json) =>
 
 HistoryItem historyFrom(Json json) => switch (json['kind']) {
   'card' => HistoryCard(tool: json['tool'], outcome: json['outcome']),
-  final kind => HistoryText(fromColleague: kind == 'user', text: json['text'], at: _time(json['createdAt'])),
+  final kind => HistoryText(
+    fromColleague: kind == 'user',
+    text: json['text'],
+    at: _time(json['createdAt']),
+    photos: json['images'],
+  ),
 };
+
+HistoryPart partFrom(Json json) => HistoryPart(
+  messages: [for (final Json message in json['messages']) historyFrom(message)],
+  from: json['from'],
+  more: json['more'],
+);
+
+ConversationView? conversationFrom(Json? json, {required bool mayCreatePatients}) => json == null
+    ? null
+    : ConversationView(
+        id: json['id'],
+        state: ConversationState.values.byName(json['state']),
+        part: partFrom(json),
+        live: [for (final Json event in json['live']) eventFrom(event, mayCreatePatients: mayCreatePatients)],
+      );
+
+ConversationPage pageFrom(Json json) => ConversationPage([
+  for (final Json item in json['items'])
+    ListedConversation(id: item['id'], title: item['title'], updatedAt: _time(item['updatedAt'])),
+], more: json['more']);
 
 AssistantEvent eventFrom(Json json, {required bool mayCreatePatients}) => switch (json['kind']) {
   'sent' => SentEvent(json['text']),

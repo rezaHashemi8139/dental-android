@@ -1,0 +1,118 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_theme.dart';
+import 'common.dart';
+
+/// A question over the screen that asks it. Not a page or dialog of its own, which could outlive the content
+/// it names (FR-19, FR-29f). A tap outside, like the back button, is «انصراف».
+class Question extends StatelessWidget {
+  const Question({
+    super.key,
+    required this.title,
+    required this.children,
+    required this.confirm,
+    required this.onConfirm,
+    required this.onCancel,
+    this.danger = false,
+    this.working = false,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final String confirm;
+
+  /// Null while it cannot be done.
+  final VoidCallback? onConfirm;
+  final VoidCallback onCancel;
+  final bool danger;
+
+  /// The answer is being carried out.
+  final bool working;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return BlockSemantics(
+      child: FocusScope(
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: working ? null : onCancel,
+                child: const ColoredBox(color: Color(0x80000000)),
+              ),
+            ),
+            SafeArea(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: Semantics(
+                      scopesRoute: true,
+                      explicitChildNodes: true,
+                      namesRoute: true,
+                      label: title,
+                      child: Material(
+                        color: colors.card,
+                        elevation: 12,
+                        borderRadius: BorderRadius.circular(18),
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            spacing: 12,
+                            children: [
+                              Text(title, style: const TextStyle(fontSize: 18, height: 1.5, fontWeight: FontWeight.w600)),
+                              // Large text scrolls; the buttons stay in sight.
+                              Flexible(
+                                child: SingleChildScrollView(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    spacing: 12,
+                                    children: children,
+                                  ),
+                                ),
+                              ),
+                              Row(
+                                spacing: 10,
+                                children: [
+                                  Expanded(child: _confirmButton()),
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      key: const Key('cancelQuestion'),
+                                      autofocus: true,
+                                      style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                                      onPressed: working ? null : onCancel,
+                                      child: Text(context.l.mobileQrCancel),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _confirmButton() => FilledButton(
+    key: const Key('confirmQuestion'),
+    style: FilledButton.styleFrom(
+      minimumSize: const Size.fromHeight(48),
+      backgroundColor: danger ? AppColors.danger : null,
+    ),
+    onPressed: working ? null : onConfirm,
+    child: working ? const SmallSpinner(color: AppColors.onBrand) : Text(confirm, textAlign: TextAlign.center),
+  );
+}
