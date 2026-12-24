@@ -16,6 +16,7 @@ bool _sendEnabled(WidgetTester tester) => tester.widget<IconButton>(find.byKey(c
 
 Future<void> _tap(TestApp app, WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
+  await tester.pump();
   await tester.tap(finder);
   await app.settle(tester);
 }
@@ -580,7 +581,7 @@ void main() {
     expect(bin, findsNothing);
     expect(app.controller.chat.conversation, 'chat-1');
     // Deleting the open one leaves an empty new conversation behind the list.
-    await _tap(app, tester, find.byKey(const Key('delete.chat-1')));
+    await _tap(app, tester, find.byKey(const Key('delete.chat-1'), skipOffstage: false));
     await _tap(app, tester, find.byKey(const Key('confirmQuestion')));
     expect(app.controller.screen, AppScreen.chats);
     expect(app.controller.chat.isEmpty, isTrue);

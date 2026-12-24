@@ -710,6 +710,7 @@ void main() {
     });
 
     testWidgets('two minutes without a link in the foreground drop the conversation too', (tester) async {
+      bridge.loginAnswer = Completer();
       await connect();
       say(const SentEvent('a name'));
       bridge.sessionEvents.add(const LinkChanged(reconnecting: true));

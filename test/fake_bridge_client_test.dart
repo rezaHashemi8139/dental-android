@@ -41,8 +41,8 @@ void main() {
     await fake.setVisible(visible: false);
     await tester.pump(const Duration(hours: 1));
     await fake.setVisible(visible: true);
-    await fake.forgetConversation();
-    await tester.pump();
+    unawaited(fake.forgetConversation());
+    await tester.pump(const Duration(milliseconds: 1));
     expect(events.single, isA<ConversationOpened>());
     expect(closed, isFalse);
     await fake.disconnect(session);
