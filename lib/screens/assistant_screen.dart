@@ -11,6 +11,7 @@ import '../widgets/assistant_card.dart';
 import '../widgets/common.dart';
 import '../widgets/message_box.dart';
 import '../widgets/question.dart';
+import '../widgets/settings_sheet.dart';
 
 /// «دندان هوشمند» on the phone: one conversation in the colleague's session on the computer (FR-21). Camera,
 /// gallery and microphone are absent while the clinic's assistant does not take them (D-088).
@@ -73,7 +74,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
     final session = _controller.session;
     if (session == null) return const SizedBox.shrink();
     final chat = _controller.chat;
-    final asking = _controller.leaving != null || _controller.picking;
+    final asking = _controller.leaving != null || _controller.picking || _controller.settingsOpen;
     return Stack(
       children: [
         ExcludeFocus(
@@ -93,7 +94,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                         child: ConstrainedBox(
                           constraints: BoxConstraints(minHeight: box.maxHeight),
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               spacing: 10,
@@ -116,7 +117,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
         if (_controller.leaving != null)
           LeaveQuestion(controller: _controller)
         else if (_controller.picking)
-          PickerSheet(controller: _controller),
+          PickerSheet(controller: _controller)
+        else if (_controller.settingsOpen)
+          SettingsSheet(controller: _controller),
       ],
     );
   }
@@ -164,7 +167,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 }
 
-/// Whose session and which computer (FR-6), or that it is connecting again (FR-19).
+/// One thin line: whose session (FR-6), or that it is connecting again (FR-19). The rest is in [SettingsSheet].
 class _Header extends StatelessWidget {
   const _Header({required this.controller});
 
@@ -174,114 +177,59 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l;
     final colors = AppColors.of(context);
-    final session = controller.session!;
-    final small = TextStyle(fontSize: 13, height: 1.45, color: colors.mutedForeground);
-    const name = TextStyle(fontSize: 15, height: 1.45, fontWeight: FontWeight.w600);
+    final reconnecting = controller.reconnecting;
     return Container(
-      constraints: const BoxConstraints(minHeight: 60),
-      padding: const EdgeInsetsDirectional.fromSTEB(16, 6, 6, 6),
+      constraints: const BoxConstraints(minHeight: touchTarget),
+      padding: const EdgeInsetsDirectional.only(start: 16, end: 4),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: colors.border)),
       ),
       child: Row(
         children: [
-          if (controller.reconnecting)
-            SmallSpinner(color: colors.warnForeground)
+          if (reconnecting)
+            SmallSpinner(size: 12, color: colors.warnForeground)
           else
             Container(
-              width: 10,
-              height: 10,
+              width: 8,
+              height: 8,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.emerald,
-                boxShadow: [BoxShadow(color: AppColors.emerald.withValues(alpha: 0.22), spreadRadius: 3)],
+                boxShadow: [BoxShadow(color: AppColors.emerald.withValues(alpha: 0.22), spreadRadius: 2)],
               ),
             ),
           const SizedBox(width: 10),
           Expanded(
             child: Semantics(
-              liveRegion: controller.reconnecting,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: controller.reconnecting
-                    ? [
-                        Text(
-                          l.mobileAssistantReconnecting,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: name.copyWith(color: colors.warnForeground),
-                        ),
-                        HostnameText(session.hostname, style: small),
-                      ]
-                    : [
-                        Text(session.fullName, maxLines: 1, overflow: TextOverflow.ellipsis, style: name),
-                        HostnameMessage(
-                          (name) => l.mobileAssistantConnectedTo(computer: name),
-                          session.hostname,
-                          style: small,
-                          maxLines: 1,
-                        ),
-                      ],
+              liveRegion: reconnecting,
+              child: Text(
+                reconnecting ? l.mobileAssistantReconnecting : controller.session!.fullName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.35,
+                  fontWeight: FontWeight.w600,
+                  color: reconnecting ? colors.warnForeground : null,
+                ),
               ),
             ),
           ),
-          _HeaderButton(
-            key: const Key('chats'),
-            icon: Icons.history,
-            label: l.mobileChatsOpen,
-            onPressed: controller.reconnecting ? null : controller.openChats,
-          ),
-          _HeaderButton(
-            key: const Key('newConversation'),
-            icon: Icons.add_comment_outlined,
-            label: l.mobileAssistantNewShort,
-            name: l.assistantNewConversation,
-            onPressed: controller.canLeave && !controller.chat.isEmpty ? controller.newConversation : null,
-          ),
-          _HeaderButton(
-            key: const Key('disconnect'),
-            icon: Icons.power_off_outlined,
-            label: l.mobileAssistantDisconnect,
-            onPressed: controller.disconnect,
+          IconButton(
+            key: const Key('settings'),
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(touchTarget),
+              padding: EdgeInsets.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            tooltip: l.mobileAssistantSettings,
+            onPressed: controller.openSettings,
+            icon: const Icon(Icons.settings_outlined, size: 20),
           ),
         ],
       ),
     );
   }
-}
-
-/// An icon with its name under it.
-class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({super.key, required this.icon, required this.label, this.name, required this.onPressed});
-
-  final IconData icon;
-  final String label;
-
-  /// For screen readers, when the label is short.
-  final String? name;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) => TextButton(
-    style: TextButton.styleFrom(
-      minimumSize: const Size(46, 48),
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      foregroundColor: AppColors.of(context).foreground,
-    ),
-    onPressed: onPressed,
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 3,
-      children: [
-        Icon(icon, size: 19),
-        // Larger text would push the name out of the header.
-        MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: Text(label, semanticsLabel: name, style: const TextStyle(fontSize: 12, height: 1.3)),
-        ),
-      ],
-    ),
-  );
 }
 
 /// Above the first message while the computer has earlier ones (FR-33).
@@ -316,24 +264,23 @@ class _Older extends StatelessWidget {
 
 /// The assistant's round mark.
 class _Mark extends StatelessWidget {
-  const _Mark({this.size = 24, this.corner});
+  const _Mark();
 
-  final double size;
-  final double? corner;
+  static const _size = 24.0;
 
   @override
   Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(corner ?? size / 2),
-      gradient: const LinearGradient(
+    width: _size,
+    height: _size,
+    decoration: const BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [AppColors.brandStart, AppColors.brandEnd],
       ),
     ),
-    child: Icon(Icons.auto_awesome, size: size * 0.58, color: AppColors.onBrand),
+    child: const Icon(Icons.auto_awesome, size: _size * 0.58, color: AppColors.onBrand),
   );
 }
 
@@ -348,31 +295,22 @@ class _Welcome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final small = TextStyle(fontSize: 13, height: 1.8, color: AppColors.of(context).mutedForeground);
-    final session = controller.session!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 10,
+      spacing: 6,
       children: [
-        const SizedBox(height: 2),
-        const Center(child: _Mark(size: 44, corner: 14)),
-        Text(
-          l.mobileAssistantWelcomeTitle,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, height: 1.5),
+        Row(
+          spacing: 8,
+          children: [
+            const _Mark(),
+            Expanded(
+              child: Text(
+                l.mobileAssistantWelcomeTitle,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.5),
+              ),
+            ),
+          ],
         ),
-        Text(l.mobileAssistantWelcomeText, textAlign: TextAlign.center, style: const TextStyle(height: 1.8)),
-        if (controller.media.photos > 0 && controller.media.voice)
-          Text(l.mobileAssistantWelcomeMedia, textAlign: TextAlign.center, style: small),
-        Center(
-          child: HostnameMessage(
-            (name) => l.mobileAssistantWelcomeWhere(computer: name),
-            session.hostname,
-            style: small,
-            textAlign: TextAlign.center,
-          ),
-        ),
-        Text(l.mobileAssistantExamplesLabel, textAlign: TextAlign.center, style: small),
         for (final (icon, text) in [
           (Icons.edit_calendar_outlined, l.mobileAssistantExample1),
           (Icons.calendar_today_outlined, l.mobileAssistantExample2),

@@ -216,38 +216,68 @@ class LanBridgeClient implements BridgeClient {
 
   PhoneSession get _connected => _session ?? (throw BridgeFailure.unexpected);
 
-  /// Photos and sound wait for the computer's side: until then it reports that it takes none ([MediaAccess]), so neither
-  /// of these is reached with them. Then: [attach] each, and name them in the request.
+  /// The phone's time zone is not known yet; the computer works in its own.
+  static const _timeZone = {'timeZone': ''};
+
   @override
-  Future<void> sendTurn(
-    String text, {
-    List<Uint8List> photos = const [],
+  Future<void> sendTurn(String text, {List<Uint8List> photos = const [], void Function(double sent)? onProgress}) =>
+      _guarded(() async {
+        final session = _connected;
+        final attached = await _attach(session, AttachmentKind.photo, photos, onProgress);
+        await session.request({'type': 'send', 'text': text, ..._timeZone, if (photos.isNotEmpty) 'photos': attached});
+      });
+
+  @override
+  Future<String> transcribe(AttachmentKind kind, Uint8List sound, {void Function(double sent)? onProgress}) =>
+      _guarded(() async {
+        final session = _connected;
+        final [attached] = await _attach(session, kind, [sound], onProgress);
+        return await session.request({'type': 'transcribe', 'attachment': attached, ..._timeZone}) as String;
+      });
+
+  @override
+  Future<void> discardTranscript() => _request(const {'type': 'discardTranscript'});
+
+  /// Photos or sound are on their way to [_session].
+  bool _attaching = false;
+
+  /// Sends [all] ahead of the message they belong to (FR-37); completes with their numbers when the computer has them
+  /// whole. When one fails, it forgets the others too: nothing is sent again by itself.
+  Future<List<int>> _attach(
+    PhoneSession session,
+    AttachmentKind kind,
+    List<Uint8List> all,
     void Function(double sent)? onProgress,
-  }) async {
-    if (photos.isNotEmpty) throw BridgeFailure.unexpected;
-    // The phone's time zone is not known yet; the computer works in its own.
-    await _request({'type': 'send', 'text': text, 'timeZone': ''});
+  ) async {
+    if (all.isEmpty) return const [];
+    if (_attaching) throw BridgeFailure.unexpected;
+    final size = all.fold(0, (sum, data) => sum + data.length);
+    final numbers = <int>[];
+    var before = 0;
+    void tell(int bytes) => onProgress?.call((before + bytes) / size);
+    _attaching = true;
+    try {
+      tell(0);
+      for (final data in all) {
+        numbers.add(await session.attach(kind, data, onProgress: tell));
+        before += data.length;
+        tell(0);
+      }
+      return numbers;
+    } on BridgeFailure catch (failure) {
+      if (failure != BridgeFailure.stopped) session.dropAttachments();
+      rethrow;
+    } finally {
+      _attaching = false;
+    }
   }
 
   @override
-  Future<String> transcribe(AttachmentKind kind, Uint8List sound, {void Function(double sent)? onProgress}) async =>
-      throw BridgeFailure.unexpected;
-
-  @override
-  Future<void> discardTranscript() async {}
-
-  /// Sends a photo or recording ahead of the message it belongs to (FR-37), one at a time; completes when the computer
-  /// has all of it. [onProgress] gets the bytes that arrived so far. Fails when the link drops: the computer then has
-  /// nothing of it, and nothing is sent again.
-  Future<void> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress}) =>
-      _guarded(() => _connected.attach(kind, data, onProgress: onProgress));
-
-  /// The computer forgets what was attached and not used: the colleague stopped, or a part of the message failed. An
-  /// [attach] still on its way fails with [BridgeFailure.stopped].
-  Future<void> dropAttachments() => _guarded(() async => _session?.dropAttachments());
-
-  @override
-  Future<void> stopTurn() => _request(const {'type': 'stop'});
+  Future<void> stopTurn() => _guarded(() async {
+    // Nothing was asked yet: what is on its way fails with [BridgeFailure.stopped].
+    if (_attaching) return _connected.dropAttachments();
+    await _connected.request(const {'type': 'stop'});
+  });
 
   @override
   Future<void> decide(String token, {required bool confirm}) =>

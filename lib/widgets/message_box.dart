@@ -6,7 +6,7 @@ import '../assistant/attachments.dart';
 import '../bridge/bridge_client.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
-import 'question.dart' show Question;
+import 'question.dart' show BottomPanel;
 import 'voice_box.dart';
 
 /// Desktop FR-5: the longest message.
@@ -334,7 +334,7 @@ class SendButton extends StatelessWidget {
   );
 }
 
-/// «+»: what is picked from the phone, with its limits. Not a page of its own, like [Question].
+/// «+»: what is picked from the phone, with its limits. Not a page of its own, see [BottomPanel].
 class PickerSheet extends StatelessWidget {
   const PickerSheet({super.key, required this.controller});
 
@@ -355,75 +355,22 @@ class PickerSheet extends StatelessWidget {
         pick();
       },
     );
-    return BlockSemantics(
-      child: FocusScope(
-        autofocus: true,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: controller.closePicker,
-                child: const ColoredBox(color: Color(0x80000000)),
-              ),
-            ),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: Semantics(
-                scopesRoute: true,
-                explicitChildNodes: true,
-                namesRoute: true,
-                label: l.mobileAssistantFromPhone,
-                child: Material(
-                  color: colors.card,
-                  elevation: 12,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-                  child: SafeArea(
-                    top: false,
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            child: Text(
-                              l.mobileAssistantFromPhone,
-                              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                            ),
-                          ),
-                          if (attachments.access.photos > 0)
-                            choice(
-                              'gallery',
-                              Icons.image_outlined,
-                              l.mobileAssistantGallery,
-                              l.mobileAssistantGalleryLimit(number: '${attachments.access.photos}'),
-                              attachments.pickPhotos,
-                            ),
-                          choice(
-                            'audioFile',
-                            Icons.graphic_eq,
-                            l.mobileAssistantAudioFile,
-                            l.mobileAudioLimit,
-                            attachments.pickSound,
-                          ),
-                          const SizedBox(height: 6),
-                          OutlinedButton(
-                            key: const Key('closePicker'),
-                            onPressed: controller.closePicker,
-                            child: Text(l.mobileQrCancel),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return BottomPanel(
+      title: l.mobileAssistantFromPhone,
+      closeKey: const Key('closePicker'),
+      closeLabel: l.mobileQrCancel,
+      onClose: controller.closePicker,
+      children: [
+        if (attachments.access.photos > 0)
+          choice(
+            'gallery',
+            Icons.image_outlined,
+            l.mobileAssistantGallery,
+            l.mobileAssistantGalleryLimit(number: '${attachments.access.photos}'),
+            attachments.pickPhotos,
+          ),
+        choice('audioFile', Icons.graphic_eq, l.mobileAssistantAudioFile, l.mobileAudioLimit, attachments.pickSound),
+      ],
     );
   }
 }

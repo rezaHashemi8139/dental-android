@@ -119,20 +119,20 @@ class _Rows extends StatelessWidget {
       itemBuilder: (context, index) {
         if (index == 0) {
           return Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 8,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Icon(Icons.desktop_windows_outlined, size: 15, color: colors.mutedForeground),
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Icon(Icons.desktop_windows_outlined, size: 13, color: colors.mutedForeground),
                 ),
                 Expanded(
                   child: HostnameMessage(
                     (name) => l.mobileChatsWhere(computer: name),
                     controller.session!.hostname,
-                    style: TextStyle(fontSize: 13, height: 1.7, color: colors.mutedForeground),
+                    style: TextStyle(fontSize: 11, height: 1.6, color: colors.mutedForeground),
                   ),
                 ),
               ],

@@ -121,6 +121,76 @@ class Question extends StatelessWidget {
   );
 }
 
+/// A sheet from the bottom of the screen that opened it. Not a page of its own, like [Question]. A tap outside, like
+/// the back button, closes it.
+class BottomPanel extends StatelessWidget {
+  const BottomPanel({
+    super.key,
+    required this.title,
+    required this.children,
+    required this.closeKey,
+    required this.closeLabel,
+    required this.onClose,
+  });
+
+  final String title;
+  final List<Widget> children;
+  final Key closeKey;
+  final String closeLabel;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => BlockSemantics(
+    child: FocusScope(
+      autofocus: true,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onClose,
+              child: const ColoredBox(color: Color(0x80000000)),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Semantics(
+              scopesRoute: true,
+              explicitChildNodes: true,
+              namesRoute: true,
+              label: title,
+              child: Material(
+                color: AppColors.of(context).card,
+                elevation: 12,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+                child: SafeArea(
+                  top: false,
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(12, 14, 12, 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                        ),
+                        ...children,
+                        const SizedBox(height: 6),
+                        OutlinedButton(key: closeKey, onPressed: onClose, child: Text(closeLabel)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Before another conversation is opened while a card waits: the card closes and nothing is recorded.
 class LeaveQuestion extends StatelessWidget {
   const LeaveQuestion({super.key, required this.controller});

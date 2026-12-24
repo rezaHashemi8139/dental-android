@@ -12,6 +12,15 @@
   "@assistantAccessAskOwner": {
     "description": "assistant.access.askOwner"
   },
+  "assistantAccessBalance": "موجودی: {amount}",
+  "@assistantAccessBalance": {
+    "description": "assistant.access.balance",
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "assistantAccessCancel": "انصراف",
   "@assistantAccessCancel": {
     "description": "assistant.access.cancel"
@@ -55,6 +64,10 @@
   "assistantAccessReadAndTurnOn": "خواندن متن و روشن کردن",
   "@assistantAccessReadAndTurnOn": {
     "description": "assistant.access.readAndTurnOn"
+  },
+  "assistantAccessTopUp": "شارژ حساب",
+  "@assistantAccessTopUp": {
+    "description": "assistant.access.topUp"
   },
   "assistantAccessTurnOff": "خاموش کردن",
   "@assistantAccessTurnOff": {
@@ -316,7 +329,7 @@
   "@assistantDeleteConversation": {
     "description": "assistant.deleteConversation"
   },
-  "assistantDeleteDialogDescription": "گفت‌وگوی «{title}» از کامپیوتر مطب پاک می‌شود و دیگر برنمی‌گردد. نوبت‌هایی که از این گفت‌وگو ثبت شده‌اند سر جایشان می‌مانند. نسخه‌های پشتیبانی که قبلاً گرفته شده‌اند ممکن است هنوز آن را داشته باشند.",
+  "assistantDeleteDialogDescription": "گفت‌وگوی «{title}» از کامپیوتر مطب پاک می‌شود و دیگر برنمی‌گردد. نوبت‌ها و دریافتی‌هایی که از این گفت‌وگو ثبت شده‌اند سر جایشان می‌مانند. نسخه‌های پشتیبانی که قبلاً گرفته شده‌اند ممکن است هنوز آن را داشته باشند.",
   "@assistantDeleteDialogDescription": {
     "description": "assistant.deleteDialog.description",
     "placeholders": {
@@ -376,6 +389,10 @@
   "assistantErrorsOwnerOnly": "فقط صاحب امتیاز مطب می‌تواند دندان هوشمند را روشن یا خاموش کند.",
   "@assistantErrorsOwnerOnly": {
     "description": "assistant.errors.ownerOnly"
+  },
+  "assistantErrorsPatientGone": "این بیمار دیگر وجود ندارد.",
+  "@assistantErrorsPatientGone": {
+    "description": "assistant.errors.patientGone"
   },
   "assistantLogAutomatic": "خودکار",
   "@assistantLogAutomatic": {
@@ -517,6 +534,10 @@
   "@assistantLogToolsUpdateAppointment": {
     "description": "assistant.log.tools.update_appointment"
   },
+  "assistantMemberFormReady": "فرم همکار جدید آماده است. کد ملی را وارد کنید و پس از بررسی، خودتان ثبت کنید.",
+  "@assistantMemberFormReady": {
+    "description": "assistant.memberForm.ready"
+  },
   "assistantNewConversation": "گفت‌وگوی جدید",
   "@assistantNewConversation": {
     "description": "assistant.newConversation"
@@ -541,6 +562,10 @@
   "@assistantPaymentChanged": {
     "description": "assistant.payment.changed"
   },
+  "assistantPaymentEditInForm": "تغییر در فرم",
+  "@assistantPaymentEditInForm": {
+    "description": "assistant.payment.editInForm"
+  },
   "assistantPaymentEquals": "برابر با {amount}",
   "@assistantPaymentEquals": {
     "description": "assistant.payment.equals",
@@ -550,6 +575,14 @@
       }
     }
   },
+  "assistantPaymentFormOnly": "این مورد را در فرم بررسی و ثبت کنید.",
+  "@assistantPaymentFormOnly": {
+    "description": "assistant.payment.formOnly"
+  },
+  "assistantPaymentFormOnlyPhoto": "پیام پیوست داشت. مبلغ را در فرم بررسی و ثبت کنید.",
+  "@assistantPaymentFormOnlyPhoto": {
+    "description": "assistant.payment.formOnlyPhoto"
+  },
   "assistantPaymentMethodMissing": "روش پرداخت را انتخاب کنید.",
   "@assistantPaymentMethodMissing": {
     "description": "assistant.payment.methodMissing"
@@ -557,6 +590,10 @@
   "assistantPaymentNotRecorded": "دریافتی ثبت نشد",
   "@assistantPaymentNotRecorded": {
     "description": "assistant.payment.notRecorded"
+  },
+  "assistantPaymentOpenForm": "باز کردن فرم",
+  "@assistantPaymentOpenForm": {
+    "description": "assistant.payment.openForm"
   },
   "assistantPaymentRecord": "ثبت دریافتی",
   "@assistantPaymentRecord": {
@@ -570,6 +607,10 @@
   "@assistantPaymentRecorded": {
     "description": "assistant.payment.recorded"
   },
+  "assistantPaymentRefundRecorded": "بازگشت وجه ثبت شد",
+  "@assistantPaymentRefundRecorded": {
+    "description": "assistant.payment.refundRecorded"
+  },
   "assistantPaymentRepeated": "امروز ساعت {time} همین مبلغ برای این بیمار ثبت شده است (ثبت‌کننده: {name}).",
   "@assistantPaymentRepeated": {
     "description": "assistant.payment.repeated",
@@ -581,6 +622,10 @@
         "type": "String"
       }
     }
+  },
+  "assistantPaymentThisComputer": "فقط بر اساس ثبت‌های همین کامپیوتر",
+  "@assistantPaymentThisComputer": {
+    "description": "assistant.payment.thisComputer"
   },
   "assistantPaymentTitle": "این دریافتی ثبت شود؟",
   "@assistantPaymentTitle": {
@@ -595,6 +640,14 @@
       }
     }
   },
+  "assistantPaymentUndoChanged": "این دریافتی در این فاصله تغییر کرده یا حذف شده است و برگردانده نشد.",
+  "@assistantPaymentUndoChanged": {
+    "description": "assistant.payment.undoChanged"
+  },
+  "assistantPaymentUndoOver": "زمان برگرداندن گذشت. برای اصلاح، از «پرونده مالی» بیمار اقدام کنید.",
+  "@assistantPaymentUndoOver": {
+    "description": "assistant.payment.undoOver"
+  },
   "assistantPaymentUndone": "دریافتی برگردانده شد",
   "@assistantPaymentUndone": {
     "description": "assistant.payment.undone"
@@ -602,6 +655,93 @@
   "assistantPaymentWhichAmount": "کدام مبلغ؟",
   "@assistantPaymentWhichAmount": {
     "description": "assistant.payment.whichAmount"
+  },
+  "assistantPhotoAttach": "پیوست تصویر یا فایل صوتی",
+  "@assistantPhotoAttach": {
+    "description": "assistant.photo.attach"
+  },
+  "assistantPhotoCount": "{number} تصویر",
+  "@assistantPhotoCount": {
+    "description": "assistant.photo.count",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPhotoErrorsFormat": "این تصویر خوانده نمی‌شود. تصویر JPEG، PNG یا WebP دیگری انتخاب کنید.",
+  "@assistantPhotoErrorsFormat": {
+    "description": "assistant.photo.errors.format"
+  },
+  "assistantPhotoErrorsLimit": "در هر پیام حداکثر {max} تصویر می‌شود فرستاد.",
+  "@assistantPhotoErrorsLimit": {
+    "description": "assistant.photo.errors.limit",
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPhotoErrorsOnlyAudio": "فایل «{name}» پذیرفته نشد. فقط فایل صوتی WebM، MP3 یا WAV می‌شود فرستاد.",
+  "@assistantPhotoErrorsOnlyAudio": {
+    "description": "assistant.photo.errors.onlyAudio",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPhotoErrorsOnlyPhotos": "فایل «{name}» پذیرفته نشد. فقط تصویر JPEG، PNG یا WebP می‌شود فرستاد.",
+  "@assistantPhotoErrorsOnlyPhotos": {
+    "description": "assistant.photo.errors.onlyPhotos",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPhotoErrorsPhotoOrAudio": "فایل «{name}» پذیرفته نشد. فقط تصویر JPEG، PNG یا WebP و فایل صوتی WebM، MP3 یا WAV می‌شود فرستاد.",
+  "@assistantPhotoErrorsPhotoOrAudio": {
+    "description": "assistant.photo.errors.photoOrAudio",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPhotoErrorsTooLarge": "این تصویر خیلی بزرگ است. تصویر کوچک‌تری انتخاب کنید.",
+  "@assistantPhotoErrorsTooLarge": {
+    "description": "assistant.photo.errors.tooLarge"
+  },
+  "assistantPhotoErrorsTooMany": "تعداد تصویرها زیاد است. چند تصویر را بردارید.",
+  "@assistantPhotoErrorsTooMany": {
+    "description": "assistant.photo.errors.tooMany"
+  },
+  "assistantPhotoItem": "تصویر {number}",
+  "@assistantPhotoItem": {
+    "description": "assistant.photo.item",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "assistantPhotoPick": "پیوست تصویر",
+  "@assistantPhotoPick": {
+    "description": "assistant.photo.pick"
+  },
+  "assistantPhotoPreparing": "در حال آماده کردن تصویر...",
+  "@assistantPhotoPreparing": {
+    "description": "assistant.photo.preparing"
+  },
+  "assistantPhotoRemove": "برداشتن تصویر {number}",
+  "@assistantPhotoRemove": {
+    "description": "assistant.photo.remove",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
   },
   "assistantPlaceholder": "پیامتان را بنویسید…",
   "@assistantPlaceholder": {
@@ -614,6 +754,10 @@
   "assistantReasonsAiAudioFormatUnsupported": "سرویس هوش مصنوعی این نوع صدا را نمی‌پذیرد.",
   "@assistantReasonsAiAudioFormatUnsupported": {
     "description": "assistant.reasons.ai_audio_format_unsupported"
+  },
+  "assistantReasonsAiBalanceEmpty": "موجودی دندان هوشمند تمام شده است. صاحب مطب باید حساب را شارژ کند.",
+  "@assistantReasonsAiBalanceEmpty": {
+    "description": "assistant.reasons.ai_balance_empty"
   },
   "assistantReasonsAiBudgetReached": "سقف هزینه‌ی دندان هوشمند در این ماه پر شده است.",
   "@assistantReasonsAiBudgetReached": {
@@ -815,13 +959,53 @@
   "@assistantUntitled": {
     "description": "assistant.untitled"
   },
+  "assistantVoiceAccessHint": "صدا جدا از بقیه روشن و خاموش می‌شود. متن بالا می‌گوید صدا کجا فرستاده می‌شود.",
+  "@assistantVoiceAccessHint": {
+    "description": "assistant.voice.access.hint"
+  },
+  "assistantVoiceAccessOff": "پیام صوتی خاموش است",
+  "@assistantVoiceAccessOff": {
+    "description": "assistant.voice.access.off"
+  },
+  "assistantVoiceAccessOn": "پیام صوتی روشن است",
+  "@assistantVoiceAccessOn": {
+    "description": "assistant.voice.access.on"
+  },
+  "assistantVoiceAccessTurnOff": "خاموش کردن پیام صوتی",
+  "@assistantVoiceAccessTurnOff": {
+    "description": "assistant.voice.access.turnOff"
+  },
+  "assistantVoiceAccessTurnOn": "روشن کردن پیام صوتی",
+  "@assistantVoiceAccessTurnOn": {
+    "description": "assistant.voice.access.turnOn"
+  },
+  "assistantVoiceCheck": "این متن از صدا نوشته شده است. نام‌ها و عددها را بررسی کنید و بعد بفرستید.",
+  "@assistantVoiceCheck": {
+    "description": "assistant.voice.check"
+  },
+  "assistantVoiceDiscard": "دور انداختن",
+  "@assistantVoiceDiscard": {
+    "description": "assistant.voice.discard"
+  },
   "assistantVoiceErrorsEmpty": "صدایی ضبط نشد. دوباره امتحان کنید.",
   "@assistantVoiceErrorsEmpty": {
     "description": "assistant.voice.errors.empty"
   },
+  "assistantVoiceErrorsFormat": "این فایل پذیرفته نمی‌شود. فایل WebM، MP3 یا WAV (تک‌کاناله، ۱۶ بیتی، ۱۶ کیلوهرتز) انتخاب کنید.",
+  "@assistantVoiceErrorsFormat": {
+    "description": "assistant.voice.errors.format"
+  },
   "assistantVoiceErrorsMicrophone": "میکروفن کار نمی‌کند. شاید برنامه‌ی دیگری از آن استفاده می‌کند.",
   "@assistantVoiceErrorsMicrophone": {
     "description": "assistant.voice.errors.microphone"
+  },
+  "assistantVoiceErrorsNoMicrophone": "میکروفنی پیدا نشد. میکروفن را وصل کنید و دوباره امتحان کنید.",
+  "@assistantVoiceErrorsNoMicrophone": {
+    "description": "assistant.voice.errors.noMicrophone"
+  },
+  "assistantVoiceErrorsNotAllowed": "برنامه اجازه‌ی استفاده از میکروفن را ندارد. در تنظیمات ویندوز، بخش حریم خصوصی، دسترسی برنامه‌ها به میکروفن را روشن کنید.",
+  "@assistantVoiceErrorsNotAllowed": {
+    "description": "assistant.voice.errors.notAllowed"
   },
   "assistantVoiceErrorsNothingHeard": "حرفی در این صدا شنیده نشد. به آن گوش دهید یا دوباره ضبط کنید.",
   "@assistantVoiceErrorsNothingHeard": {
@@ -831,6 +1015,10 @@
   "@assistantVoiceErrorsStopped": {
     "description": "assistant.voice.errors.stopped"
   },
+  "assistantVoiceErrorsTooLarge": "فایل صوتی بیش از ۶ مگابایت است. فایل کوتاه‌تری انتخاب کنید.",
+  "@assistantVoiceErrorsTooLarge": {
+    "description": "assistant.voice.errors.tooLarge"
+  },
   "assistantVoiceFinish": "پایان ضبط",
   "@assistantVoiceFinish": {
     "description": "assistant.voice.finish"
@@ -839,13 +1027,33 @@
   "@assistantVoiceListen": {
     "description": "assistant.voice.listen"
   },
+  "assistantVoicePick": "انتخاب فایل صوتی",
+  "@assistantVoicePick": {
+    "description": "assistant.voice.pick"
+  },
+  "assistantVoiceReadyHint": "اول فقط متن آن نوشته می‌شود. متن را می‌بینید، اصلاح می‌کنید و خودتان می‌فرستید.",
+  "@assistantVoiceReadyHint": {
+    "description": "assistant.voice.readyHint"
+  },
+  "assistantVoiceRecord": "ضبط پیام صوتی",
+  "@assistantVoiceRecord": {
+    "description": "assistant.voice.record"
+  },
   "assistantVoiceRecording": "در حال ضبط",
   "@assistantVoiceRecording": {
     "description": "assistant.voice.recording"
   },
+  "assistantVoiceRecordingHint": "ضبط در ۲ دقیقه (حداکثر ۶ مگابایت) خودبه‌خود تمام می‌شود. پس از پایان، پیش از فرستادن می‌توانید آن را گوش دهید.",
+  "@assistantVoiceRecordingHint": {
+    "description": "assistant.voice.recordingHint"
+  },
   "assistantVoiceShorten": "این متن از صدا نوشته شده و بیش از ۲٬۰۰۰ نویسه است. آن را کوتاه کنید تا فرستاده شود.",
   "@assistantVoiceShorten": {
     "description": "assistant.voice.shorten"
+  },
+  "assistantVoiceStarting": "در حال آماده کردن میکروفن...",
+  "@assistantVoiceStarting": {
+    "description": "assistant.voice.starting"
   },
   "assistantVoiceTime": "{time} از {limit}",
   "@assistantVoiceTime": {
@@ -858,6 +1066,10 @@
         "type": "String"
       }
     }
+  },
+  "assistantVoiceTranscribe": "تبدیل به متن",
+  "@assistantVoiceTranscribe": {
+    "description": "assistant.voice.transcribe"
   },
   "assistantVoiceTranscribing": "در حال تبدیل به متن...",
   "@assistantVoiceTranscribing": {
@@ -1082,6 +1294,10 @@
   "mobileAssistantReconnecting": "در حال وصل شدن دوباره...",
   "@mobileAssistantReconnecting": {
     "description": "mobile.assistant.reconnecting"
+  },
+  "mobileAssistantSettings": "تنظیمات",
+  "@mobileAssistantSettings": {
+    "description": "mobile.assistant.settings"
   },
   "mobileAssistantTime": "زمان",
   "@mobileAssistantTime": {
@@ -2248,6 +2464,10 @@
   "rolesPermissionsAiAudit": "دیدن گزارش کارهای دندان هوشمند",
   "@rolesPermissionsAiAudit": {
     "description": "roles.permissions.ai.audit"
+  },
+  "rolesPermissionsAiEmployeesAdd": "باز کردن فرم همکار جدید با دندان هوشمند",
+  "@rolesPermissionsAiEmployeesAdd": {
+    "description": "roles.permissions.ai.employees.add"
   },
   "rolesPermissionsAiPatientsSearch": "پیدا کردن بیمار با دندان هوشمند",
   "@rolesPermissionsAiPatientsSearch": {

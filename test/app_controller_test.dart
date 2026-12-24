@@ -48,6 +48,18 @@ void main() {
     expect(calls, ['reset']);
   });
 
+  test('photos that were stopped stay in the box, without a message', () async {
+    await connect();
+    controller.attachments
+      ..allow(const MediaAccess(photos: 2))
+      ..addPhoto(Uint8List(3));
+    final sending = controller.send('look', withPhotos: true);
+    expect(controller.running, isTrue);
+    bridge.turnAnswer.completeError(BridgeFailure.stopped);
+    await sending;
+    expect((controller.running, controller.turnError, controller.attachments.photos.length), (false, null, 1));
+  });
+
   void found(List<Computer> computers) => bridge.discoveries.add(Discovery(DiscoveryStatus.found, computers));
 
   void say(AssistantEvent event) => bridge.sessionEvents.add(AssistantUpdate(event));

@@ -122,6 +122,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The «+» sheet is open.
   bool picking = false;
+
+  /// The «تنظیمات» sheet is open.
+  bool settingsOpen = false;
   BridgeFailure? turnError;
 
   /// The card button on its way, until the computer answered (FR-121).
@@ -399,6 +402,17 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  void openSettings() {
+    if (screen != AppScreen.assistant) return;
+    settingsOpen = true;
+    notifyListeners();
+  }
+
+  void closeSettings() {
+    settingsOpen = false;
+    notifyListeners();
+  }
+
   /// The camera for a photo, after its permission; not when no other photo fits.
   Future<void> openCamera() async {
     if (screen != AppScreen.assistant || !attachments.hasRoom()) return;
@@ -654,6 +668,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       failed = _failure(error);
     }
     if (generation != _generation) return;
+    // «توقف» while the photos went over: the message is still in the box.
+    if (failed?.key == BridgeFailure.stopped.key) failed = null;
     if (failed == null) onDone?.call();
     turnError = failed != null && (onFailure?.call(failed) ?? false) ? null : failed;
     running = false;
@@ -735,6 +751,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     turnError = null;
     _dropChats();
     picking = false;
+    settingsOpen = false;
     screen = AppScreen.connecting;
     _clearImages();
     unawaited(_quietly(bridge.forgetConversation));
@@ -766,6 +783,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     reconnecting = false;
     computerOffline = false;
     picking = false;
+    settingsOpen = false;
     attachments.clear();
     turnError = null;
     qrComputer = null;

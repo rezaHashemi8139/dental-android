@@ -47,6 +47,8 @@ private fun jpegOf(decode: () -> Bitmap): ByteArray {
     var bitmap: Bitmap? = null
     try {
         bitmap = decode()
+        // An Ultra HDR photo would be written with XMP and a second picture, which the computer refuses.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) bitmap.gainmap = null
         for (quality in QUALITIES) {
             val jpeg = WipedStream().use {
                 bitmap.compress(Bitmap.CompressFormat.JPEG, quality, it)

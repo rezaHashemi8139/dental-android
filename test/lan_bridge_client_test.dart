@@ -245,24 +245,141 @@ void main() {
     await deleting;
   });
 
-  test('an attachment tells how far it is, and a stopped one ends at once', () async {
+  test('what the computer takes besides text may change', () async {
     final (_, desk, events) = await login();
     desk.send({'type': 'connectivity', 'offline': false, 'canCreatePatients': true, 'photos': 3, 'voice': true});
     await until(() => events.length == 2);
     final media = (events.last as MediaAccessChanged).media;
     expect((media.photos, media.voice), (3, true));
+  });
 
-    final progress = <int>[];
-    final photo = bridge.attach(AttachmentKind.photo, Uint8List(9), onProgress: progress.add);
+  /// The computer takes the attachment of request [id], [size] bytes long.
+  Future<void> take(Desk desk, int id, String kind, int size) async {
+    expect(await desk.receive(), {'id': id, 'type': 'attach', 'kind': kind, 'size': size});
+    expect((await desk.receivePiece(id)).length, size);
     desk
-      ..send({'type': 'received', 'request': 1, 'bytes': 5})
-      ..send({'type': 'done', 'request': 1});
-    await photo;
-    expect(progress, [5]);
+      ..send({'type': 'received', 'request': id, 'bytes': size})
+      ..send({'type': 'done', 'request': id});
+  }
 
-    final stopped = expectLater(bridge.attach(AttachmentKind.audioFile, Uint8List(9)), throwsA(BridgeFailure.stopped));
-    await bridge.dropAttachments();
+  /// FR-37.
+  test('photos go ahead of their message, which names them', () async {
+    final (_, desk, _) = await login();
+    final progress = <double>[];
+    final sending = bridge.sendTurn('look', photos: [Uint8List(30), Uint8List(10)], onProgress: progress.add);
+    await take(desk, 1, 'photo', 30);
+    await take(desk, 2, 'photo', 10);
+    // The first message of a session starts its conversation.
+    expect(await desk.receive(), {'id': 3, 'type': 'newConversation'});
+    desk
+      ..send({
+        'type': 'conversation',
+        'id': 'a',
+        'state': 'open',
+        'messages': <Json>[],
+        'from': 1,
+        'more': false,
+        'live': <Json>[],
+      })
+      ..send({'type': 'done', 'request': 3});
+    expect(await desk.receive(), {
+      'id': 4,
+      'type': 'send',
+      'text': 'look',
+      'timeZone': '',
+      'photos': [1, 2],
+    });
+    desk.send({'type': 'done', 'request': 4});
+    await sending;
+    expect((progress.first, progress.last), (0, 1));
+    expect(progress, containsAllInOrder([0.75, 1]));
+    expect([...progress]..sort(), progress);
+
+    // Without photos nothing of them is named.
+    final words = bridge.sendTurn('words');
+    expect(await desk.receive(), {'id': 5, 'type': 'send', 'text': 'words', 'timeZone': ''});
+    desk.send({'type': 'done', 'request': 5});
+    await words;
+  });
+
+  /// FR-27.
+  test('a recording becomes text, also before the first message', () async {
+    final (_, desk, _) = await login();
+    final transcribing = bridge.transcribe(AttachmentKind.recording, Uint8List(9));
+    await take(desk, 1, 'recording', 9);
+    expect((await desk.receive())['type'], 'newConversation');
+    desk
+      ..send({
+        'type': 'conversation',
+        'id': 'a',
+        'state': 'open',
+        'messages': <Json>[],
+        'from': 1,
+        'more': false,
+        'live': <Json>[],
+      })
+      ..send({'type': 'done', 'request': 2});
+    expect(await desk.receive(), {'id': 3, 'type': 'transcribe', 'attachment': 1, 'timeZone': ''});
+    desk
+      ..send({'type': 'transcript', 'request': 3, 'text': 'heard'})
+      ..send({'type': 'done', 'request': 3});
+    expect(await transcribing, 'heard');
+    final dropping = bridge.discardTranscript();
+    expect(await desk.receive(), {'id': 4, 'type': 'discardTranscript'});
+    desk.send({'type': 'done', 'request': 4});
+    await dropping;
+
+    // «توقف» while the computer listens is the computer's to answer.
+    final stopped = expectLater(
+      bridge.transcribe(AttachmentKind.audioFile, Uint8List(9)),
+      throwsA(isA<BridgeFailure>().having((failure) => failure.key, 'key', BridgeFailure.stopped.key)),
+    );
+    await take(desk, 5, 'audioFile', 9);
+    expect((await desk.receive())['type'], 'transcribe');
+    final stopping = bridge.stopTurn();
+    expect(await desk.receive(), {'id': 7, 'type': 'stop'});
+    desk
+      ..send({
+        'type': 'failed',
+        'request': 6,
+        'message': {'key': BridgeFailure.stopped.key},
+      })
+      ..send({'type': 'done', 'request': 7});
+    await stopping;
     await stopped;
+  });
+
+  test('photos that are stopped or refused take their message with them', () async {
+    final (_, desk, _) = await login();
+    final photos = [Uint8List(9), Uint8List(9)];
+    final stopped = expectLater(bridge.sendTurn('x', photos: photos), throwsA(BridgeFailure.stopped));
+    await take(desk, 1, 'photo', 9);
+    expect((await desk.receive())['id'], 2);
+    await desk.receivePiece(2);
+    await expectLater(bridge.sendTurn('y', photos: photos), throwsA(BridgeFailure.unexpected), reason: 'one at a time');
+    await bridge.stopTurn();
+    await stopped;
+    expect(await desk.receive(), {'id': 3, 'type': 'dropAttachments'});
+    desk.send({'type': 'done', 'request': 3});
+
+    final refused = expectLater(
+      bridge.sendTurn('x', photos: photos),
+      throwsA(isA<BridgeFailure>().having((failure) => failure.key, 'key', 'mobile.photos.max')),
+    );
+    await take(desk, 4, 'photo', 9);
+    await desk.receive();
+    await desk.receivePiece(5);
+    desk.send({
+      'type': 'failed',
+      'request': 5,
+      'message': {
+        'key': 'mobile.photos.max',
+        'params': {'number': 1},
+      },
+    });
+    await refused;
+    expect((await desk.receive())['type'], 'dropAttachments', reason: 'the first one is not kept there');
+    expect(await desk.isQuiet(), isTrue, reason: 'no message without its photos');
   });
 
   test('while the link is down the computer is searched for, and the conversation comes anew', () async {

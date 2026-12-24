@@ -2,6 +2,9 @@ import 'dart:typed_data';
 
 import 'package:dental_mobile/bridge/assistant_models.dart';
 import 'package:dental_mobile/bridge/bridge_client.dart';
+import 'package:dental_mobile/bridge/computer_finder.dart';
+import 'package:dental_mobile/bridge/lan_bridge_client.dart';
+import 'package:dental_mobile/bridge/link/computers.dart' show Address;
 import 'package:dental_mobile/bridge/link/phone_session.dart';
 import 'package:dental_mobile/platform/elapsed_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +21,47 @@ Future<String?> failure(Future<Object?> request) async {
 }
 
 Future<void> pause(int milliseconds) => Future.delayed(Duration(milliseconds: milliseconds));
+
+class _At implements ComputerFinder {
+  _At(Address address) : addresses = ['${address.host}:${address.port}'];
+
+  @override
+  final List<String> addresses;
+
+  @override
+  Future<void> start(void Function() changed) async {}
+
+  @override
+  Future<void> stop() async {}
+}
+
+/// A plain JPEG of 1600x1200 whose picture is [size] bytes of nonsense.
+Uint8List _jpeg(int size) => Uint8List.fromList([
+  ...[0xff, 0xd8],
+  ...[0xff, 0xc0, 0, 11, 8, 1200 >> 8, 1200 & 0xff, 1600 >> 8, 1600 & 0xff, 1, 1, 0x11, 0],
+  ...[0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0],
+  ...Uint8List(size),
+  ...[0xff, 0xd9],
+]);
+
+/// The form of SpeechWav.kt: 16 kHz, one channel, 16 bits, [size] bytes of silence.
+Uint8List _wav(int size) {
+  final bytes = Uint8List(44 + size)
+    ..setAll(0, 'RIFF'.codeUnits)
+    ..setAll(8, 'WAVEfmt '.codeUnits)
+    ..setAll(36, 'data'.codeUnits);
+  ByteData.sublistView(bytes)
+    ..setUint32(4, 36 + size, Endian.little)
+    ..setUint32(16, 16, Endian.little)
+    ..setUint16(20, 1, Endian.little)
+    ..setUint16(22, 1, Endian.little)
+    ..setUint32(24, 16000, Endian.little)
+    ..setUint32(28, 32000, Endian.little)
+    ..setUint16(32, 2, Endian.little)
+    ..setUint16(34, 16, Endian.little)
+    ..setUint32(40, size, Endian.little);
+  return bytes;
+}
 
 void main() => group('against the desktop', _tests, skip: skipWithoutHost);
 
@@ -168,11 +212,64 @@ void _tests() {
 
     phone.session.dropAttachments();
     final from = phone.events.length;
-    expect(await attach(AttachmentKind.recording, of(sound, threeMinutes), (_) => network.cut()), refused);
+    expect(await attach(AttachmentKind.recording, of(sound, threeMinutes), (_) => network.cut()), notArrived.key);
     expect(await attach(AttachmentKind.recording, of(sound, 100)), notArrived.key);
     network.mend();
     await phone.link(down: false, from: from);
     expect(await attach(AttachmentKind.recording, of(sound, threeMinutes)), isNull, reason: 'what was there went');
+  });
+
+  /// FR-24, FR-27, FR-37: the app's own client, from the box to the conversation.
+  test('photos go with a message, and a recording becomes text', () async {
+    final desk = await HostComputer.start();
+    final network = await Network.to(desk);
+    final client = LanBridgeClient(finder: _At(network.at), computers: await hostComputers());
+    final session = (await client.login('user10', password) as Connected).session;
+    addTearDown(() async {
+      await client.disconnect(session);
+      await client.setVisible(visible: false);
+    });
+    final events = <SessionEvent>[];
+    session.events.listen(events.add);
+    Iterable<SentEvent> sent() =>
+        events.whereType<AssistantUpdate>().map((event) => event.event).whereType<SentEvent>();
+    expect((session.media.photos, session.media.voice), (3, true));
+
+    // The sound comes first: it starts the conversation.
+    final sound = _wav(5760000);
+    expect(await client.transcribe(AttachmentKind.recording, sound), 'heard ${sound.length} bytes');
+    await client.discardTranscript();
+    expect(await client.transcribe(AttachmentKind.audioFile, _wav(2)), 'heard 46 bytes');
+
+    final progress = <double>[];
+    await client.sendTurn('book', photos: [for (var i = 0; i < 3; i++) _jpeg(700000)], onProgress: progress.add);
+    expect((sent().single.text, sent().single.photos), ('book', 3));
+    expect((progress.first, progress.last), (0, 1));
+
+    final cards = events.whereType<AssistantUpdate>().map((event) => event.event).whereType<CardEvent>();
+    final token = cards.map((event) => event.card).whereType<ConfirmCard>().last.token;
+    await client.decide(token, confirm: false);
+
+    // Refused or stopped, nothing is asked, and there is room for the next try.
+    expect(await failure(client.sendTurn('x', photos: [for (var i = 0; i < 4; i++) _jpeg(9)])), 'mobile.photos.max');
+    final stopped = failure(client.sendTurn('x', photos: [_jpeg(1900000), _jpeg(1900000)]));
+    await client.stopTurn();
+    expect(await stopped, BridgeFailure.stopped.key);
+    expect(
+      await failure(
+        client.sendTurn('x', photos: [_jpeg(1900000)], onProgress: (part) => part > 0 ? network.cut() : null),
+      ),
+      notArrived.key,
+    );
+    expect(sent().length, 1);
+    network.mend();
+    final started = Stopwatch()..start();
+    while ((events.lastWhere((event) => event is LinkChanged) as LinkChanged).reconnecting) {
+      if (started.elapsed.inSeconds > 15) fail('the link did not come back');
+      await pause(50);
+    }
+    await client.sendTurn('again', photos: [_jpeg(1900000)]);
+    expect((sent().last.text, sent().last.photos), ('again', 1));
   });
 
   test('the own conversations are listed, read and deleted', () async {

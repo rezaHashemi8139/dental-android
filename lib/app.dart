@@ -58,7 +58,7 @@ class _DentalAppState extends State<DentalApp> {
       builder: (context, _) => PopScope(
         canPop: switch (_controller.screen) {
           AppScreen.connect || AppScreen.connecting => true,
-          AppScreen.assistant => _controller.leaving == null && !_controller.picking,
+          AppScreen.assistant => _controller.leaving == null && !_controller.picking && !_controller.settingsOpen,
           _ => false,
         },
         onPopInvokedWithResult: (popped, _) {
@@ -96,6 +96,7 @@ class _DentalAppState extends State<DentalApp> {
     AppScreen.cameraDenied => _controller.openQrList(),
     AppScreen.scanner => _controller.cancelScan(),
     AppScreen.assistant when _controller.picking => _controller.closePicker(),
+    AppScreen.assistant when _controller.settingsOpen => _controller.closeSettings(),
     AppScreen.assistant => _controller.stay(),
     AppScreen.camera => _controller.closeCamera(),
     AppScreen.chats when _controller.deleting != null => _controller.keepChat(),

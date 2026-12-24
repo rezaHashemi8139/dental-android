@@ -5,6 +5,7 @@ import 'package:dental_mobile/assistant/chat_state.dart';
 import 'package:dental_mobile/bridge/fake_bridge_client.dart';
 import 'package:dental_mobile/demo/demo_bar.dart';
 import 'package:dental_mobile/widgets/common.dart';
+import 'package:dental_mobile/widgets/message_box.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,13 +13,19 @@ import 'support/support.dart';
 
 bool _enabled(WidgetTester tester, String key) => tester.widget<ButtonStyleButton>(find.byKey(Key(key))).enabled;
 
-bool _sendEnabled(WidgetTester tester) => tester.widget<IconButton>(find.byKey(const Key('send'))).onPressed != null;
+bool _sendEnabled(WidgetTester tester) => tester.widget<SendButton>(find.byKey(const Key('send'))).onPressed != null;
 
 Future<void> _tap(TestApp app, WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
   await tester.pump();
   await tester.tap(finder);
   await app.settle(tester);
+}
+
+/// Taps a line of the «تنظیمات» sheet.
+Future<void> _choose(TestApp app, WidgetTester tester, String key) async {
+  await _tap(app, tester, find.byKey(const Key('settings')));
+  await _tap(app, tester, find.byKey(Key(key)));
 }
 
 void main() {
@@ -45,7 +52,39 @@ void main() {
     await tester.enterText(find.byKey(const Key('password')), 'any');
     await _tap(app, tester, find.byKey(const Key('login')));
     expect(find.text(fa.mobileDemoPeopleColleague1), findsOneWidget);
+    await _tap(app, tester, find.byKey(const Key('settings')));
     expect(find.textContaining('DESKTOP-7F3K2QJ', findRichText: true), findsWidgets);
+    await app.close(tester);
+  });
+
+  testWidgets('the settings sheet explains, closes by back, a tap outside and its button, and goes with the link', (
+    tester,
+  ) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await app.connect(tester);
+    for (final close in [
+      () => tester.binding.handlePopRoute(),
+      () => tester.tapAt(const Offset(180, 120)),
+      () => _tap(app, tester, find.byKey(const Key('closeSettings'))),
+    ]) {
+      expect(find.text(fa.mobileAssistantWelcomeText), findsNothing);
+      await _tap(app, tester, find.byKey(const Key('settings')));
+      expect(find.text(fa.mobileAssistantWelcomeText), findsOneWidget);
+      // Nothing to leave in an empty conversation.
+      expect(tester.widget<ListTile>(find.byKey(const Key('newConversation'))).enabled, isFalse);
+      await close();
+      await app.settle(tester);
+      expect(app.controller.settingsOpen, isFalse);
+      expect(app.controller.screen, AppScreen.assistant);
+    }
+    app.controller.openSettings();
+    app.fake.playLink(DemoLink.longDrop);
+    await app.settle(tester);
+    expect(tester.widget<ListTile>(find.byKey(const Key('chats'))).enabled, isFalse);
+    await tester.pump(awayLimit);
+    await app.settle(tester);
+    expect(app.controller.settingsOpen, isFalse);
     await app.close(tester);
   });
 
@@ -187,15 +226,20 @@ void main() {
     await app.close(tester);
   });
 
-  testWidgets('camera, gallery and microphone are absent, and the notice is always there', (tester) async {
+  testWidgets('camera, gallery and microphone are there only when the computer takes them, the notice always', (
+    tester,
+  ) async {
     final app = TestApp();
     await app.pump(tester);
     await app.connect(tester);
-    for (final hidden in [fa.mobileAssistantCamera, fa.mobileAssistantGallery, fa.mobileAssistantMicrophone]) {
-      expect(find.byTooltip(hidden), findsNothing);
+    for (final on in [true, false]) {
+      app.fake.playMedia(on: on);
+      await app.settle(tester);
+      for (final tool in ['pick', 'camera', 'microphone']) {
+        expect(find.byKey(Key(tool)), on ? findsOneWidget : findsNothing);
+      }
+      expect(find.text(fa.assistantNotice), findsOneWidget);
     }
-    expect(find.text(fa.mobileAssistantWelcomeMedia), findsNothing);
-    expect(find.text(fa.assistantNotice), findsOneWidget);
     await app.close(tester);
   });
 
@@ -533,7 +577,7 @@ void main() {
     app.fake.nextLogin = DemoLogin.withHistory;
     unawaited(app.controller.login('a', 'b'));
     await app.settle(tester);
-    await _tap(app, tester, find.byKey(const Key('chats')));
+    await _choose(app, tester, 'chats');
     expect(find.text(fa.mobileChatsTitle), findsOneWidget);
     return app;
   }
@@ -550,7 +594,7 @@ void main() {
     await _tap(app, tester, find.byKey(const Key('open.chat-2')));
     expect(app.controller.screen, AppScreen.assistant);
     expect(app.controller.chat.conversation, 'chat-2');
-    await _tap(app, tester, find.byKey(const Key('chats')));
+    await _choose(app, tester, 'chats');
     await tester.binding.handlePopRoute();
     await app.settle(tester);
     expect(app.controller.screen, AppScreen.assistant);
@@ -633,14 +677,14 @@ void main() {
     await app.pump(tester);
     await app.connect(tester);
     await app.play(tester, DemoTurn.book);
-    await _tap(app, tester, find.byKey(const Key('newConversation')));
+    await _choose(app, tester, 'newConversation');
     expect(find.text(fa.mobileChatsCardCloses), findsOneWidget);
     // Back keeps the card.
     await tester.binding.handlePopRoute();
     await app.settle(tester);
     expect(find.text(fa.mobileChatsCardCloses), findsNothing);
     expect(find.byKey(const Key('confirm')), findsOneWidget);
-    await _tap(app, tester, find.byKey(const Key('chats')));
+    await _choose(app, tester, 'chats');
     await _tap(app, tester, find.byKey(const Key('open.chat-2')));
     expect(find.text(fa.mobileChatsCardCloses), findsOneWidget);
     await _tap(app, tester, find.byKey(const Key('confirmQuestion')));
@@ -707,7 +751,7 @@ void main() {
     final app = TestApp();
     await app.pump(tester);
     await app.connect(tester);
-    await _tap(app, tester, find.byKey(const Key('disconnect')));
+    await _choose(app, tester, 'disconnect');
     expect(app.controller.screen, AppScreen.connect);
     expect(app.controller.endReason, isNull);
     await app.close(tester);
@@ -753,6 +797,9 @@ void main() {
           await app.settle(tester);
         }
         await app.connect(tester);
+        app.controller.openSettings();
+        await app.settle(tester);
+        app.controller.closeSettings();
         for (final turn in DemoTurn.values) {
           await app.play(tester, turn);
         }

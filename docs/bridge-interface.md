@@ -35,7 +35,8 @@ fingerprints, the resume secret.
 | `done` / `failed` | The call with that `request` completes / throws `BridgeFailure(key, params)`. More than 8 requests at once: `assistant.errors.busy`, and that one did not run |
 | `connected`, `connectivity`: `photos`, `voice` | `Session.media`, `MediaAccessChanged`: how many photos a message may have (0: none), and whether recordings and audio files are taken |
 | `connectivity` | `ComputerOfflineChanged` |
-| `received` | `onProgress` of the `attach` on its way |
+| `received` | `onProgress` of the `sendTurn` or `transcribe` whose photo or sound is on its way |
+| `transcript`, then `done` | The text that `transcribe` completes with |
 | A card or event this app does not know | `UnknownCard`, `UnknownEvent`; the connection goes on (FR-38). Only for what has no button: a new button needs a new bridge version |
 | `ended` | `SessionEnded`: `mobile.ended.locked` computerSessionEnded, `byComputer` byComputer, `replaced` replaced, `lost` linkLost (also the app closed on the computer, AC-41), `mobile.errors.roleNotAllowed` roleRemoved |
 
@@ -50,9 +51,10 @@ Rules for the implementation:
 - A `deleteConversation` whose link breaks fails, although the computer may have deleted it: the UI says it does not know and reads
   the list again. It is never sent twice.
 - A request that never reached the computer fails with `mobile.errors.notArrived`: nothing was done.
-- An `attach` goes ahead of its message in frames of at most 256 KiB, not as JSON: `0x00`, the request's number (8 bytes, big-endian),
-  the bytes. At most two are ahead of the computer's `received`. One at a time; it ends with its link and is never sent again by
-  itself. `dropAttachments` makes room on the computer after «توقف» or a failure.
+- Each photo or sound goes ahead of its message or `transcribe` as an `attach`, in frames of at most 256 KiB, not as JSON: `0x00`, the request's number (8 bytes, big-endian),
+  the bytes. At most two are ahead of the computer's `received`. One at a time; `send` (`photos`) and `transcribe` (`attachment`) then
+  name them by their request numbers. An attachment ends with its link and is never sent again by itself: the message fails with
+  `mobile.errors.notArrived`. `dropAttachments` makes room on the computer after «توقف» or a failure.
 - Events of a turn come before its call completes.
 - Quiet searches while a screen is open do not emit `searching`; only `searchAgain` does. Rows are never reordered.
 - `Session.conversation` is null for an empty new one; the bridge then sends `newConversation` before the first `send`.

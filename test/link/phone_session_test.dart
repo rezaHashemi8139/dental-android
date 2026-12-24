@@ -354,7 +354,7 @@ void main() {
     final cut = attach(10);
     await phone.desk.receive();
     phone.desk.dropLink();
-    expect((await phone.next(), await cut), ('down', 'mobile.errors.unexpected'));
+    expect((await phone.next(), await cut), ('down', notArrived.key));
     await phone.back(connected('s2', 2));
     await phone.take(3);
     expect((await phone.desk.receive())['type'], 'ping');
@@ -362,6 +362,21 @@ void main() {
     phone.desk.dropLink();
     await phone.next();
     expect(await attach(10), notArrived.key);
+  });
+
+  /// FR-27: the computer goes on listening while the link is down, and what it heard comes after it.
+  test('a text that was heard while the link was down arrives', () async {
+    final phone = await Phone.open();
+    final asked = phone.session.request(const {'type': 'transcribe', 'attachment': 1, 'timeZone': ''});
+    await phone.desk.receive();
+    phone.desk.dropLink();
+    expect(await phone.next(), 'down');
+    await phone.back({...connected('s2', 5), 'lastRequest': 1});
+    phone.desk
+      ..send({'seq': 4, 'type': 'transcript', 'request': 1, 'text': 'heard'})
+      ..send({'seq': 5, 'type': 'done', 'request': 1})
+      ..send({'type': 'pong'});
+    expect(await asked, 'heard');
   });
 
   /// Android may cut a sleeping phone's link without a word: back on screen it is asked, and given up soon.

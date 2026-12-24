@@ -78,7 +78,8 @@
       "example3": "خانم رحیمی کی نوبت داره؟",
       "fromPhone": "انتخاب از گوشی",
       "galleryLimit": "حداکثر {{number}} عکس در هر پیام",
-      "closeMessage": "بستن پیام"
+      "closeMessage": "بستن پیام",
+      "settings": "تنظیمات"
     },
     "calendar": {
       "month1": "فروردین",
@@ -287,6 +288,9 @@
     }
   },
   "assistant": {
+    "reasons": {
+      "ai_balance_empty": "موجودی دندان هوشمند تمام شده است. صاحب مطب باید حساب را شارژ کند."
+    },
     "payment": {
       "title": "این دریافتی ثبت شود؟",
       "record": "ثبت دریافتی",

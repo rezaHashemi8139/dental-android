@@ -147,8 +147,8 @@ class SubHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Container(
-      constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: colors.border)),
       ),
@@ -162,7 +162,7 @@ class SubHeader extends StatelessWidget {
           ),
           const SizedBox(width: 4),
           Expanded(
-            child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
           ),
           ?action,
         ],

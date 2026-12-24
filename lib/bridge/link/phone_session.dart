@@ -40,8 +40,14 @@ const notArrived = BridgeFailure('mobile.errors.notArrived');
 /// Looks for the session's computer at these addresses, the first being where it was last.
 typedef Reach = Future<Reached> Function(List<Address> addresses);
 
+/// The frames that answer a request; the computer sends them again to a phone that comes back.
+const _answers = {'transcript', 'done', 'failed'};
+
 /// What only shows something: asked again by whoever still wants it.
 const _reading = {'conversations', 'messages', 'open', 'delete', 'dropAttachments'};
+
+/// What needs a conversation on the computer, and starts one when there is none.
+const _startsConversation = {'send', 'transcribe'};
 
 /// Whoever waits for the end of a request, and what it read so far.
 class _Asked {
@@ -231,7 +237,7 @@ class PhoneSession {
   /// Sends a request; completes with what it read when it ended or waits for a card's button. Throws [BridgeFailure].
   Future<Object?> request(Json frame) {
     final asked = _Asked();
-    if (frame['type'] == 'send' && _conversation == null) {
+    if (_startsConversation.contains(frame['type']) && _conversation == null) {
       _ask(asked, const {'type': 'newConversation'}, then: frame);
     } else {
       _ask(asked, frame);
@@ -239,22 +245,19 @@ class PhoneSession {
     return asked.end;
   }
 
-  /// Sends a photo or recording ahead of the message it belongs to, one at a time. It never survives its link: the colleague
-  /// sends again.
-  Future<void> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress}) {
-    final asked = _Asked(onProgress);
+  /// Sends a photo or recording ahead of the message it belongs to, one at a time; completes with the number that the message
+  /// names it by. It never survives its link: the colleague sends again.
+  Future<int> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress}) async {
+    if (_over || _upload != null) throw BridgeFailure.unexpected;
     final link = _link;
-    if (_over || _upload != null) {
-      asked.fail(BridgeFailure.unexpected);
-    } else if (link == null) {
-      asked.fail(notArrived);
-    } else {
-      final id = _number(asked, reads: true);
-      _upload = _Upload(id, data);
-      link.send({'id': id, 'type': 'attach', 'kind': kind.name, 'size': data.length});
-      _sendPieces(link);
-    }
-    return asked.end;
+    if (link == null) throw notArrived;
+    final asked = _Asked(onProgress);
+    final id = _number(asked, reads: true);
+    _upload = _Upload(id, data);
+    link.send({'id': id, 'type': 'attach', 'kind': kind.name, 'size': data.length});
+    _sendPieces(link);
+    await asked.end;
+    return id;
   }
 
   /// The colleague stopped, or a part of the message failed: the computer forgets what was attached. The attachment on its
@@ -460,7 +463,7 @@ class PhoneSession {
     final int? seq = frame['seq'];
     if (seq != null) {
       // Answers may come twice; the first one settles the request.
-      if (seq <= _lastSeq && type != 'done' && type != 'failed') return null;
+      if (seq <= _lastSeq && !_answers.contains(type)) return null;
       _lastSeq = max(_lastSeq, seq);
     }
     switch (type) {
@@ -476,6 +479,9 @@ class PhoneSession {
       case 'messages':
         final part = partFrom(frame);
         _asked(frame['request'])?.read = part;
+      case 'transcript':
+        final String text = frame['text'];
+        _asked(frame['request'])?.read = text;
       case 'done':
         _settle(frame['request']);
       case 'failed':
@@ -528,11 +534,13 @@ class PhoneSession {
     _link = null;
     final reads = _pending.where((pending) => pending.reads).toList();
     _pending = _pending.where((pending) => !pending.reads).toList();
+    final uploading = _upload?.id;
     _upload = null;
     _events.add(const LinkChanged(reconnecting: true));
     _onLink(this);
     for (final read in reads) {
-      read.asked?.fail(BridgeFailure.unexpected);
+      // The message of an attachment was not sent yet.
+      read.asked?.fail(read.id == uploading ? notArrived : BridgeFailure.unexpected);
     }
   }
 
