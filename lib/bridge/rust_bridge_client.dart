@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'assistant_models.dart';
 import 'bridge_client.dart';
 import 'bridge_json.dart';
 import 'computer_finder.dart';
@@ -224,13 +225,11 @@ class RustBridgeClient implements BridgeClient {
   Future<void> newConversation() => _request(rust.RequestKind.newConversation);
 
   @override
-  Future<ConversationPage> conversations({ListedConversation? after}) async =>
-      await _request(
-            rust.RequestKind.conversations,
-            value: after?.id ?? '',
-            at: after?.updatedAt.millisecondsSinceEpoch ?? 0,
-          )
-          as ConversationPage;
+  Future<ConversationPage> conversations({ListedConversation? after}) async => await _request(
+    rust.RequestKind.conversations,
+    value: after?.id ?? '',
+    at: after?.updatedAt.millisecondsSinceEpoch ?? 0,
+  ) as ConversationPage;
 
   @override
   Future<void> openConversation(String id) => _request(rust.RequestKind.open, value: id);

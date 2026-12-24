@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_controller.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
 
@@ -65,7 +66,10 @@ class Question extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             spacing: 12,
                             children: [
-                              Text(title, style: const TextStyle(fontSize: 18, height: 1.5, fontWeight: FontWeight.w600)),
+                              Text(
+                                title,
+                                style: const TextStyle(fontSize: 18, height: 1.5, fontWeight: FontWeight.w600),
+                              ),
                               // Large text scrolls; the buttons stay in sight.
                               Flexible(
                                 child: SingleChildScrollView(
@@ -115,4 +119,24 @@ class Question extends StatelessWidget {
     onPressed: working ? null : onConfirm,
     child: working ? const SmallSpinner(color: AppColors.onBrand) : Text(confirm, textAlign: TextAlign.center),
   );
+}
+
+/// Before another conversation is opened while a card waits: the card closes and nothing is recorded.
+class LeaveQuestion extends StatelessWidget {
+  const LeaveQuestion({super.key, required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final starts = controller.leaving?.to == null;
+    return Question(
+      title: starts ? l.assistantNewConversation : l.mobileChatsLeaveCard,
+      confirm: starts ? l.assistantNewConversation : l.mobileChatsLeaveCard,
+      onConfirm: controller.canLeave ? controller.leaveCard : null,
+      onCancel: controller.stay,
+      children: [StatusLine(tone: AlertTone.warn, icon: Icons.warning_amber, child: Text(l.mobileChatsCardCloses))],
+    );
+  }
 }

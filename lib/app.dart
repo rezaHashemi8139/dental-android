@@ -8,7 +8,9 @@ import 'demo/demo_bar.dart';
 import 'l10n/generated/app_localizations.dart';
 import 'screens/assistant_screen.dart';
 import 'screens/camera_denied_screen.dart';
+import 'screens/chats_screen.dart';
 import 'screens/connect_screen.dart';
+import 'screens/connecting_screen.dart';
 import 'screens/qr_list_screen.dart';
 import 'screens/scanner_screen.dart';
 import 'theme/app_theme.dart';
@@ -53,7 +55,11 @@ class _DentalAppState extends State<DentalApp> {
     home: ListenableBuilder(
       listenable: _controller,
       builder: (context, _) => PopScope(
-        canPop: _controller.screen == AppScreen.connect || _controller.screen == AppScreen.assistant,
+        canPop: switch (_controller.screen) {
+          AppScreen.connect || AppScreen.connecting => true,
+          AppScreen.assistant => _controller.leaving == null,
+          _ => false,
+        },
         onPopInvokedWithResult: (popped, _) {
           if (!popped) _back();
         },
@@ -88,7 +94,11 @@ class _DentalAppState extends State<DentalApp> {
     AppScreen.qrList => _controller.backToConnect(),
     AppScreen.cameraDenied => _controller.openQrList(),
     AppScreen.scanner => _controller.cancelScan(),
-    AppScreen.connect || AppScreen.assistant => null,
+    AppScreen.assistant => _controller.stay(),
+    AppScreen.chats when _controller.deleting != null => _controller.keepChat(),
+    AppScreen.chats when _controller.leaving != null => _controller.stay(),
+    AppScreen.chats => _controller.closeChats(),
+    AppScreen.connect || AppScreen.connecting => null,
   };
 
   Widget _screen() => switch (_controller.screen) {
@@ -96,6 +106,8 @@ class _DentalAppState extends State<DentalApp> {
     AppScreen.qrList => QrListScreen(controller: _controller),
     AppScreen.cameraDenied => CameraDeniedScreen(controller: _controller),
     AppScreen.scanner => ScannerScreen(controller: _controller, cameraView: widget.cameraView),
+    AppScreen.connecting => ConnectingScreen(controller: _controller),
     AppScreen.assistant => AssistantScreen(controller: _controller),
+    AppScreen.chats => ChatsScreen(controller: _controller),
   };
 }

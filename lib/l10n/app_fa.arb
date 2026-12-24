@@ -1155,6 +1155,18 @@
   "@mobileDemoBanner": {
     "description": "mobile.demo.banner"
   },
+  "mobileDemoChatsEmpty": "فهرست خالی",
+  "@mobileDemoChatsEmpty": {
+    "description": "mobile.demo.chats.empty"
+  },
+  "mobileDemoChatsFailed": "خواندن بعدی خطا بدهد",
+  "@mobileDemoChatsFailed": {
+    "description": "mobile.demo.chats.failed"
+  },
+  "mobileDemoChatsTitle": "فهرست گفت‌وگوها",
+  "@mobileDemoChatsTitle": {
+    "description": "mobile.demo.chats.title"
+  },
   "mobileDemoHint": "برای ورود: نام کاربری {username} و هر رمزی جز {password}.",
   "@mobileDemoHint": {
     "description": "mobile.demo.hint",
@@ -1171,6 +1183,14 @@
   "@mobileDemoLinkAppClosed": {
     "description": "mobile.demo.link.appClosed"
   },
+  "mobileDemoLinkBusy": "گفت‌وگو روی کامپیوتر در جریان است (۱۵ ثانیه)",
+  "@mobileDemoLinkBusy": {
+    "description": "mobile.demo.link.busy"
+  },
+  "mobileDemoLinkByComputer": "«قطع اتصال گوشی» روی کامپیوتر",
+  "@mobileDemoLinkByComputer": {
+    "description": "mobile.demo.link.byComputer"
+  },
   "mobileDemoLinkDrop": "قطع و وصل کوتاه (۵ ثانیه)",
   "@mobileDemoLinkDrop": {
     "description": "mobile.demo.link.drop"
@@ -1179,9 +1199,17 @@
   "@mobileDemoLinkDropWithReload": {
     "description": "mobile.demo.link.dropWithReload"
   },
+  "mobileDemoLinkGone": "گفت‌وگو روی کامپیوتر حذف شد",
+  "@mobileDemoLinkGone": {
+    "description": "mobile.demo.link.gone"
+  },
   "mobileDemoLinkLocked": "قفل شدن کامپیوتر",
   "@mobileDemoLinkLocked": {
     "description": "mobile.demo.link.locked"
+  },
+  "mobileDemoLinkLongDrop": "قطع بیش از ۲ دقیقه",
+  "@mobileDemoLinkLongDrop": {
+    "description": "mobile.demo.link.longDrop"
   },
   "mobileDemoLinkLost": "قطع اتصال و وصل نشدن دوباره",
   "@mobileDemoLinkLost": {
@@ -1673,6 +1701,10 @@
   "patientsAlertsSeveritiesWarning": "هشدار",
   "@patientsAlertsSeveritiesWarning": {
     "description": "patients.alerts.severities.warning"
+  },
+  "paymentsDeleteDialogConfirm": "حذف",
+  "@paymentsDeleteDialogConfirm": {
+    "description": "payments.deleteDialog.confirm"
   },
   "rolesPermissionsAiAppointmentsAutoCreate": "ثبت نوبت با دندان هوشمند بدون تأیید، وقتی همه‌چیز روشن است",
   "@rolesPermissionsAiAppointmentsAutoCreate": {

@@ -23,6 +23,9 @@ class AssistantCardView extends StatelessWidget {
 
   bool get _enabled => controller.canDecide;
 
+  /// The computer holds the card's buttons.
+  bool get _onComputer => controller.chat.busy;
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
@@ -113,22 +116,26 @@ class AssistantCardView extends StatelessWidget {
                 if (row.booking case final slot?) Text(_slotText(context, slot)),
                 if (row.warnings.isNotEmpty)
                   _Warning([for (final reason in row.warnings) context.message('assistant.reasons.$reason')].join(' ')),
-                OutlinedButton(
-                  key: ValueKey(row.token),
-                  onPressed: _enabled ? () => controller.decide(row.token, confirm: true) : null,
-                  child: Text(row.booking == null ? l.assistantCardsChooserChoose : l.assistantCardsChooserBook),
-                ),
+                if (!_onComputer)
+                  OutlinedButton(
+                    key: ValueKey(row.token),
+                    onPressed: _enabled ? () => controller.decide(row.token, confirm: true) : null,
+                    child: Text(row.booking == null ? l.assistantCardsChooserChoose : l.assistantCardsChooserBook),
+                  ),
               ],
             ),
           ),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: TextButton(
-            key: const Key('chooseNone'),
-            onPressed: _enabled ? () => controller.decide(card.noneToken, confirm: true) : null,
-            child: Text(l.assistantCardsChooserNone),
+        if (_onComputer)
+          _Note(l.mobileChatsCardOnComputer, icon: Icons.desktop_windows_outlined)
+        else
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              key: const Key('chooseNone'),
+              onPressed: _enabled ? () => controller.decide(card.noneToken, confirm: true) : null,
+              child: Text(l.assistantCardsChooserNone),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -159,50 +166,54 @@ class AssistantCardView extends StatelessWidget {
         _Details(patient: card.patient, current: card.current, proposed: card.proposed),
         if (card.clash case final clash?) _Clash(clash),
         if (card.lastSyncedAt case final at?) _NotChecked(at),
-        Row(
-          spacing: 8,
-          children: [
-            Expanded(
-              child: danger
-                  ? FilledButton(
-                      key: key,
-                      style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-                      onPressed: onConfirm,
-                      child: Text(label, textAlign: TextAlign.center),
-                    )
-                  // Booking over a clash is allowed but never the prominent choice.
-                  : card.clash != null
-                  ? OutlinedButton(
-                      key: key,
-                      onPressed: onConfirm,
-                      child: Text(label, textAlign: TextAlign.center),
-                    )
-                  : FilledButton(
-                      key: key,
-                      onPressed: onConfirm,
-                      child: Text(label, textAlign: TextAlign.center),
-                    ),
-            ),
-            Expanded(
-              child: OutlinedButton(
-                key: const Key('dismiss'),
-                onPressed: _enabled ? () => controller.decide(card.token, confirm: false) : null,
-                child: Text(danger ? l.assistantCardsConfirmBack : l.assistantCardsConfirmDismiss),
+        if (_onComputer)
+          _Note(l.mobileChatsCardOnComputer, icon: Icons.desktop_windows_outlined)
+        else ...[
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: danger
+                    ? FilledButton(
+                        key: key,
+                        style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+                        onPressed: onConfirm,
+                        child: Text(label, textAlign: TextAlign.center),
+                      )
+                    // Booking over a clash is allowed but never the prominent choice.
+                    : card.clash != null
+                    ? OutlinedButton(
+                        key: key,
+                        onPressed: onConfirm,
+                        child: Text(label, textAlign: TextAlign.center),
+                      )
+                    : FilledButton(
+                        key: key,
+                        onPressed: onConfirm,
+                        child: Text(label, textAlign: TextAlign.center),
+                      ),
+              ),
+              Expanded(
+                child: OutlinedButton(
+                  key: const Key('dismiss'),
+                  onPressed: _enabled ? () => controller.decide(card.token, confirm: false) : null,
+                  child: Text(danger ? l.assistantCardsConfirmBack : l.assistantCardsConfirmDismiss),
+                ),
+              ),
+            ],
+          ),
+          if (card.lastSyncedAt != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const Key('recheck'),
+                onPressed: _enabled ? () => controller.recheck(card.token) : null,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(l.assistantCardsConfirmRecheck),
               ),
             ),
-          ],
-        ),
-        if (card.lastSyncedAt != null)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              key: const Key('recheck'),
-              onPressed: _enabled ? () => controller.recheck(card.token) : null,
-              icon: const Icon(Icons.refresh, size: 18),
-              label: Text(l.assistantCardsConfirmRecheck),
-            ),
-          ),
-        if (card.action == CardAction.create) _Note(l.mobileAssistantCardNote),
+          if (card.action == CardAction.create) _Note(l.mobileAssistantCardNote),
+        ],
       ],
     );
   }
@@ -217,7 +228,7 @@ class AssistantCardView extends StatelessWidget {
         if (card.automatic) _Badge(l.assistantCardsDoneAutomatic),
         if (card.already) _Muted(l.assistantCardsDoneAlready),
         _Details(patient: card.patient, proposed: card.slot),
-        if ((card.undoToken, card.undoUntil) case (final token?, final until?))
+        if ((card.undoToken, card.undoUntil) case (final token?, final until?) when !_onComputer)
           UndoRow(key: ValueKey(token), until: until, onUndo: _enabled ? () => controller.undo(token) : null),
       ],
     );
@@ -300,9 +311,10 @@ class _Muted extends StatelessWidget {
 }
 
 class _Note extends StatelessWidget {
-  const _Note(this.text);
+  const _Note(this.text, {this.icon = Icons.info_outline});
 
   final String text;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -313,7 +325,7 @@ class _Note extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 3),
-          child: Icon(Icons.info_outline, size: 13, color: color),
+          child: Icon(icon, size: 13, color: color),
         ),
         Expanded(
           child: Text(text, style: TextStyle(fontSize: 12, height: 1.6, color: color)),

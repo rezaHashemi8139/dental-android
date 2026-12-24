@@ -19,3 +19,4 @@ mobile.connect.loginAgain
 mobile.connect.footer
 mobile.assistant.reconnectLine
 mobile.assistant.newShort
+payments.deleteDialog.confirm

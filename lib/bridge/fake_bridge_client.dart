@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
@@ -49,7 +50,24 @@ enum DemoTurn {
   conversationEnd,
 }
 
-enum DemoLink { offline, drop, dropWithReload, lost, appClosed, locked, replaced, roleRemoved, roleRemovedWhileAway }
+enum DemoLink {
+  offline,
+  drop,
+  longDrop,
+  dropWithReload,
+  lost,
+  appClosed,
+  locked,
+  replaced,
+  roleRemoved,
+  roleRemovedWhileAway,
+  byComputer,
+  busy,
+  gone,
+}
+
+/// How the next reading of the list ends.
+enum DemoChats { failed, empty }
 
 /// The invented people and lines the fake shows (from the locale in the app, so names are Persian there).
 class DemoPeople {
@@ -86,6 +104,16 @@ class DemoPeople {
   final String reply;
 }
 
+/// A conversation the pretended computer keeps.
+class _StoredChat {
+  _StoredChat(this.id, this.title, this.updatedAt, this.messages);
+
+  final String id;
+  final String title;
+  DateTime updatedAt;
+  final List<HistoryItem> messages;
+}
+
 /// Drives every state of the UI without a computer, until the Rust bridge is wired in. It opens no
 /// connection, and refuses to exist in a release build. The demo bar (lib/demo/) shows on every screen while this client is in use, and its list
 /// picks what happens next.
@@ -116,13 +144,17 @@ class FakeBridgeClient implements BridgeClient {
   static const undoTime = Duration(minutes: 5);
   static const offlineTime = Duration(seconds: 15);
   static const dropTime = Duration(seconds: 5);
-  static const backgroundTime = Duration(minutes: 2);
+
+  /// Longer than the phone keeps what it shows (FR-19).
+  static const longDropTime = Duration(minutes: 2, seconds: 15);
 
   /// As the computer: one more request at the same moment is refused.
   static const maxRequests = 8;
 
-  /// As the computer: the newest messages of a long conversation.
-  static const maxHistory = 100;
+  /// Messages of a conversation read at once, and rows of the list.
+  static const messagePage = 100;
+  static const chatPage = 20;
+  static const longChat = 250;
 
   /// Picking it from the list finds it locked meanwhile (AC-10).
   static const staleComputer = 'pc-2';
@@ -160,12 +192,30 @@ class FakeBridgeClient implements BridgeClient {
 
   /// The open session and its events; null when there is none.
   Session? _open;
+
+  /// What the computer keeps, newest activity first, and the one on the phone; null for an empty new one.
+  late final List<_StoredChat> _chats = [
+    for (var i = 1; i <= 26; i++)
+      _StoredChat(
+        'chat-$i',
+        // One without text has no title.
+        i == 4 ? '' : (i.isOdd ? people.request : people.reply),
+        DateTime.now().subtract(Duration(hours: 9 * i)),
+        _history,
+      ),
+  ];
+  _StoredChat? _chat;
+
+  /// The phone dropped its conversation while the link was down.
+  bool _forgotten = false;
+  bool _linkDown = false;
   StreamController<SessionEvent>? _events;
   Discovery _current = const Discovery(DiscoveryStatus.searching);
 
   DemoSearch search = DemoSearch.found;
   DemoLogin? nextLogin;
   DemoTurn nextTurn = DemoTurn.book;
+  DemoChats? nextChats;
 
   List<Computer> _listed = const [];
   int _searches = 0;
@@ -175,7 +225,6 @@ class FakeBridgeClient implements BridgeClient {
   Computer? _qrTarget;
   Timer? _qrTimer;
   final _linkTimers = <Timer>[];
-  Timer? _backgroundTimer;
   bool _visible = true;
   int _requests = 0;
   Completer<void>? _stop;
@@ -198,13 +247,11 @@ class FakeBridgeClient implements BridgeClient {
   Future<void> setVisible({required bool visible}) async {
     if (visible == _visible) return;
     _visible = visible;
-    _backgroundTimer?.cancel();
-    if (visible) {
-      if (_open == null) unawaited(searchAgain());
-      return;
+    if (!visible) {
+      _searches++;
+    } else if (_open == null) {
+      unawaited(searchAgain());
     }
-    _searches++;
-    if (_open != null) _backgroundTimer = Timer(backgroundTime, () => _endSession(EndReason.linkLost));
   }
 
   @override
@@ -238,9 +285,10 @@ class FakeBridgeClient implements BridgeClient {
         _wrongInARow = 0;
         return Connected(_connect(computers.first));
       case DemoLogin.withHistory:
-        return Connected(_connect(computers.first, history: _history));
+        return Connected(_connect(computers.first, chat: _chats.firstOrNull));
       case DemoLogin.withLongHistory:
-        return Connected(_connect(computers.first, history: _longHistory));
+        _chats.insert(0, _StoredChat('long', people.request, DateTime.now(), _longHistory));
+        return Connected(_connect(computers.first, chat: _chats.first));
       case DemoLogin.notOpen:
         return const Refused(RefusalReason.notOpen);
       case DemoLogin.wrongPassword:
@@ -270,18 +318,48 @@ class FakeBridgeClient implements BridgeClient {
   }
 
   /// A new session first ends the one before it (MC-10).
-  Session _connect(Computer computer, {List<HistoryItem> history = const []}) {
+  Session _connect(Computer computer, {_StoredChat? chat}) {
     _closeSession();
+    _chat = chat;
     final events = _events = StreamController<SessionEvent>();
     return _open = Session(
       events: events.stream,
       fullName: computer.fullName,
       hostname: computer.hostname,
-      history: history,
+      conversation: _view(),
     );
   }
 
   void _send(SessionEvent event) => _events?.add(event);
+
+  /// The conversation on the phone as the computer sends it.
+  ConversationView? _view({ConversationState state = ConversationState.open, List<AssistantEvent> live = const []}) =>
+      switch (_chat) {
+        final chat? => ConversationView(
+          id: chat.id,
+          state: state,
+          part: _part(chat, chat.messages.length + 1),
+          live: live,
+        ),
+        null => null,
+      };
+
+  static HistoryPart _part(_StoredChat chat, int before) {
+    final end = before - 1;
+    final start = max(0, end - messagePage);
+    return HistoryPart(messages: chat.messages.sublist(start, end), from: start + 1, more: start > 0);
+  }
+
+  void _show(_StoredChat? chat) {
+    _actions.clear();
+    _chat = chat;
+    _send(ConversationOpened(_view()));
+  }
+
+  _StoredChat _find(String id) => _chats.firstWhere(
+    (chat) => chat.id == id,
+    orElse: () => throw const BridgeFailure('assistant.errors.conversationNotFound'),
+  );
 
   void _endSession(EndReason reason) {
     _send(SessionEnded(reason));
@@ -294,8 +372,10 @@ class FakeBridgeClient implements BridgeClient {
       timer.cancel();
     }
     _linkTimers.clear();
-    _backgroundTimer?.cancel();
     _actions.clear();
+    _chat = null;
+    _forgotten = false;
+    _linkDown = false;
     unawaited(_events?.close());
     _events = null;
     _open = null;
@@ -303,7 +383,7 @@ class FakeBridgeClient implements BridgeClient {
   }
 
   List<HistoryItem> get _longHistory => [
-    for (var i = 0; i < maxHistory; i++)
+    for (var i = 0; i < longChat; i++)
       HistoryText(fromColleague: i.isEven, text: i.isEven ? people.request : List.filled(20, people.reply).join(' ')),
   ];
 
@@ -415,7 +495,15 @@ class FakeBridgeClient implements BridgeClient {
     const stopped = NoticeEvent('assistant.status.stopped');
     _stop = Completer<void>();
     _turns++;
-    if (text != null) emit(SentEvent(text));
+    if (text != null) {
+      if (_chat == null) _show(_StoredChat('chat-new-$_turns', text, DateTime.now(), []));
+      emit(SentEvent(text));
+      final chat = _chat!..messages.add(HistoryText(fromColleague: true, text: text, at: DateTime.now()));
+      chat.updatedAt = DateTime.now();
+      _chats
+        ..remove(chat)
+        ..insert(0, chat);
+    }
     for (final tool in ['search_patients', 'check_time']) {
       if (!await _pause()) return emit(stopped);
       emit(WorkingEvent(tool));
@@ -527,6 +615,10 @@ class FakeBridgeClient implements BridgeClient {
     }
     emit(CardEvent(callId, _done(action)));
     emit(TextEvent(people.reply));
+    _chat?.messages.addAll([
+      const HistoryCard(tool: 'create_appointment', outcome: 'succeeded'),
+      HistoryText(fromColleague: false, text: people.reply),
+    ]);
   });
 
   @override
@@ -546,7 +638,58 @@ class FakeBridgeClient implements BridgeClient {
   });
 
   @override
-  Future<void> newConversation() => _request((_) async => _actions.clear());
+  Future<void> newConversation() => _request((_) async {
+    await Future<void>.delayed(step);
+    _show(null);
+  });
+
+  @override
+  Future<ConversationPage> conversations({ListedConversation? after}) async {
+    await Future<void>.delayed(step);
+    final next = nextChats;
+    nextChats = null;
+    if (next == DemoChats.failed || _linkDown) throw BridgeFailure.unexpected;
+    if (next == DemoChats.empty) return const ConversationPage([]);
+    final from = after == null ? 0 : _chats.indexWhere((chat) => chat.id == after.id) + 1;
+    return ConversationPage([
+      for (final chat in _chats.skip(from).take(chatPage))
+        ListedConversation(id: chat.id, title: chat.title, updatedAt: chat.updatedAt),
+    ], more: from + chatPage < _chats.length);
+  }
+
+  @override
+  Future<void> openConversation(String id) => _request((_) async {
+    await Future<void>.delayed(step);
+    _show(_find(id));
+  });
+
+  @override
+  Future<HistoryPart> messagesBefore(String id, int before) async {
+    await Future<void>.delayed(step);
+    return _part(_find(id), before);
+  }
+
+  @override
+  Future<void> deleteConversation(String id) => _request((_) async {
+    await Future<void>.delayed(step);
+    final chat = _find(id);
+    _chats.remove(chat);
+    if (chat == _chat) _show(null);
+  });
+
+  @override
+  Future<void> forgetConversation() async {
+    _forgotten = true;
+    if (_linkDown) return;
+    await Future<void>.delayed(step);
+    _showForgotten();
+  }
+
+  void _showForgotten() {
+    if (!_forgotten) return;
+    _forgotten = false;
+    _send(ConversationOpened(_view()));
+  }
 
   @override
   Future<void> disconnect(Session session) async {
@@ -560,13 +703,15 @@ class FakeBridgeClient implements BridgeClient {
         _send(const ComputerOfflineChanged(offline: true));
         _after(offlineTime, () => _send(const ComputerOfflineChanged(offline: false)));
       case DemoLink.drop:
-        _drop(() => _send(const LinkChanged(reconnecting: false)));
+        _drop(_back);
+      case DemoLink.longDrop:
+        _drop(_back, after: longDropTime);
       case DemoLink.dropWithReload:
         _drop(() {
-          _send(ConversationReplaced(_history));
-          _send(const LinkChanged(reconnecting: false));
+          _forgotten = true;
+          _back();
         });
-      // The resume is refused: the 2 minutes are over, or the computer's app closed without a word.
+      // The computer does not know the session any more.
       case DemoLink.lost:
         _drop(() => _endSession(EndReason.linkLost));
       case DemoLink.appClosed:
@@ -579,12 +724,32 @@ class FakeBridgeClient implements BridgeClient {
         _endSession(EndReason.roleRemoved);
       case DemoLink.roleRemovedWhileAway:
         _drop(() => _endSession(EndReason.roleRemoved));
+      case DemoLink.byComputer:
+        _endSession(EndReason.byComputer);
+      case DemoLink.busy:
+        _chat ??= _chats.firstOrNull;
+        final card = CardEvent('call-computer', _confirm(CardAction.create));
+        _actions.clear();
+        _send(ConversationOpened(_view(state: ConversationState.busy, live: [card])));
+        _after(offlineTime, () => _send(ConversationOpened(_view())));
+      case DemoLink.gone:
+        _chat ??= _chats.firstOrNull;
+        _send(ConversationOpened(_view(state: ConversationState.gone)));
+        _chats.remove(_chat);
+        _chat = null;
     }
   }
 
-  void _drop(void Function() then) {
+  void _drop(void Function() then, {Duration after = dropTime}) {
+    _linkDown = true;
     _send(const LinkChanged(reconnecting: true));
-    _after(dropTime, then);
+    _after(after, then);
+  }
+
+  void _back() {
+    _linkDown = false;
+    _showForgotten();
+    _send(const LinkChanged(reconnecting: false));
   }
 
   void _after(Duration delay, void Function() then) => _linkTimers.add(Timer(delay, then));

@@ -166,22 +166,26 @@ class _ConnectScreenState extends State<ConnectScreen> {
                 ),
                 if (widget.qrLogin) ..._qrLogin(context, enabled: !busy && !blocked),
                 const SizedBox(height: 20),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Icon(Icons.lock_outline, size: 15, color: colors.mutedForeground),
+                for (final (icon, text) in [
+                  (Icons.info_outline, l.mobileConnectLoginAgain),
+                  (Icons.lock_outline, l.mobileConnectFooter),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Icon(icon, size: 15, color: colors.mutedForeground),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(text, style: TextStyle(fontSize: 13, height: 1.7, color: colors.mutedForeground)),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        l.mobileConnectFooter,
-                        style: TextStyle(fontSize: 13, height: 1.7, color: colors.mutedForeground),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
               ],
             ),
           ),
@@ -284,6 +288,7 @@ class _EndReasonLine extends StatelessWidget {
       EndReason.linkLost => l.mobileEndedLost,
       EndReason.replaced => l.mobileEndedReplaced,
       EndReason.roleRemoved => roleMessage(l),
+      EndReason.byComputer => l.mobileEndedByComputer,
     };
     return AlertBox(tone: AlertTone.info, icon: Icons.power_off_outlined, title: title);
   }

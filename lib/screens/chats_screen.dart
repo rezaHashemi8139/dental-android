@@ -59,9 +59,7 @@ class ChatsScreen extends StatelessWidget {
   /// What happened to the last tap, or why no conversation can be opened now.
   Widget? _notice(BuildContext context) {
     final l = context.l;
-    final stop = controller.running
-        ? StopButton(onPressed: controller.reconnecting ? null : controller.stop)
-        : null;
+    final stop = controller.running ? StopButton(onPressed: controller.reconnecting ? null : controller.stop) : null;
     if (controller.chatsNotice case final notice?) {
       final (tone, icon) = switch (notice.key) {
         'mobile.chats.gone' => (AlertTone.info, Icons.info_outline),
@@ -69,12 +67,7 @@ class ChatsScreen extends StatelessWidget {
         'assistant.errors.deleteWhileRunning' || 'mobile.chats.waitForTurn' => (AlertTone.warn, Icons.warning_amber),
         _ => (AlertTone.error, Icons.error_outline),
       };
-      return StatusLine(
-        tone: tone,
-        icon: icon,
-        action: stop,
-        child: Text(context.message(notice.key, notice.values)),
-      );
+      return StatusLine(tone: tone, icon: icon, action: stop, child: Text(context.message(notice.key, notice.values)));
     }
     if (controller.reconnecting) {
       return StatusLine(tone: AlertTone.warn, icon: Icons.wifi_off, child: Text(l.mobileAssistantReconnectLine));
@@ -433,35 +426,9 @@ class _DeleteQuestion extends StatelessWidget {
       children: [
         Text(l.assistantDeleteDialogDescription(title: short), style: const TextStyle(fontSize: 15, height: 1.85)),
         if (card)
-          StatusLine(
-            tone: AlertTone.warn,
-            icon: Icons.warning_amber,
-            child: Text(l.assistantDeleteDialogWaitingCard),
-          ),
+          StatusLine(tone: AlertTone.warn, icon: Icons.warning_amber, child: Text(l.assistantDeleteDialogWaitingCard)),
         if (controller.reconnecting)
           StatusLine(tone: AlertTone.warn, icon: Icons.wifi_off, child: Text(l.mobileAssistantReconnectLine)),
-      ],
-    );
-  }
-}
-
-/// Before another conversation is opened while a card waits: the card closes and nothing is recorded.
-class LeaveQuestion extends StatelessWidget {
-  const LeaveQuestion({super.key, required this.controller});
-
-  final AppController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l;
-    final starts = controller.leaving?.to == null;
-    return Question(
-      title: starts ? l.assistantNewConversation : l.mobileChatsLeaveCard,
-      confirm: starts ? l.assistantNewConversation : l.mobileChatsLeaveCard,
-      onConfirm: controller.canLeave ? controller.leaveCard : null,
-      onCancel: controller.stay,
-      children: [
-        StatusLine(tone: AlertTone.warn, icon: Icons.warning_amber, child: Text(l.mobileChatsCardCloses)),
       ],
     );
   }

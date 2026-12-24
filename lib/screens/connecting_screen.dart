@@ -119,10 +119,7 @@ class _Avatar extends StatelessWidget {
       radius: 28,
       backgroundColor: AppColors.brandEnd,
       foregroundColor: AppColors.onBrand,
-      child: Text(
-        name.characters.firstOrNull ?? '',
-        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
-      ),
+      child: Text(name.characters.firstOrNull ?? '', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
     ),
   );
 }

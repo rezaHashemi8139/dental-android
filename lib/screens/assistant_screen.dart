@@ -1,12 +1,16 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app_controller.dart';
 import '../assistant/chat_state.dart';
+import '../bridge/assistant_models.dart';
 import '../format/date_text.dart';
 import '../theme/app_theme.dart';
 import '../widgets/assistant_card.dart';
 import '../widgets/common.dart';
 import '../widgets/message_box.dart';
+import '../widgets/question.dart';
 
 /// «دندان هوشمند» on the phone: one conversation in the colleague's session on the computer (FR-21). Camera,
 /// gallery and microphone are absent until the computer's assistant takes them (D-088).
@@ -21,10 +25,7 @@ class AssistantScreen extends StatefulWidget {
 
 class _AssistantScreenState extends State<AssistantScreen> {
   final _scroll = ScrollController();
-  final _text = TextEditingController();
-  late ChatState _shown = _controller.chat;
-  late bool _wasRunning = _controller.running;
-  late int _sent = _controller.sentCount;
+  late Object _shown = _newest;
 
   AppController get _controller => widget.controller;
 
@@ -32,77 +33,104 @@ class _AssistantScreenState extends State<AssistantScreen> {
   void initState() {
     super.initState();
     _controller.addListener(_onChange);
-    _scrollToEnd();
+    _scroll.addListener(_readOlder);
+    _readOlder();
   }
 
   @override
   void dispose() {
     _controller.removeListener(_onChange);
     _scroll.dispose();
-    _text.dispose();
     super.dispose();
   }
 
-  void _onChange() {
-    // The box empties once the computer took the text, so an ended conversation keeps it (desktop AC-83).
-    if (_controller.sentCount != _sent) {
-      _sent = _controller.sentCount;
-      if (_sent > 0) _text.clear();
-    }
-    if (_controller.chat.items.length != _shown.items.length ||
-        _controller.chat.ended != _shown.ended ||
-        _controller.running != _wasRunning) {
-      _scrollToEnd();
-    }
-    _shown = _controller.chat;
-    _wasRunning = _controller.running;
+  /// What is at the end of the conversation; earlier messages do not change it.
+  Object get _newest {
+    final chat = _controller.chat;
+    return (chat.conversation, chat.items.lastOrNull?.id, chat.state, _controller.running);
   }
 
-  void _scrollToEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (_scroll.hasClients && !_controller.chat.isEmpty) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+  void _onChange() {
+    if (_newest != _shown) {
+      _shown = _newest;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+      });
+    }
+    _readOlder();
+  }
+
+  /// Reads earlier messages when the colleague comes near the top, or when they do not fill the screen. After a
+  /// failure only the button tries again.
+  void _readOlder() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!_scroll.hasClients || _controller.olderFailed) return;
+    final position = _scroll.position;
+    if (position.maxScrollExtent - position.pixels < position.viewportDimension) unawaited(_controller.loadOlder());
   });
 
   @override
   Widget build(BuildContext context) {
     final session = _controller.session;
     if (session == null) return const SizedBox.shrink();
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            _Header(controller: _controller),
-            Expanded(
-              // A plain column, not a lazy list: the end is then exact, and a conversation is short.
-              child: SingleChildScrollView(
-                controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 10,
-                  children: _conversation(context),
-                ),
+    final chat = _controller.chat;
+    final asking = _controller.leaving != null;
+    return Stack(
+      children: [
+        ExcludeFocus(
+          excluding: asking,
+          child: Scaffold(
+            body: SafeArea(
+              child: Column(
+                children: [
+                  _Header(controller: _controller),
+                  Expanded(
+                    child: LayoutBuilder(
+                      // Measured from its end: it opens at the newest message, and earlier ones do not move it.
+                      // A plain column, not a lazy list, whose guessed heights would.
+                      builder: (context, box) => SingleChildScrollView(
+                        controller: _scroll,
+                        reverse: true,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(minHeight: box.maxHeight),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 10,
+                              children: _conversation(context),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (chat.ended || chat.busy)
+                    ReadOnlyBand(controller: _controller)
+                  else
+                    MessageBox(controller: _controller),
+                ],
               ),
             ),
-            MessageBox(controller: _controller, text: _text),
-          ],
+          ),
         ),
-      ),
+        if (asking) LeaveQuestion(controller: _controller),
+      ],
     );
   }
 
   List<Widget> _conversation(BuildContext context) {
     final chat = _controller.chat;
-    if (chat.isEmpty && !_controller.running && !chat.ended) {
-      return [_Welcome(controller: _controller, onExample: (text) => _text.text = text)];
+    if (chat.isEmpty && !_controller.running && chat.state == ConversationState.open) {
+      return [_Welcome(controller: _controller, onExample: (text) => _controller.draft.text = text)];
     }
     // While a tool runs, its line is the spinner below.
     final hideLastStep = _controller.running && chat.working != null && chat.items.lastOrNull is StepLine;
     final items = hideLastStep ? chat.items.sublist(0, chat.items.length - 1) : chat.items;
     return [
+      if (chat.more) _Older(controller: _controller),
       for (final item in items)
         Semantics(key: ValueKey(item.id), container: true, liveRegion: item == items.last, child: _line(context, item)),
       if (_controller.running) _Working(tool: chat.working),
-      if (chat.ended) _Ended(controller: _controller),
     ];
   }
 
@@ -133,7 +161,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
   }
 }
 
-/// Whose session and which computer (FR-6), or the reconnect line (FR-19).
+/// Whose session and which computer (FR-6), or that it is connecting again (FR-19).
 class _Header extends StatelessWidget {
   const _Header({required this.controller});
 
@@ -180,7 +208,7 @@ class _Header extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: name.copyWith(color: colors.warnForeground),
                         ),
-                        Text(session.fullName, maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                        HostnameText(session.hostname, style: small),
                       ]
                     : [
                         Text(session.fullName, maxLines: 1, overflow: TextOverflow.ellipsis, style: name),
@@ -194,21 +222,90 @@ class _Header extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(
-            key: const Key('newConversation'),
-            onPressed: controller.canDecide && !controller.chat.isEmpty ? controller.newConversation : null,
-            tooltip: l.assistantNewConversation,
-            constraints: const BoxConstraints(minWidth: touchTarget, minHeight: touchTarget),
-            icon: const Icon(Icons.add_comment_outlined, size: 20),
+          _HeaderButton(
+            key: const Key('chats'),
+            icon: Icons.history,
+            label: l.mobileChatsOpen,
+            onPressed: controller.reconnecting ? null : controller.openChats,
           ),
-          TextButton.icon(
+          _HeaderButton(
+            key: const Key('newConversation'),
+            icon: Icons.add_comment_outlined,
+            label: l.mobileAssistantNewShort,
+            name: l.assistantNewConversation,
+            onPressed: controller.canLeave && !controller.chat.isEmpty ? controller.newConversation : null,
+          ),
+          _HeaderButton(
             key: const Key('disconnect'),
-            style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 10)),
+            icon: Icons.power_off_outlined,
+            label: l.mobileAssistantDisconnect,
             onPressed: controller.disconnect,
-            icon: const Icon(Icons.power_off_outlined, size: 18),
-            label: Text(l.mobileAssistantDisconnect, style: const TextStyle(fontSize: 14)),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// An icon with its name under it.
+class _HeaderButton extends StatelessWidget {
+  const _HeaderButton({super.key, required this.icon, required this.label, this.name, required this.onPressed});
+
+  final IconData icon;
+  final String label;
+
+  /// For screen readers, when the label is short.
+  final String? name;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    style: TextButton.styleFrom(
+      minimumSize: const Size(46, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      foregroundColor: AppColors.of(context).foreground,
+    ),
+    onPressed: onPressed,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 3,
+      children: [
+        Icon(icon, size: 19),
+        // Larger text would push the name out of the header.
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: Text(label, semanticsLabel: name, style: const TextStyle(fontSize: 12, height: 1.3)),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Above the first message while the computer has earlier ones (FR-33).
+class _Older extends StatelessWidget {
+  const _Older({required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    return SizedBox(
+      height: touchTarget,
+      child: Center(
+        child: controller.olderFailed
+            ? OutlinedButton.icon(
+                key: const Key('retryOlder'),
+                onPressed: controller.reconnecting ? null : controller.loadOlder,
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(l.assistantRetry),
+              )
+            : controller.loadingOlder
+            ? Semantics(
+                label: l.mobileChatsReading,
+                child: SmallSpinner(color: AppColors.of(context).mutedForeground),
+              )
+            : null,
       ),
     );
   }
@@ -307,7 +404,7 @@ class _UserBubble extends StatelessWidget {
       children: [
         if (line.at case final at?)
           Text(
-            DateText(context.l).time(at),
+            DateText(context.l).moment(at),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: colors.mutedForeground),
           ),
@@ -327,10 +424,17 @@ class _UserBubble extends StatelessWidget {
                   bottomEnd: round,
                 ),
               ),
-              child: Text(
-                line.text,
-                semanticsLabel: '${context.l.mobileAssistantYou} ${line.text}',
-                style: const TextStyle(height: 1.7),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    line.text,
+                    semanticsLabel: '${context.l.mobileAssistantYou} ${line.text}',
+                    style: const TextStyle(height: 1.7),
+                  ),
+                  if (line.photos > 0) _Photos(line.photos),
+                ],
               ),
             ),
           ),
@@ -338,6 +442,23 @@ class _UserBubble extends StatelessWidget {
       ],
     );
   }
+}
+
+/// How many photos went with a message. The photos themselves stay on the computer.
+class _Photos extends StatelessWidget {
+  const _Photos(this.number);
+
+  final int number;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 6,
+    children: [
+      const Icon(Icons.image_outlined, size: 15),
+      Text(context.l.mobileChatsPhotos(number: '$number'), style: const TextStyle(fontSize: 13, height: 1.7)),
+    ],
+  );
 }
 
 /// The assistant's reply: plain text only, never Markdown, links or images (AC-22).
@@ -414,36 +535,6 @@ class _Working extends StatelessWidget {
               tool == null ? context.l.assistantThinking : context.message('assistant.working.$tool'),
               style: const TextStyle(fontSize: 13, height: 1.7),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The conversation expired (desktop FR-16).
-class _Ended extends StatelessWidget {
-  const _Ended({required this.controller});
-
-  final AppController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: colors.muted, borderRadius: BorderRadius.circular(14)),
-      child: Column(
-        spacing: 10,
-        children: [
-          Icon(Icons.schedule, color: colors.mutedForeground),
-          Text(context.l.assistantEnded, style: const TextStyle(fontWeight: FontWeight.w500)),
-          FilledButton.icon(
-            key: const Key('startNew'),
-            onPressed: controller.canDecide ? controller.newConversation : null,
-            icon: const Icon(Icons.add_comment_outlined, size: 18),
-            label: Text(context.l.assistantStartNew),
           ),
         ],
       ),

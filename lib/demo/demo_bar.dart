@@ -89,14 +89,20 @@ class _DemoSheet extends StatelessWidget {
             AppScreen.scanner => [
               _group(context, 'scan', DemoScan.values, (scan, _) => controller.submitScan(scan.name)),
             ],
-            AppScreen.assistant => [
-              _group(context, 'turn', DemoTurn.values, _turn),
-              _group(context, 'link', DemoLink.values, (link, _) => fake.playLink(link)),
-            ],
+            AppScreen.assistant => [_group(context, 'turn', DemoTurn.values, _turn), _link(context)],
+            AppScreen.connecting => [_link(context)],
+            AppScreen.chats => [_group(context, 'chats', DemoChats.values, _chats), _link(context)],
           },
         ],
       ),
     );
+  }
+
+  Widget _link(BuildContext context) => _group(context, 'link', DemoLink.values, (link, _) => fake.playLink(link));
+
+  void _chats(DemoChats chats, String _) {
+    fake.nextChats = chats;
+    unawaited(controller.loadChats());
   }
 
   void _search(DemoSearch search, String _) {
