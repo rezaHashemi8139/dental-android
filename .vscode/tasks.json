@@ -1,0 +1,26 @@
+{
+    // Project tasks. Run with Ctrl+Shift+P > "Tasks: Run Task", or Ctrl+Shift+B for the build.
+    "version": "2.0.0",
+    "options": {
+        "cwd": "${workspaceFolder}"
+    },
+    "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": true
+    },
+    "tasks": [
+        {
+            "label": "build: android",
+            "detail": "The signed personal app, into build/dental-mobile-personal-release-arm64.apk (tool/build_personal.dart)",
+            "type": "shell",
+            "command": "dart",
+            "args": ["run", "tool/build_personal.dart", "--signing-key", ".local/signing-key"],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        }
+    ]
+}

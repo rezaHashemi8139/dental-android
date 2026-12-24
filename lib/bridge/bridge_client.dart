@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'assistant_models.dart';
 
-/// The phone's only door to the clinic computers. The real implementation is the Rust bridge
-/// (flutter_rust_bridge); [FakeBridgeClient] drives every state for the UI. Everything that protects
+/// The phone's only door to the clinic computers. The real implementation is LanBridgeClient
+/// (lib/bridge/link/); [FakeBridgeClient] drives every state for the UI. Everything that protects
 /// the colleague (certificate checks, the signed username match, QR fingerprints, attempt limits, the
 /// resume secret) happens behind this interface, never in the UI. See docs/bridge-interface.md.
 ///

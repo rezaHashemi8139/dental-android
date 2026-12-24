@@ -1,0 +1,645 @@
+// One connected session: carries requests to the computer and hands what comes back to the screens, until either side ends
+// it. A dropped link does not end it: while the app is on screen the session comes back by itself, for as long as it takes
+// (FR-19), with a secret that lives only here. After an end nothing of it reaches the screens any more (MC-10).
+import 'dart:async';
+import 'dart:math';
+import 'dart:typed_data';
+
+import '../../platform/elapsed_clock.dart';
+import '../assistant_models.dart';
+import '../bridge_client.dart';
+import '../bridge_json.dart';
+import 'computers.dart';
+import 'link.dart';
+import 'link_error.dart';
+
+const _pingEvery = Duration(seconds: 10);
+
+/// The computer answers every ping: silent this long, the link is gone.
+const _silenceLimit = Duration(seconds: 30);
+
+/// Back on screen, the link has this long to prove that it still works.
+const proofTime = Duration(seconds: 3);
+
+/// How often a quiet link looks at the clock.
+const _poll = Duration(milliseconds: 500);
+const _frameTime = Duration(seconds: 15);
+
+/// After this long in the background the link is closed: it would only cost battery. Android cuts it anyway.
+const hiddenLimit = Duration(seconds: 120);
+
+/// The longest wait between two tries to come back; the first one is at once.
+const _maxWait = Duration(seconds: 5);
+
+/// Refusing the resume secret; the older one may still work (RC-5).
+const _lost = 'mobile.ended.lost';
+
+/// The computer never got it, so nothing was done (FR-121).
+const notArrived = BridgeFailure('mobile.errors.notArrived');
+
+/// Looks for the session's computer at these addresses, the first being where it was last.
+typedef Reach = Future<Reached> Function(List<Address> addresses);
+
+/// What only shows something: asked again by whoever still wants it.
+const _reading = {'conversations', 'messages', 'open', 'delete', 'dropAttachments'};
+
+/// Whoever waits for the end of a request, and what it read so far.
+class _Asked {
+  _Asked([this.onProgress]);
+
+  final Completer<Object?> _end = Completer();
+  final void Function(int bytes)? onProgress;
+  Object? read;
+
+  Future<Object?> get end => _end.future;
+
+  void done() => _end.complete(read);
+
+  void fail(BridgeFailure failure) => _end.completeError(failure);
+}
+
+class _Pending {
+  const _Pending(this.id, this.asked, {required this.reads, this.then});
+
+  final int id;
+
+  /// Null: asked by this session.
+  final _Asked? asked;
+  final bool reads;
+
+  /// The first message, for the conversation this request starts.
+  final Json? then;
+}
+
+/// A photo or recording on its way.
+class _Upload {
+  _Upload(this.id, this.data);
+
+  /// The request that announced it.
+  final int id;
+  final Uint8List data;
+  int sent = 0;
+  int received = 0;
+
+  /// The next piece, unless enough are on their way.
+  Uint8List? nextPiece() {
+    if (sent == data.length || sent - received >= piecesAhead * pieceBytes) return null;
+    final start = sent;
+    sent = min(start + pieceBytes, data.length);
+    return Uint8List.sublistView(data, start, sent);
+  }
+}
+
+/// The computer's `connected` frame. Reading a frame of another shape throws.
+class _Connected {
+  _Connected(Json json)
+    : secret = json['resumeSecret'],
+      resumed = json['resumed'],
+      lastSeq = json['lastSeq'],
+      lastRequest = json['lastRequest'],
+      running = {...(json['running'] as List).cast<int>()},
+      status = _Status(json),
+      conversation = conversationFrom(json['conversation'], mayCreatePatients: json['canCreatePatients']);
+
+  final String secret;
+
+  /// The phone keeps its screen, and the frames it missed follow. Otherwise it shows [conversation].
+  final bool resumed;
+
+  /// The last numbered frame that [conversation] or the phone's screen has already.
+  final int lastSeq;
+
+  /// The last request the computer took from this phone, 0 for none, and those of them not ended yet.
+  final int lastRequest;
+  final Set<int> running;
+  final _Status status;
+  final ConversationView? conversation;
+}
+
+class _Status {
+  _Status(Json json)
+    : offline = json['offline'],
+      mayCreatePatients = json['canCreatePatients'],
+      media = mediaFrom(json);
+
+  final bool offline;
+  final bool mayCreatePatients;
+  final MediaAccess media;
+}
+
+class PhoneSession {
+  /// Serves the link of [loggedIn] from now on. [hiddenSince]: the app is in the background already, since then by [clock].
+  /// Throws, with the link closed, when the computer's answer has another shape.
+  factory PhoneSession(
+    LoggedIn loggedIn, {
+    required ElapsedClock clock,
+    required Reach reach,
+    required void Function(PhoneSession session) onLink,
+    required void Function(PhoneSession session) onEnd,
+    Duration? hiddenSince,
+  }) {
+    try {
+      final connected = _Connected(loggedIn.connected);
+      return PhoneSession._(loggedIn.computer, connected, clock, reach, onLink, onEnd, hiddenSince);
+    } catch (_) {
+      loggedIn.computer.link.destroy();
+      throw BridgeFailure.unexpected;
+    }
+  }
+
+  PhoneSession._(
+    OpenComputer computer,
+    _Connected connected,
+    this._clock,
+    this._reach,
+    this._onLink,
+    this._onEnd,
+    this._hiddenSince,
+  ) : _addresses = [computer.address],
+      _link = computer.link,
+      _secret = connected.secret,
+      _lastSeq = connected.lastSeq,
+      _mayCreatePatients = connected.status.mayCreatePatients,
+      _conversation = _idOf(connected.conversation) {
+    session = Session(
+      events: _events.stream,
+      fullName: computer.certificate.fullName,
+      hostname: computer.hostname,
+      media: connected.status.media,
+      conversation: connected.conversation,
+      computerOffline: connected.status.offline,
+    );
+    unawaited(_serve(computer.link));
+  }
+
+  final ElapsedClock _clock;
+  final Reach _reach;
+
+  /// [reconnecting] changed.
+  final void Function(PhoneSession session) _onLink;
+
+  /// The session is over, however it ended. Called once.
+  final void Function(PhoneSession session) _onEnd;
+
+  /// What the screens get of it.
+  late final Session session;
+  final _events = StreamController<SessionEvent>();
+  bool _over = false;
+
+  /// Null while the link is down.
+  Link? _link;
+
+  /// The conversation on screen; null until the first message starts one.
+  String? _conversation;
+  bool _mayCreatePatients;
+
+  /// The number of the last request sent; the computer knows them by it, on every link.
+  int _lastRequest = 0;
+
+  /// Requests without an answer yet, in the order they were sent.
+  List<_Pending> _pending = [];
+
+  /// Those of an earlier link that ended meanwhile: whatever is kept of them comes before the next pong.
+  List<int> _settling = [];
+
+  /// What is on its way to the computer, one at a time.
+  _Upload? _upload;
+
+  /// For the next link, and the one before it until the computer proved that it counts no more (RC-5).
+  String _secret;
+  String? _olderSecret;
+
+  /// The last numbered frame.
+  int _lastSeq;
+
+  /// The screens dropped what they showed: no events until the conversation came anew.
+  bool _needsConversation = false;
+  Duration? _hiddenSince;
+
+  /// Back on screen: the link must prove itself.
+  bool _probe = false;
+
+  /// Something changed that is worth a try at once.
+  bool _woken = false;
+  List<Address> _addresses;
+  Completer<void> _change = Completer();
+
+  bool get reconnecting => !_over && _link == null;
+
+  // What the screens ask.
+
+  /// Sends a request; completes with what it read when it ended or waits for a card's button. Throws [BridgeFailure].
+  Future<Object?> request(Json frame) {
+    final asked = _Asked();
+    if (frame['type'] == 'send' && _conversation == null) {
+      _ask(asked, const {'type': 'newConversation'}, then: frame);
+    } else {
+      _ask(asked, frame);
+    }
+    return asked.end;
+  }
+
+  /// Sends a photo or recording ahead of the message it belongs to, one at a time. It never survives its link: the colleague
+  /// sends again.
+  Future<void> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress}) {
+    final asked = _Asked(onProgress);
+    final link = _link;
+    if (_over || _upload != null) {
+      asked.fail(BridgeFailure.unexpected);
+    } else if (link == null) {
+      asked.fail(notArrived);
+    } else {
+      final id = _number(asked, reads: true);
+      _upload = _Upload(id, data);
+      link.send({'id': id, 'type': 'attach', 'kind': kind.name, 'size': data.length});
+      _sendPieces(link);
+    }
+    return asked.end;
+  }
+
+  /// The colleague stopped, or a part of the message failed: the computer forgets what was attached. The attachment on its
+  /// way fails with [BridgeFailure.stopped].
+  void dropAttachments() {
+    if (_upload case _Upload(:final id)) _answered(id)?.asked?.fail(BridgeFailure.stopped);
+    _ask(null, const {'type': 'dropAttachments'});
+  }
+
+  /// The app went to the background or came back.
+  void setVisible({required bool visible}) {
+    _hiddenSince = visible ? null : _clock();
+    _probe = _woken = visible;
+    _changed();
+  }
+
+  /// Where computers were found on the network now: this one may have another address.
+  void setAddresses(List<Address> found) {
+    final home = _addresses.first;
+    _addresses = [home, ...found.where((address) => address != home)];
+    _woken = true;
+    _changed();
+  }
+
+  /// The screens dropped everything they showed: the conversation comes anew, on this link or with the next one.
+  void forgetConversation() {
+    _needsConversation = true;
+    if (_link != null) _readConversation();
+  }
+
+  /// Ends the session without telling the screens, which asked for it.
+  void disconnect() => _end(null);
+
+  // The end.
+
+  void _end(EndReason? reason) {
+    if (_over) return;
+    _over = true;
+    if (reason != null) _events.add(SessionEnded(reason));
+    unawaited(_events.close());
+    final waiting = _pending;
+    _pending = [];
+    _settling = [];
+    _upload = null;
+    _secret = '';
+    _olderSecret = null;
+    final link = _link;
+    _link = null;
+    if (link != null) unawaited(link.closeAfter(_goodbye));
+    _changed();
+    _onEnd(this);
+    for (final request in waiting) {
+      request.asked?.fail(BridgeFailure.unexpected);
+    }
+  }
+
+  static const _goodbye = {'id': 0, 'type': 'disconnect'};
+
+  // Requests.
+
+  /// The number of a request that goes out now.
+  int _number(_Asked? asked, {required bool reads, Json? then}) {
+    _pending.add(_Pending(++_lastRequest, asked, reads: reads, then: then));
+    return _lastRequest;
+  }
+
+  void _ask(_Asked? asked, Json frame, {Json? then}) {
+    if (_over) return asked?.fail(BridgeFailure.unexpected);
+    final link = _link;
+    if (link == null) return asked?.fail(notArrived);
+    final id = _number(asked, reads: _reading.contains(frame['type']), then: then);
+    link.send({'id': id, ...frame});
+  }
+
+  void _ping() => _link?.send(const {'id': 0, 'type': 'ping'});
+
+  void _sendPieces(Link link) {
+    final upload = _upload;
+    if (upload == null) return;
+    for (var piece = upload.nextPiece(); piece != null; piece = upload.nextPiece()) {
+      link.sendPiece(upload.id, piece);
+    }
+  }
+
+  /// The computer has [bytes] of the attachment of request [request].
+  void _received(int request, int bytes) {
+    final upload = _upload;
+    if (upload == null || upload.id != request) return;
+    upload.received = min(bytes, upload.sent);
+    if (_link case final link?) _sendPieces(link);
+    _asked(request)?.onProgress?.call(bytes);
+  }
+
+  _Asked? _asked(int request) => _pending.where((pending) => pending.id == request).firstOrNull?.asked;
+
+  /// Takes a request out that has its answer now; null when it had one.
+  _Pending? _answered(int request) {
+    if (_upload?.id == request) _upload = null;
+    final index = _pending.indexWhere((pending) => pending.id == request);
+    return index < 0 ? null : _pending.removeAt(index);
+  }
+
+  /// Request [request] is done; the first message goes into the conversation it started.
+  void _settle(int request) {
+    final pending = _answered(request);
+    if (pending?.then case final firstMessage?) {
+      _ask(pending!.asked, firstMessage);
+    } else {
+      pending?.asked?.done();
+    }
+  }
+
+  // The conversation.
+
+  static String? _idOf(ConversationView? conversation) =>
+      conversation?.state == ConversationState.gone ? null : conversation?.id;
+
+  /// Asks for the conversation on screen again; without one there is nothing to wait for.
+  void _readConversation() {
+    if (_conversation case final conversation?) {
+      _ask(null, {'type': 'open', 'conversation': conversation});
+    } else {
+      _show(null);
+    }
+  }
+
+  void _show(ConversationView? conversation) {
+    _conversation = _idOf(conversation);
+    _needsConversation = false;
+    _events.add(ConversationOpened(conversation));
+  }
+
+  void _tellStatus(_Status status) {
+    _mayCreatePatients = status.mayCreatePatients;
+    _events
+      ..add(ComputerOfflineChanged(offline: status.offline))
+      ..add(MediaAccessChanged(status.media));
+  }
+
+  // The links.
+
+  Future<void> _serve(Link link) async {
+    EndReason reason;
+    try {
+      reason = await _serveLinks(link);
+    } catch (_) {
+      reason = EndReason.linkLost;
+    }
+    _end(reason);
+  }
+
+  /// Reads links until the session is over; returns why.
+  Future<EndReason> _serveLinks(Link link) async {
+    while (true) {
+      final reason = await _serveLink(link);
+      if (reason != null) return reason;
+      _linkDropped(link);
+      final (next, over) = await _comeBack();
+      if (next == null) return over;
+      link = next;
+    }
+  }
+
+  /// Reads one link; null when it dropped.
+  Future<EndReason?> _serveLink(Link link) async {
+    var pinged = _clock(), heard = pinged;
+    Duration? mustAnswerBy;
+    while (true) {
+      if (_over) return EndReason.linkLost;
+      if (_hiddenSince case final since? when _clock() - since >= hiddenLimit) return null;
+      final probe = _probe;
+      _probe = false;
+      if (probe) mustAnswerBy = _clock() + proofTime;
+      if (probe || _clock() - pinged >= _pingEvery) {
+        _ping();
+        pinged = _clock();
+      }
+      try {
+        // First what arrived while the phone slept: it may say why the session ended.
+        if (!await link.wait(_poll)) {
+          final now = _clock();
+          if (now - heard > _silenceLimit || (mustAnswerBy != null && now >= mustAnswerBy)) return null;
+          continue;
+        }
+        final frame = await link.receive(_frameTime);
+        if (_over) return EndReason.linkLost;
+        heard = _clock();
+        mustAnswerBy = null;
+        if (_take(frame) case final reason?) return reason;
+      } on LinkBroken {
+        return null;
+      } catch (_) {
+        // Not a frame this app knows: it must not come again.
+        _needsConversation = true;
+        return null;
+      }
+    }
+  }
+
+  /// Handles one frame; the reason when it ends the session. Throws when it has another shape.
+  EndReason? _take(Json frame) {
+    final String type = frame['type'];
+    final int? seq = frame['seq'];
+    if (seq != null) {
+      // Answers may come twice; the first one settles the request.
+      if (seq <= _lastSeq && type != 'done' && type != 'failed') return null;
+      _lastSeq = max(_lastSeq, seq);
+    }
+    switch (type) {
+      case 'assistant':
+        if (!_needsConversation && _conversation != null && frame['conversation'] == _conversation) {
+          _events.add(AssistantUpdate(eventFrom(frame['event'], mayCreatePatients: _mayCreatePatients)));
+        }
+      case 'conversation':
+        _show(conversationFrom(frame, mayCreatePatients: _mayCreatePatients));
+      case 'conversations':
+        final page = pageFrom(frame);
+        _asked(frame['request'])?.read = page;
+      case 'messages':
+        final part = partFrom(frame);
+        _asked(frame['request'])?.read = part;
+      case 'done':
+        _settle(frame['request']);
+      case 'failed':
+        final failure = failureFrom(frame['message']);
+        final pending = _answered(frame['request']);
+        if (pending == null) return null;
+        if (pending.asked case final asked?) {
+          asked.fail(failure);
+        } else {
+          // What the session itself asked for: the next link starts afresh.
+          _needsConversation = true;
+          _link?.destroy();
+        }
+      case 'connectivity':
+        _tellStatus(_Status(frame));
+      case 'received':
+        _received(frame['request'], frame['bytes']);
+      case 'ended':
+        return _endReason(_keyOf(frame));
+      case 'pong':
+        _olderSecret = null;
+        final settled = _settling;
+        _settling = [];
+        settled.forEach(_settle);
+      // Before a session only.
+      case 'welcome' || 'qrShown' || 'refused' || 'connected':
+        return EndReason.linkLost;
+      default:
+        throw const LinkRefused('unknown frame');
+    }
+    return null;
+  }
+
+  static String? _keyOf(Json frame) => switch (frame['message']) {
+    {'key': final String key} => key,
+    _ => null,
+  };
+
+  static EndReason _endReason(String? key) => switch (key) {
+    'mobile.ended.locked' => EndReason.computerSessionEnded,
+    'mobile.ended.replaced' => EndReason.replaced,
+    'mobile.ended.byComputer' => EndReason.byComputer,
+    'mobile.errors.roleNotAllowed' => EndReason.roleRemoved,
+    _ => EndReason.linkLost,
+  };
+
+  void _linkDropped(Link link) {
+    link.destroy();
+    if (_over) return;
+    _link = null;
+    final reads = _pending.where((pending) => pending.reads).toList();
+    _pending = _pending.where((pending) => !pending.reads).toList();
+    _upload = null;
+    _events.add(const LinkChanged(reconnecting: true));
+    _onLink(this);
+    for (final read in reads) {
+      read.asked?.fail(BridgeFailure.unexpected);
+    }
+  }
+
+  /// Tries to come back until it works or the session is over, only while the app is on screen.
+  Future<(Link?, EndReason)> _comeBack() async {
+    var wait = Duration.zero;
+    var others = 0;
+    while (true) {
+      await _pause(wait);
+      if (_over) return (null, EndReason.linkLost);
+      switch (await _reach(_addresses)) {
+        case ReachedOpen(:final computer):
+          final (link, over) = await _resume(computer);
+          if (link != null) return (link, EndReason.linkLost);
+          if (over != null) return (null, over);
+          others = 0;
+        case ReachedOther():
+          // Asked twice: the network's records of a computer with a new address may come a moment later.
+          if (++others == 2) return (null, EndReason.computerSessionEnded);
+        case ReachedNobody():
+          others = 0;
+      }
+      wait += const Duration(seconds: 1);
+      if (wait > _maxWait) wait = _maxWait;
+    }
+  }
+
+  void _changed() {
+    final change = _change;
+    _change = Completer();
+    change.complete();
+  }
+
+  /// Waits [wait], or less when something changes, and in any case until the app is on screen.
+  Future<void> _pause(Duration wait) async {
+    final started = Stopwatch()..start();
+    while (!_woken && !_over && started.elapsed < wait) {
+      await _change.future.timeout(wait - started.elapsed, onTimeout: () {});
+    }
+    while (_hiddenSince != null && !_over) {
+      await _change.future;
+    }
+    _woken = false;
+  }
+
+  /// Shows the secret on a new link to the session's computer: the link when the session is back, why when it is over,
+  /// neither to try again.
+  Future<(Link?, EndReason?)> _resume(OpenComputer computer) async {
+    final link = computer.link;
+    var back = false;
+    try {
+      if (_over) return (null, EndReason.linkLost);
+      link.send({'type': 'resume', 'secret': _secret, 'lastSeq': _needsConversation ? null : _lastSeq});
+      final answer = await link.receive(_frameTime);
+      if (answer['type'] == 'connected') {
+        final connected = _Connected(answer);
+        back = true;
+        if (_over) {
+          // The colleague disconnected meanwhile.
+          unawaited(link.closeAfter(_goodbye));
+          return (null, EndReason.linkLost);
+        }
+        _resumed(computer.address, link, connected);
+        return (link, null);
+      }
+      if (_over) return (null, EndReason.linkLost);
+      if (answer['type'] != 'refused') return (null, null);
+      final key = _keyOf(answer);
+      final older = _olderSecret;
+      if (key != _lost || older == null) return (null, _endReason(key));
+      _secret = older;
+      _olderSecret = null;
+      return (null, null);
+    } catch (_) {
+      return (null, null);
+    } finally {
+      if (!back) link.destroy();
+    }
+  }
+
+  void _resumed(Address address, Link link, _Connected connected) {
+    _olderSecret = _secret;
+    _secret = connected.secret;
+    _addresses = [address, ..._addresses.where((known) => known != address)];
+    _probe = false;
+    if (!connected.resumed) _lastSeq = connected.lastSeq;
+    final lost = _pending.where((pending) => pending.id > connected.lastRequest).toList();
+    _pending = _pending.where((pending) => pending.id <= connected.lastRequest).toList();
+    _settling = [
+      for (final pending in _pending)
+        if (!connected.running.contains(pending.id)) pending.id,
+    ];
+    _link = link;
+    // These never reached the computer, so nothing was done; never sent again by itself.
+    for (final pending in lost) {
+      pending.asked?.fail(notArrived);
+    }
+    if (!connected.resumed) {
+      _show(connected.conversation);
+    } else if (_needsConversation) {
+      // Dropped while this link was opening.
+      _readConversation();
+    }
+    _tellStatus(connected.status);
+    _events.add(const LinkChanged(reconnecting: false));
+    _onLink(this);
+    // Proves that the new secret arrived: the old one counts no more.
+    _ping();
+  }
+}

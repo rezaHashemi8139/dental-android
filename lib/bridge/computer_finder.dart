@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:bonsoir/bonsoir.dart';
 
 /// Where computers may be listening, as "192.168.1.5:47616", in the order they appeared. Only a hint from the
-/// network: the Rust client drops every address outside it, and trusts a computer only after its handshake.
+/// network: the client (link/computers.dart) drops every address outside it, and trusts a computer only after its handshake.
 abstract interface class ComputerFinder {
   List<String> get addresses;
 

@@ -1,0 +1,161 @@
+import 'dart:async';
+
+import 'package:dental_mobile/bridge/bridge_client.dart' show QrCloseReason;
+import 'package:dental_mobile/bridge/link/qr.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../support/test_host.dart';
+
+/// A scanner with what it was told of closed codes.
+class Phone {
+  static Future<Phone> start() async {
+    final phone = Phone._();
+    phone.scanner = QrScanner(await hostComputers(), onClosed: phone._closed.add);
+    addTearDown(phone.scanner.close);
+    return phone;
+  }
+
+  Phone._();
+
+  late final QrScanner scanner;
+  final _closed = StreamController<QrCloseReason?>();
+  late final _closings = StreamIterator(_closed.stream);
+
+  Future<QrCloseReason?> closing([Duration time = const Duration(seconds: 5)]) async {
+    if (!await _closings.moveNext().timeout(time)) throw StateError('no more');
+    return _closings.current;
+  }
+
+  /// Null: the code shows.
+  Future<NoCode?> request(HostComputer desk, [String? id]) async {
+    try {
+      await scanner.request([desk.at], id ?? desk.id);
+      return null;
+    } on NoCode catch (reason) {
+      return reason;
+    }
+  }
+
+  Future<String> submit(String code) async => switch (await scanner.submit(code)) {
+    ScannedConnected(:final loggedIn) => () {
+      loggedIn.computer.link.destroy();
+      return 'connected';
+    }(),
+    ScannedForeign() => 'foreign',
+    ScannedClosed(:final reason) => reason?.name ?? 'failed',
+  };
+}
+
+void main() => group('against the desktop', _tests, skip: skipWithoutHost);
+
+/// AC-10 to AC-17, AC-64.
+void _tests() {
+  test('a scanned code connects once', () async {
+    final desk = await HostComputer.start();
+    final phone = await Phone.start(), other = await Phone.start();
+    expect(await phone.request(desk), isNull);
+    final code = await desk.code;
+
+    // AC-15: another phone gets no code meanwhile, and this one still works. AC-13: nor can it use this one.
+    expect(await other.request(desk), NoCode.busy);
+    expect(await other.submit(code), 'expired');
+
+    final connected = await phone.scanner.submit(code) as ScannedConnected;
+    expect(connected.loggedIn.computer.certificate.fullName, 'User 10');
+    await desk.screenCloses();
+
+    // It is a session like after a password.
+    final session = await HostSession.start(connected.loggedIn);
+    await session.send('book');
+    expect(session.bookingToken, isNotEmpty);
+
+    // Used once: neither this link nor a new code takes it again.
+    expect(await phone.submit(code), 'expired');
+    expect(await phone.request(desk), isNull);
+    expect(await phone.submit(code), 'expired');
+    await desk.screenCloses();
+  });
+
+  test('a code of another computer is not sent', () async {
+    final asked = await HostComputer.start(), other = await HostComputer.start();
+    final phone = await Phone.start(), others = await Phone.start();
+    await phone.request(asked);
+    await others.request(other);
+    final code = await asked.code;
+    for (final text in [await other.code, 'https://example.com', '']) {
+      expect(await phone.submit(text), 'foreign');
+    }
+    // Neither was burnt.
+    expect(await asked.code, code);
+    expect(await other.code, isNotEmpty);
+    expect(await phone.submit(code), 'connected');
+
+    // MC-3: another certificate key than the listed one is asked for nothing.
+    others.scanner.close();
+    await other.screenCloses();
+    expect(await others.request(other, asked.id), NoCode.unavailable);
+    expect(await other.code, isEmpty);
+  });
+
+  test('the computer closes a code', () async {
+    // «انصراف»; then nobody gets a code for a minute.
+    final phone = await Phone.start();
+    var desk = await HostComputer.start();
+    await phone.request(desk);
+    final code = await desk.code;
+    await desk.tell('cancel');
+    expect(await phone.closing(), QrCloseReason.cancelledOnComputer);
+    expect(await phone.submit(code), 'expired');
+    expect(await phone.request(desk), NoCode.busy);
+
+    // Locked while it shows, then asked again.
+    desk = await HostComputer.start();
+    await phone.request(desk);
+    await desk.tell('lock');
+    expect(await phone.closing(), QrCloseReason.expired);
+    expect(await phone.request(desk), NoCode.unavailable);
+
+    // `mobile.use` was taken away since it was listed.
+    desk = await HostComputer.start();
+    await desk.tell('role');
+    expect(await phone.request(desk), NoCode.unavailable);
+    expect(await desk.code, isEmpty);
+  });
+
+  test('a wrong secret burns the code', () async {
+    final desk = await HostComputer.start();
+    final phone = await Phone.start();
+    await phone.request(desk);
+    expect(await phone.submit('DQR1.${'0' * 32}.${desk.id}'), 'expired');
+    await desk.screenCloses();
+
+    // Leaving the scanner closes the code too. At most 3 codes in 5 minutes.
+    for (var again = 0; again < 2; again++) {
+      expect(await phone.request(desk), isNull);
+      phone.scanner.close();
+      await desk.screenCloses();
+    }
+    expect(await phone.request(desk), NoCode.busy);
+  });
+
+  test('a broken link closes the code', () async {
+    final desk = await HostComputer.start();
+    final network = await Network.to(desk);
+    final phone = await Phone.start();
+    await phone.scanner.request([network.at], desk.id);
+    expect(await desk.code, isNotEmpty);
+    network.cut();
+    expect(await phone.closing(), isNull);
+    await desk.screenCloses();
+  });
+
+  test('a code expires after 2 minutes', () async {
+    final desk = await HostComputer.start();
+    final phone = await Phone.start();
+    final started = Stopwatch()..start();
+    await phone.request(desk);
+    expect(await phone.closing(const Duration(seconds: 140)), QrCloseReason.expired);
+    expect(started.elapsed, greaterThan(const Duration(seconds: 110)));
+    expect(await desk.code, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 3)));
+}

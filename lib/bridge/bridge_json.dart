@@ -1,32 +1,14 @@
-// The JSON of the Rust client (rust/src/client.rs, session.rs and the shared crate's to_phone.rs) as the app's models.
-// A shape that does not fit throws; the caller turns that into a general failure.
+// What the computer sends (to_phone.rs of the desktop's crate `phone-protocol`) as the app's models. A shape that does not fit
+// throws; the session then drops the link and reads the conversation again.
 import 'assistant_models.dart';
 import 'bridge_client.dart';
-
-typedef Json = Map<String, dynamic>;
-
-Discovery discoveryFrom(Json json) => switch (DiscoveryStatus.values.byName(json['status'])) {
-  DiscoveryStatus.otherVersion => Discovery.otherVersion(_otherVersion(json)!),
-  final status => Discovery(status, [
-    for (final Json computer in json['computers'])
-      Computer(id: computer['id'], fullName: computer['fullName'], hostname: computer['hostname']),
-  ]),
-};
-
-Refused refusedFrom(Json json) => Refused(
-  RefusalReason.values.byName(json['reason']),
-  lockMinutes: json['lockMinutes'],
-  otherVersion: _otherVersion(json),
-);
-
-OtherVersion? _otherVersion(Json json) => switch (json['otherVersion']) {
-  final String side => OtherVersion.values.byName(side),
-  _ => null,
-};
+import 'link/link.dart' show Json;
 
 /// A locale key with its values, which may be numbers.
 BridgeFailure failureFrom(Json json) =>
-    BridgeFailure(json['key'], {for (final MapEntry(:key, :value) in (json['params'] as Json).entries) key: '$value'});
+    BridgeFailure(json['key'], {
+      for (final MapEntry(:key, :value) in ((json['params'] ?? const {}) as Map).entries) key as String: '$value',
+    });
 
 MediaAccess mediaFrom(Json json) => MediaAccess(photos: json['photos'], voice: json['voice']);
 
@@ -61,14 +43,15 @@ ConversationPage pageFrom(Json json) => ConversationPage([
 ], more: json['more']);
 
 AssistantEvent eventFrom(Json json, {required bool mayCreatePatients}) => switch (json['kind']) {
-  'sent' => SentEvent(json['text'], photos: json['photos']),
+  'sent' => SentEvent(json['text'], photos: json['images'] ?? 0),
   'working' => WorkingEvent(json['tool']),
   'card' => CardEvent(json['callId'], _card(json['card'], mayCreatePatients)),
   'text' => TextEvent(json['text']),
   'notice' => NoticeEvent(json['key'], retry: json['retry']),
   'ended' => const ConversationEndedEvent(),
-  'unknown' => const UnknownEvent(),
-  _ => throw const FormatException('unknown event'),
+  // Something a newer computer shows and this app does not know.
+  String() => const UnknownEvent(),
+  _ => throw const FormatException('no event'),
 };
 
 AssistantCard _card(Json json, bool mayCreatePatients) => switch (json['type']) {
@@ -130,8 +113,9 @@ AssistantCard _card(Json json, bool mayCreatePatients) => switch (json['type']) 
   'dateChoice' => DateChoiceCard([for (final day in _strings(json['options'])) DateTime.parse(day)]),
   'timeChoice' => TimeChoiceCard(_strings(json['options'])),
   'payment' => _payment(json, _patient(json['patient'])),
-  'unknown' => const UnknownCard(),
-  _ => throw const FormatException('unknown card'),
+  // A card of a newer computer: the app sends the colleague there (FR-38).
+  String() => const UnknownCard(),
+  _ => throw const FormatException('no card'),
 };
 
 PaymentCard _payment(Json json, PatientView patient) => switch (json['step']) {

@@ -4,9 +4,9 @@
 //   dart run tool/test_build/build.dart --trial <key file> --signing-key <folder>
 //
 // The first is the debug build for development. The second is the trial build for one phone: release mode, arm64 only, the
-// real client only. It builds the Rust client with the trial server's public key (<key file>) and signs with the trial key
+// real client only. It trusts the trial server's public key (<key file>) and is signed with the trial key
 // (<folder>/key.properties: storeFile, storePassword, keyAlias). That folder stays outside every repository, and nothing of it
-// is printed. For --bridge real, run tool/build_rust.dart first.
+// is printed.
 //
 // It works in a copy of the repository's files under build/test_build, so the normal build and its lock file stay as they
 // are. The app's code is the same; what differs is in this folder, in android/app/src/testBuild and behind TEST_BUILD and
@@ -16,8 +16,6 @@ import 'dart:io';
 const workDir = 'build/test_build';
 const overridesFile = 'tool/test_build/pubspec_overrides.yaml';
 
-/// Where tool/build_rust.dart puts the Rust client. Git ignores it.
-const jniLibs = 'android/app/src/main/jniLibs';
 const outputs = '$workDir/build/app/outputs/flutter-apk';
 const trialApk = 'build/dental-mobile-trial.apk';
 
@@ -34,13 +32,12 @@ Future<void> main(List<String> args) async {
   final Build build = switch (args) {
     [] => debugBuild('fake'),
     ['--bridge', final kind] when kind == 'fake' || kind == 'real' => debugBuild(kind),
-    ['--trial', final keyFile, '--signing-key', final folder] => await trialBuild(keyFile, folder),
+    ['--trial', final keyFile, '--signing-key', final folder] => trialBuild(keyFile, folder),
     _ => fail('Usage: build.dart [--bridge fake|real] | --trial <key file> --signing-key <folder>'),
   };
   if (!File(overridesFile).existsSync()) fail('Run it in the root of the repository.');
 
   await copyRepository();
-  copyRustClient(build);
   // Offline: the packages are exactly those of the normal build, already on this computer.
   await run('flutter', ['pub', 'get', '--offline'], folder: workDir);
   checkPackages();
@@ -63,35 +60,20 @@ Build debugBuild(String bridge) => (
   result: 'build/dental-mobile-test.apk',
 );
 
-/// app/build.gradle.kts checks both inputs, and that no other build gets the server key.
-Future<Build> trialBuild(String keyFile, String signingFolder) async {
-  await run('dart', ['run', 'tool/build_rust.dart', '--trial', keyFile]);
-  return (
-    arguments: [
-      '--release',
-      '--target-platform=android-arm64',
-      '--dart-define=BRIDGE=real',
-      '--android-project-arg=testBuild=trial',
-    ],
-    environment: {
-      'DENTAL_TRIAL_PUBLIC_KEY': File(keyFile).readAsStringSync().trim(),
-      'DENTAL_TRIAL_KEY_DIR': Directory(signingFolder).absolute.path,
-    },
-    output: 'app-release.apk',
-    result: trialApk,
-  );
-}
-
-/// A library with the trial server's key does not stay where the normal build would pack it.
-void copyRustClient(Build build) {
-  final source = Directory(jniLibs);
-  if (!source.existsSync()) return;
-  for (final file in source.listSync(recursive: true).whereType<File>()) {
-    final path = file.path.replaceAll(r'\', '/');
-    file.copySync((File('$workDir/$path')..parent.createSync(recursive: true)).path);
-  }
-  if (build.result == trialApk) source.deleteSync(recursive: true);
-}
+/// app/build.gradle.kts and lib/bridge/link/server_key.dart check the key, and that no other build gets it.
+Build trialBuild(String keyFile, String signingFolder) => (
+  arguments: [
+    '--release',
+    '--target-platform=android-arm64',
+    '--dart-define=BRIDGE=real',
+    '--dart-define=TRIAL_BUILD=true',
+    '--dart-define=DENTAL_TRIAL_PUBLIC_KEY=${File(keyFile).readAsStringSync().trim()}',
+    '--android-project-arg=testBuild=trial',
+  ],
+  environment: {'DENTAL_TRIAL_KEY_DIR': Directory(signingFolder).absolute.path},
+  output: 'app-release.apk',
+  result: trialApk,
+);
 
 /// Every file Git tracks or would track; ignored files, such as keys and local settings, stay out.
 Future<void> copyRepository() async {

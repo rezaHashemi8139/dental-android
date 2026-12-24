@@ -11,26 +11,30 @@ plugins {
 // Builds without the camera packages, made by tool/test_build: "debug", or "trial" for the one phone of the trial. Null: the app.
 val testBuild = providers.gradleProperty("testBuild").orNull
 
+/** The `--dart-define`s: they choose the server key, and lib/bridge/link/server_key.dart does not compile with a wrong choice. */
+val defines: Map<String, String> =
+    providers.gradleProperty("dart-defines").orNull.orEmpty().split(",").filter { it.isNotEmpty() }
+        .map { String(Base64.getDecoder().decode(it)) }.associate { it.substringBefore("=") to it.substringAfter("=", "") }
+
 // The trial server's public key goes into the trial build and into no other.
-val trialServerKey = providers.environmentVariable("DENTAL_TRIAL_PUBLIC_KEY").orNull.orEmpty()
 if (testBuild == "trial") {
-    val keyLength = runCatching { Base64.getDecoder().decode(trialServerKey).size }.getOrNull()
+    val keyLength = runCatching { Base64.getDecoder().decode(defines["DENTAL_TRIAL_PUBLIC_KEY"].orEmpty()).size }.getOrNull()
     check(keyLength == 32) { "DENTAL_TRIAL_PUBLIC_KEY must be the trial server's 32-byte public key in base64" }
-    val defines =
-        providers.gradleProperty("dart-defines").orNull.orEmpty().split(",").map { String(Base64.getDecoder().decode(it)) }
-    check(defines.containsAll(listOf("TEST_BUILD=true", "BRIDGE=real"))) { "The trial build has its bar and the real client" }
+    check(listOf("TEST_BUILD", "TRIAL_BUILD").all { defines[it] == "true" } && defines["BRIDGE"] == "real") {
+        "The trial build has its bar and the real client"
+    }
 } else {
-    check(trialServerKey.isEmpty()) { "DENTAL_TRIAL_PUBLIC_KEY is for the trial build only" }
+    check("DENTAL_TRIAL_PUBLIC_KEY" !in defines && "TRIAL_BUILD" !in defines) { "The trial server's key is for the trial build only" }
 }
 
 // The client's own signed build for his local server (SEC-060), made by tool/build_personal.dart. Never published.
 val personalBuild = providers.gradleProperty("personalBuild").isPresent
 if (personalBuild) {
-    val defines =
-        providers.gradleProperty("dart-defines").orNull.orEmpty().split(",").map { String(Base64.getDecoder().decode(it)) }
     check(testBuild == null) { "personalBuild and testBuild are different builds" }
-    check("BRIDGE=real" in defines) { "The personal build has the real client" }
-    check(defines.none { it.startsWith("TEST_BUILD=") }) { "The personal build is no test build" }
+    check(defines["PERSONAL_BUILD"] == "true" && defines["BRIDGE"] == "real") { "The personal build has the real client and its key" }
+    check("TEST_BUILD" !in defines) { "The personal build is no test build" }
+} else {
+    check("PERSONAL_BUILD" !in defines) { "PERSONAL_BUILD is for tool/build_personal.dart only" }
 }
 
 android {
@@ -104,7 +108,7 @@ if (testBuild != null || personalBuild) {
     androidComponents.beforeVariants { it.enable = it.buildType == if (testBuild == "debug") "debug" else "release" }
 }
 
-/** Which server key the packed Rust client trusts: the development key in the personal build, and in no other release (SEC-060). */
+/** Which server key the packed app trusts: the development key in the personal build, and in no other release (SEC-060). */
 abstract class CheckServerKey : DefaultTask() {
     @get:InputFiles
     abstract val libraries: DirectoryProperty
@@ -117,14 +121,16 @@ abstract class CheckServerKey : DefaultTask() {
 
     @TaskAction
     fun check() {
-        val development = Regex("const DEVELOPMENT: &str = \"([^\"]{44})\";").find(keys.get().asFile.readText())!!.groupValues[1]
-        val clients = libraries.get().asFile.walk().filter { it.name == "libdental_phone.so" }.toList()
-        val trusting = clients.filter { development in it.readText(Charsets.ISO_8859_1) }
+        val development = Regex("const _development = '([^']{44})';").find(keys.get().asFile.readText())!!.groupValues[1]
+        // The app's compiled Dart code.
+        val apps = libraries.get().asFile.walk().filter { it.name == "libapp.so" }.toList()
+        check(apps.isNotEmpty()) { "No compiled Dart code to check" }
+        val trusting = apps.filter { development in it.readText(Charsets.ISO_8859_1) }
         if (personal.get()) {
-            check(clients.map { it.parentFile.name } == listOf("arm64-v8a")) { "The personal build packs one Rust client, for arm64" }
-            check(trusting == clients) { "The packed Rust client is not the personal build's" }
+            check(apps.map { it.parentFile.name } == listOf("arm64-v8a")) { "The personal build is for arm64 only" }
+            check(trusting == apps) { "The packed app is not the personal build's" }
         } else {
-            check(trusting.isEmpty()) { "The packed Rust client trusts the development server: run tool/build_rust.dart again" }
+            check(trusting.isEmpty()) { "The packed app trusts the development server" }
         }
     }
 }
@@ -133,7 +139,7 @@ androidComponents.onVariants(androidComponents.selector().withBuildType("release
     val checkServerKey =
         tasks.register<CheckServerKey>("checkServerKey") {
             libraries = variant.artifacts.get(SingleArtifact.MERGED_NATIVE_LIBS)
-            keys = rootProject.layout.projectDirectory.file("../rust/src/server_key.rs")
+            keys = rootProject.layout.projectDirectory.file("../lib/bridge/link/server_key.dart")
             personal = personalBuild
         }
     // Before there is a file.

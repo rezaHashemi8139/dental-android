@@ -19,27 +19,22 @@ Future<void> main(List<String> args) async {
     // All of it new: an earlier file would leave its libraries as holes in this one.
     remove('build/app');
     if (File(result).existsSync()) File(result).deleteSync();
-    try {
-      await run('dart', ['run', 'tool/build_rust.dart', '--personal']);
-      await run(
-        'flutter',
-        [
-          'build',
-          'apk',
-          '--release',
-          '--target-platform=android-arm64',
-          '--dart-define=BRIDGE=real',
-          '--android-project-arg=personalBuild=true',
-        ],
-        {
-          'DENTAL_PERSONAL_KEY_DIR': Directory(folder).absolute.path,
-          if (!Platform.environment.containsKey('GRADLE_OPTS')) 'GRADLE_OPTS': gradleOptions,
-        },
-      );
-    } finally {
-      // It does not stay where another build would pack it.
-      remove('android/app/src/main/jniLibs');
-    }
+    await run(
+      'flutter',
+      [
+        'build',
+        'apk',
+        '--release',
+        '--target-platform=android-arm64',
+        '--dart-define=BRIDGE=real',
+        '--dart-define=PERSONAL_BUILD=true',
+        '--android-project-arg=personalBuild=true',
+      ],
+      {
+        'DENTAL_PERSONAL_KEY_DIR': Directory(folder).absolute.path,
+        if (!Platform.environment.containsKey('GRADLE_OPTS')) 'GRADLE_OPTS': gradleOptions,
+      },
+    );
     final apk = File('build/app/outputs/flutter-apk/app-release.apk').renameSync(result);
     stdout.writeln('$result: ${apk.lengthSync()} bytes');
   } else {

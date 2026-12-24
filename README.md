@@ -20,8 +20,9 @@ adb install -r build/app/outputs/flutter-apk/app-debug.apk
 A release build is unsigned and cannot be installed until the real key exists; it never falls back to the debug key. It also
 refuses to start with the fake bridge.
 
-The real client is Rust (`rust/`), built first with `tool/build_rust.dart`. It takes the shared crate from the desktop's repository,
-which must lie beside this one as `dental-desktop`.
+The real client is Dart (`lib/bridge/link/`), so a build needs nothing but this repository. It speaks the desktop's phone protocol,
+version 2; `test/link/crypto_test.dart` holds it to the desktop's own fixed vectors. A release also names the server's public key,
+`--dart-define=DENTAL_SIGNING_PUBLIC_KEY=<base64>`; `lib/bridge/link/server_key.dart` does not compile without the right one.
 
 The first build downloads Android libraries from Google's Maven repository (dl.google.com). `flutter test` compiles the QR
 reader for this computer, which needs Visual Studio's C++ tools on Windows.
@@ -32,18 +33,20 @@ reader for this computer, which needs Visual Studio's C++ tools on Windows.
 dart run tool/build_personal.dart --signing-key <folder>      # build/dental-mobile-personal-release-arm64.apk
 ```
 
+In VS Code: Ctrl+Shift+B, the task `build: android`, with the key folder `.local/signing-key`.
+
 The client's own signed build for his phone and the local server on his computer (SEC-060): release mode, arm64, the real client, its
 own id (`ir.dental.mobile.personal`). It is the only release that trusts the development server's key, and the only build signed with that
 folder's key (`key.properties` as for the trial, outside every repository). Never publish it, and never sign a published app
-with its key. Gradle stops when the packed Rust client does not fit the build.
+with its key. Gradle stops when the app's compiled code does not have the key of its build.
 
-## QR login against the desktop's real bridge
+## Against the desktop's real bridge
 
-In `dental-desktop/src-tauri`, with `DENTAL_PHONE_TEST_CONTROL=<free port>` for both sides:
+With `DENTAL_PHONE_TEST_CONTROL=<free port>` for both sides; without it these tests are skipped:
 
 ```
-cargo test --lib phone_test_host -- --ignored --nocapture          # the desktop's bridge, invented people, loopback only
-cargo test end_to_end -- --ignored --skip a_colleague              # here, in rust/; about 2 minutes
+cargo test --lib phone_test_host -- --ignored --nocapture          # in dental-desktop/src-tauri: its bridge, invented people, loopback only
+flutter test test/end_to_end                                       # here, once the port answers; about 2 minutes
 ```
 
 ## Builds without the camera
@@ -57,9 +60,9 @@ APKs without the camera packages, while Google's repository cannot be reached. P
 («دندان آزمایشی») and id, a bar on every screen. Built from the same code in a copy under `build/test_build`; the normal
 build does not change. Android 8.0 and later.
 
-- **Debug**, for development: every processor type, about 150 MB. For `--bridge real` run `tool/build_rust.dart` first.
+- **Debug**, for development: every processor type, about 150 MB.
 - **Trial**, for one phone: release mode, arm64 only, about 18 MB, the real client only. `<key file>` holds the trial server's
-  public key; the script builds the Rust client with it. `<folder>` holds the trial signing key: `key.properties` with
+  public key, which the script builds in. `<folder>` holds the trial signing key: `key.properties` with
   `storeFile`, `storePassword` and `keyAlias`, outside every repository.
 
 | Where | What differs |
@@ -68,7 +71,7 @@ build does not change. Android 8.0 and later.
 | `android/app/src/testBuild/`, `-PtestBuild` | Name, id, no camera permission, the trial's signature |
 | `lib/build_config.dart` | `TEST_BUILD`: no QR on the connect screen, the bar |
 
-The build stops when: a package differs from `pubspec.lock` in version or content; `DENTAL_TRIAL_PUBLIC_KEY` is set for any
+The build stops when: a package differs from `pubspec.lock` in version or content; `DENTAL_TRIAL_PUBLIC_KEY` is defined for any
 other build; the trial has no valid key, no bar or the fake client.
 
 ## Texts
@@ -97,7 +100,8 @@ flutter gen-l10n
 |---|---|
 | `lib/app_controller.dart` | The whole state; wipes it when a connection ends |
 | `lib/assistant/` | The conversation built from the computer's events |
-| `lib/bridge/` | The interface to the computers, its models and the fake client |
+| `lib/bridge/` | The interface to the computers, its models, the real client and the fake one |
+| `lib/bridge/link/` | The connection: keys, certificates, frames, sessions, QR |
 | `lib/screens/`, `lib/widgets/` | The screens, the cards and the message box |
 | `lib/format/` | Jalali dates |
 | `lib/build_config.dart`, `lib/bridge/create_bridge.dart` | What a build contains; the choice of the bridge client |

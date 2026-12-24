@@ -136,7 +136,7 @@ class _StoredChat {
   final List<HistoryItem> messages;
 }
 
-/// Drives every state of the UI without a computer, until the Rust bridge is wired in. It opens no
+/// Drives every state of the UI without a computer, for the tests and the demo. It opens no
 /// connection, and refuses to exist in a release build. The demo bar (lib/demo/) shows on every screen while this client is in use, and its list
 /// picks what happens next.
 class FakeBridgeClient implements BridgeClient {

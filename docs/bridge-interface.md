@@ -1,7 +1,7 @@
 # The bridge interface
 
 `lib/bridge/bridge_client.dart` is the phone's only door to the clinic computers. The UI knows nothing else about them.
-The real implementation is Rust behind flutter_rust_bridge, speaking the desktop's wire protocol, version 2
+The real implementation is `LanBridgeClient` on `lib/bridge/link/`, all Dart, speaking the desktop's wire protocol, version 2
 (`dental-desktop` `src-tauri/src/phone_channel.rs` and `phone_bridge.rs`; the company's `dev-notes-phase-a.md`, section 8).
 Every check that protects the colleague happens behind the interface: certificates, the signed username match, QR
 fingerprints, the resume secret.
@@ -74,14 +74,14 @@ MC-1 to MC-4 shaped the interface. The implementation has to keep all of them.
 | MC-1 | Events belong to a session: each `Session` has its own stream, and a late event never reaches another one | RC-5 |
 | MC-2 | `setVisible(false)`: stop searching. The session goes on (D-136); after 120 s away the UI drops the conversation before the first frame on return, and shows it only after the computer sent it again | RC-5, FR-19 |
 | MC-3 | `Computer.id` stands for one verified certificate key. `requestQr` makes a new handshake and stops (`unavailable`) if the key differs | RC-2, RC-4 |
-| MC-4 | Every error, a Rust panic included, becomes `BridgeFailure` with a locale key, never free text. The Rust side also ends the session when the Dart side is gone | RC-5, AC-48 |
+| MC-4 | Every error becomes `BridgeFailure` with a locale key, never free text | RC-5, AC-48 |
 | MC-5 | **Password.** Sent only after the full handshake, only if the certificate is unexpired and its username is not empty and equals the typed one (trimmed, ASCII case only); with two, the later signed `issued_at`. Otherwise nothing is sent. Checked in one function just before sending | RC-1 |
 | MC-6 | **Handshake** as in section 8.3 of the protocol, all checks, fail closed: signature with the domain prefix, 32-byte key, expiry, all-zero result. `welcome` must open before the computer is listed or used | RC-2 |
 | MC-7 | **Names** come from the certificate, not from mDNS and not from `connected.fullName`. The server key is fixed at build time; a release build cannot contain the development key | RC-2 |
 | MC-8 | **QR.** Length and format checked first; the fingerprint compared with the certificate of the asked link; if it differs, nothing is sent. Only the secret is sent, once. `closeQr` closes the link | RC-4 |
-| MC-9 | **Resume.** The secret never reaches Dart. Same `public_key` required, new handshake, secret replaced each time, in memory only. The UI's 120 s use CLOCK_BOOTTIME, which counts while the phone sleeps | RC-5 |
+| MC-9 | **Resume.** The secret stays in `phone_session.dart` and never reaches the UI. Same `public_key` required, new handshake, secret replaced each time, in memory only. The UI's 120 s use CLOCK_BOOTTIME, which counts while the phone sleeps | RC-5 |
 | MC-10 | **After `disconnect` or an end**, no event, reconnect or answer of that session follows, and its keys and secret are erased. A new login first ends the old session | RC-5 |
-| MC-11 | **Memory and logs.** Password, keys and secrets are zeroized in Rust. No content, name, username or code in any log or panic text; flutter_rust_bridge's default log setup is off in release | RC-7, AC-49 |
+| MC-11 | **Memory and logs.** Key bytes are overwritten after use where Dart allows it. **Weaker than the Rust client was:** Dart may have copied them, and strings (password, resume secret) cannot be overwritten, only dropped. No content, name, username or code in any log or error text | RC-7, AC-49 |
 | MC-12 | **Network.** Connect only to private or link-local addresses from mDNS; limit records and parallel handshakes; frame limit 1 MiB; strict parsing; time limits everywhere. Nothing else is contacted | RC-8, AC-68 |
 | MC-13 | **Manifest.** INTERNET (in) and only what discovery needs, each explained; `usesCleartextTraffic="false"` (in). [SEC] checks the merged manifest of the full release build | RC-8 |
 
@@ -108,6 +108,6 @@ stream per session, 8 requests at once, a conversation read in parts.
 For the builds without the camera (README.md), with the real client:
 
 - The bar "test build, invented data only" takes the place of the demo bar by itself.
-- The script copies the files Git does not ignore, and the library `tool/build_rust.dart` made.
+- The script copies the files Git does not ignore.
 - Every new plugin must build without Google's repository. Check the Android plugin version its Gradle file asks for: only
   8.12.1, 8.13.1, 9.1.1 and 9.3.1 are cached on the development computer.

@@ -23,8 +23,8 @@ dependencies:
   permission_handler: 13.1.1
   # Finds the clinic's computers on the network with Android's own service (mDNS, D-089). Its log is off.
   bonsoir: 7.1.6
-  # Calls the Rust client in rust/; the generator has the same version (D-089).
-  flutter_rust_bridge: 2.13.0
+  # X25519, Ed25519, XChaCha20-Poly1305 and HKDF of the connection to the computers (lib/bridge/link/crypto.dart), in pure Dart.
+  cryptography: 2.9.0
 
 dev_dependencies:
   flutter_test:
