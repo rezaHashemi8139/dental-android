@@ -1,21 +1,24 @@
 //! What Dart calls (flutter_rust_bridge). Shapes with variants cross as JSON of the types in
 //! session.rs and client.rs, so Dart needs no code generator of its own.
 
+use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use flutter_rust_bridge::frb;
-use phone_protocol::channel::{FromPhone, Password, Receiver, Sender};
+use phone_protocol::channel::{FromPhone, ListedAt, Password};
+use phone_protocol::pairing::key_fingerprint;
+use phone_protocol::to_phone::Conversation;
 use serde::Serialize;
 use zeroize::Zeroizing;
 
 use crate::client::{self, LoggedIn, Refusal};
 use crate::clock::boot_clock;
-use crate::computers::usable;
+use crate::computers::{reach, usable};
 use crate::frb_generated::StreamSink;
 use crate::qr::{Closed, NoCode, NotConnected, Scanner};
 use crate::server_key::server_key;
-use crate::session::{lock, History, Session};
+use crate::session::{lock, Session};
 
 /// The app's one session, if any.
 static CURRENT: Mutex<Option<Open>> = Mutex::new(None);
@@ -27,7 +30,7 @@ static HIDDEN_SINCE: Mutex<Option<Duration>> = Mutex::new(None);
 struct Open {
     number: u32,
     /// Until Dart listens (`session_updates`).
-    link: Option<(Sender, Receiver, Option<String>)>,
+    link: Option<LoggedIn>,
     session: Option<Arc<Session>>,
 }
 
@@ -57,7 +60,8 @@ struct Connected {
     accepts_media: bool,
     offline: bool,
     can_create_patients: bool,
-    history: History,
+    /// None: an empty new one.
+    conversation: Option<Conversation>,
 }
 
 #[derive(Serialize)]
@@ -80,19 +84,20 @@ pub fn login(addresses: Vec<String>, username: String, password: String) -> Stri
 
 /// Makes a logged-in link the app's one session.
 fn open(logged_in: LoggedIn) -> Connected {
-    let LoggedIn { computer, offline, can_create_patients, conversation, history } = logged_in;
+    let LoggedIn { computer, connected } = &logged_in;
     let mut current = lock(&CURRENT);
     let number = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-    *current = Some(Open { number, link: Some((computer.sender, computer.receiver, conversation)), session: None });
-    Connected {
+    let answer = Connected {
         session: number,
-        full_name: computer.certificate.full_name,
-        hostname: computer.welcome.computer,
+        full_name: computer.certificate.full_name.clone(),
+        hostname: computer.welcome.computer.clone(),
         accepts_media: computer.welcome.accepts_media,
-        offline,
-        can_create_patients,
-        history,
-    }
+        offline: connected.offline,
+        can_create_patients: connected.can_create_patients,
+        conversation: connected.conversation.clone(),
+    };
+    *current = Some(Open { number, link: Some(logged_in), session: None });
+    answer
 }
 
 /// The code on a computer's screen, if any.
@@ -151,12 +156,14 @@ static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1)
 pub fn session_updates(number: u32, updates: StreamSink<String>) {
     let mut current = lock(&CURRENT);
     let Some(open) = current.as_mut().filter(|open| open.number == number) else { return };
-    let Some((sender, receiver, conversation)) = open.link.take() else { return };
+    let Some(logged_in) = open.link.take() else { return };
+    let fingerprint = key_fingerprint(&logged_in.computer.certificate.public_key);
+    let reach = Box::new(move |addresses: &[SocketAddr]| reach(addresses, &server_key(), &fingerprint));
     let listener = Box::new(move |update| updates.add(json(&update)).is_ok());
     let hidden_since = *lock(&HIDDEN_SINCE);
     // Also when the computer ends it: its key must not wait here for the next login (MC-10).
     let on_end = Box::new(move || drop(take_current(number)));
-    open.session = Some(Session::start(sender, receiver, conversation, boot_clock, hidden_since, listener, on_end));
+    open.session = Some(Session::start(logged_in, boot_clock, reach, hidden_since, listener, on_end));
 }
 
 /// Takes session `number` out, if it is still the app's one.
@@ -173,11 +180,17 @@ pub enum RequestKind {
     Recheck,
     Retry,
     NewConversation,
+    /// The list, after the conversation `value` last written to `at`; from its start with an empty `value`.
+    Conversations,
+    Open,
+    /// The messages of conversation `value` before number `at`.
+    Messages,
+    Delete,
 }
 
-/// Sends a request of session `number`: `value` is its text or token. Its end comes as `done` or
-/// `failed` with `id`. False when the session is over.
-pub fn request(number: u32, id: u32, kind: RequestKind, value: String, confirm: bool) -> bool {
+/// Sends a request of session `number`: `value` is its text, token or conversation. What it reads comes with
+/// `id`, then its end as `done` or `failed`. False when the session is over.
+pub fn request(number: u32, id: u32, kind: RequestKind, value: String, confirm: bool, at: i64) -> bool {
     let frame = match kind {
         // The phone's time zone is not known yet; the computer works in its own.
         RequestKind::Send => FromPhone::Send { text: value, time_zone: String::new() },
@@ -187,6 +200,12 @@ pub fn request(number: u32, id: u32, kind: RequestKind, value: String, confirm: 
         RequestKind::Recheck => FromPhone::Recheck { token: value },
         RequestKind::Retry => FromPhone::Retry,
         RequestKind::NewConversation => FromPhone::NewConversation,
+        RequestKind::Conversations => {
+            FromPhone::Conversations { after: (!value.is_empty()).then_some(ListedAt { updated_at: at, id: value }) }
+        }
+        RequestKind::Open => FromPhone::Open { conversation: value },
+        RequestKind::Messages => FromPhone::Messages { conversation: value, before: at },
+        RequestKind::Delete => FromPhone::Delete { conversation: value },
     };
     let session = session(number);
     if let Some(session) = &session {
@@ -202,6 +221,20 @@ pub fn set_visible(visible: bool) {
     drop(current);
     if let Some(session) = session {
         session.set_visible(visible);
+    }
+}
+
+/// Where computers are now, for a session `number` that looks for its own.
+pub fn found_addresses(number: u32, addresses: Vec<String>) {
+    if let Some(session) = session(number) {
+        session.set_addresses(&usable(&addresses));
+    }
+}
+
+/// The screens of session `number` dropped the conversation: it comes anew as a `conversation` update.
+pub fn forget_conversation(number: u32) {
+    if let Some(session) = session(number) {
+        session.forget_conversation();
     }
 }
 

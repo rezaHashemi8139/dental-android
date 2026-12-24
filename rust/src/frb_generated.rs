@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1079652543;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1787103191;
 
 // Section: executor
 
@@ -109,6 +109,77 @@ fn wire__crate__api__disconnect_impl(
                 transform_result_sse::<_, ()>((move || {
                     let output_ok = Ok::<_, ()>({
                         crate::api::disconnect(api_number);
+                    })?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__forget_conversation_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "forget_conversation",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_number = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>({
+                        crate::api::forget_conversation(api_number);
+                    })?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__found_addresses_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "found_addresses",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_number = <u32>::sse_decode(&mut deserializer);
+            let api_addresses = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>({
+                        crate::api::found_addresses(api_number, api_addresses);
                     })?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -243,6 +314,7 @@ fn wire__crate__api__request_impl(
             let api_kind = <crate::api::RequestKind>::sse_decode(&mut deserializer);
             let api_value = <String>::sse_decode(&mut deserializer);
             let api_confirm = <bool>::sse_decode(&mut deserializer);
+            let api_at = <i64>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, ()>((move || {
@@ -252,6 +324,7 @@ fn wire__crate__api__request_impl(
                         api_kind,
                         api_value,
                         api_confirm,
+                        api_at,
                     ))?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -504,6 +577,13 @@ impl SseDecode for i32 {
     }
 }
 
+impl SseDecode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i64::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for Vec<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -540,6 +620,10 @@ impl SseDecode for crate::api::RequestKind {
             4 => crate::api::RequestKind::Recheck,
             5 => crate::api::RequestKind::Retry,
             6 => crate::api::RequestKind::NewConversation,
+            7 => crate::api::RequestKind::Conversations,
+            8 => crate::api::RequestKind::Open,
+            9 => crate::api::RequestKind::Messages,
+            10 => crate::api::RequestKind::Delete,
             _ => unreachable!("Invalid variant for RequestKind: {}", inner),
         };
     }
@@ -575,14 +659,16 @@ fn pde_ffi_dispatcher_primary_impl(
     match func_id {
         1 => wire__crate__api__close_qr_impl(port, ptr, rust_vec_len, data_len),
         2 => wire__crate__api__disconnect_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__login_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__qr_closed_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__request_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__request_qr_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__search_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__session_updates_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__set_visible_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__submit_qr_impl(port, ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__forget_conversation_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__found_addresses_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__login_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__qr_closed_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__request_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__request_qr_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__search_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__session_updates_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__set_visible_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__submit_qr_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -595,8 +681,8 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        4 => wire__crate__api__prepare_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__typed_address_allowed_impl(ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__prepare_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__typed_address_allowed_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -614,6 +700,10 @@ impl flutter_rust_bridge::IntoDart for crate::api::RequestKind {
             Self::Recheck => 4.into_dart(),
             Self::Retry => 5.into_dart(),
             Self::NewConversation => 6.into_dart(),
+            Self::Conversations => 7.into_dart(),
+            Self::Open => 8.into_dart(),
+            Self::Messages => 9.into_dart(),
+            Self::Delete => 10.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -660,6 +750,13 @@ impl SseEncode for i32 {
     }
 }
 
+impl SseEncode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i64::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for Vec<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -692,6 +789,10 @@ impl SseEncode for crate::api::RequestKind {
                 crate::api::RequestKind::Recheck => 4,
                 crate::api::RequestKind::Retry => 5,
                 crate::api::RequestKind::NewConversation => 6,
+                crate::api::RequestKind::Conversations => 7,
+                crate::api::RequestKind::Open => 8,
+                crate::api::RequestKind::Messages => 9,
+                crate::api::RequestKind::Delete => 10,
                 _ => {
                     unimplemented!("");
                 }

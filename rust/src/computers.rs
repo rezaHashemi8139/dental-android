@@ -49,6 +49,7 @@ pub enum OtherVersion {
 
 /// A verified computer with a colleague logged in and unlocked, on an open link.
 pub struct Computer {
+    pub address: SocketAddr,
     pub certificate: PeerCertificate,
     pub sender: Sender,
     pub receiver: Receiver,
@@ -84,14 +85,14 @@ pub struct Found {
 pub fn ask_all(addresses: &[SocketAddr], server_key: &[u8; 32]) -> Found {
     let mut found = Found::default();
     for group in addresses.chunks(AT_ONCE) {
-        let answers: Vec<Option<Answer>> = thread::scope(|scope| {
-            let asked: Vec<_> = group.iter().map(|address| scope.spawn(|| ask(address, server_key))).collect();
-            asked.into_iter().map(|answer| answer.join().ok().flatten()).collect()
+        let answers: Vec<(SocketAddr, Option<Answer>)> = thread::scope(|scope| {
+            let asked: Vec<_> = group.iter().map(|address| (*address, scope.spawn(|| ask(address, server_key)))).collect();
+            asked.into_iter().map(|(address, answer)| (address, answer.join().ok().flatten())).collect()
         });
-        for answer in answers.into_iter().flatten() {
+        for (address, answer) in answers.into_iter().filter_map(|(address, answer)| Some((address, answer?))) {
             match answer {
                 Answer::Open { certificate, sender, receiver, welcome } => {
-                    found.computers.push(Computer { certificate, sender, receiver, welcome });
+                    found.computers.push(Computer { address, certificate, sender, receiver, welcome });
                 }
                 Answer::NoAccount => found.no_account = true,
                 Answer::OtherVersion(version) => {
@@ -109,20 +110,41 @@ pub fn ask_all(addresses: &[SocketAddr], server_key: &[u8; 32]) -> Found {
 
 /// The computer whose certificate key has `fingerprint`, on a new link (MC-3). It does not wait for the others.
 pub fn find(addresses: &[SocketAddr], server_key: &[u8; 32], fingerprint: &str) -> Option<Computer> {
-    addresses.chunks(AT_ONCE).find_map(|group| {
+    match reach(addresses, server_key, fingerprint) {
+        Reached::Open(computer) => Some(*computer),
+        Reached::Other | Reached::Nobody => None,
+    }
+}
+
+/// What became of the computer a phone knows by its key.
+pub enum Reached {
+    Open(Box<Computer>),
+    /// The first address answers, but its account there is closed, or it is another computer or version by now.
+    Other,
+    Nobody,
+}
+
+/// Looks for the computer whose certificate key has `fingerprint`; the first address is where it was last.
+pub fn reach(addresses: &[SocketAddr], server_key: &[u8; 32], fingerprint: &str) -> Reached {
+    let mut reached = Reached::Nobody;
+    for group in addresses.chunks(AT_ONCE) {
         let (tell, answers) = channel();
         for &address in group {
             let (tell, server_key) = (tell.clone(), *server_key);
-            thread::spawn(move || ask(&address, &server_key).map(|answer| tell.send(answer)));
+            thread::spawn(move || ask(&address, &server_key).map(|answer| tell.send((address, answer))));
         }
         drop(tell);
-        answers.into_iter().find_map(|answer| match answer {
-            Answer::Open { certificate, sender, receiver, welcome } if key_fingerprint(&certificate.public_key) == fingerprint => {
-                Some(Computer { certificate, sender, receiver, welcome })
+        for (address, answer) in answers {
+            match answer {
+                Answer::Open { certificate, sender, receiver, welcome } if key_fingerprint(&certificate.public_key) == fingerprint => {
+                    return Reached::Open(Box::new(Computer { address, certificate, sender, receiver, welcome }));
+                }
+                _ if address == addresses[0] => reached = Reached::Other,
+                _ => {}
             }
-            _ => None,
-        })
-    })
+        }
+    }
+    reached
 }
 
 fn ask(address: &SocketAddr, server_key: &[u8; 32]) -> Option<Answer> {

@@ -10,7 +10,6 @@ use serde::Serialize;
 
 use crate::clock;
 use crate::computers::{ask_all, Computer, Found, OtherVersion};
-use crate::session::History;
 
 /// The computer checks one password at a time and holds back wrong answers for a second each.
 const LOGIN_TIME: Duration = Duration::from_secs(30);
@@ -105,18 +104,13 @@ impl From<Reason> for Refusal {
 /// A logged-in link and what the assistant screen starts with.
 pub struct LoggedIn {
     pub computer: Computer,
-    pub offline: bool,
-    pub can_create_patients: bool,
-    pub conversation: Option<String>,
-    pub history: History,
+    pub connected: Connected,
 }
 
 impl LoggedIn {
     pub fn new(mut computer: Computer, connected: Connected) -> Self {
         computer.receiver.connected();
-        let Connected { offline, can_create_patients, conversation, .. } = connected;
-        let (conversation, history) = conversation.map_or((None, Vec::new()), |c| (Some(c.id), c.messages));
-        Self { computer, offline, can_create_patients, conversation, history }
+        Self { computer, connected }
     }
 }
 

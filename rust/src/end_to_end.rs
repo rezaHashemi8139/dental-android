@@ -7,13 +7,16 @@
 
 use std::net::SocketAddr;
 use std::sync::mpsc::{channel, Receiver};
+use std::sync::Arc;
 use std::time::Duration;
 
 use phone_protocol::channel::{FromPhone, Password};
+use phone_protocol::pairing::key_fingerprint;
 use phone_protocol::to_phone::{Action, Card, Event};
 
 use crate::client::{login, search, LoggedIn, Reason, Refusal, Status};
 use crate::clock::boot_clock;
+use crate::computers::reach;
 use crate::session::{EndReason, Session, Update};
 
 /// The desktop tests' own key pair and password (`lan_channel::tests::server_key`, `phone_bridge::tests::PASSWORD`).
@@ -37,12 +40,22 @@ fn next(updates: &Receiver<Update>) -> Update {
     updates.recv_timeout(Duration::from_secs(10)).expect("an update")
 }
 
+/// A session in the app's way, but for the addresses it may open.
+fn start(logged_in: LoggedIn) -> (Arc<Session>, Receiver<Update>) {
+    let fingerprint = key_fingerprint(&logged_in.computer.certificate.public_key);
+    let (tell, updates) = channel();
+    let reach = Box::new(move |addresses: &[SocketAddr]| reach(addresses, &server_key(), &fingerprint));
+    let listener = Box::new(move |update| tell.send(update).is_ok());
+    (Session::start(logged_in, boot_clock, reach, None, listener, Box::new(|| ())), updates)
+}
+
 /// The cards and texts until request `id` is done.
 fn until_done(updates: &Receiver<Update>, id: u64) -> Vec<Event> {
     let mut events = Vec::new();
     loop {
         match next(updates) {
             Update::Assistant { event } => events.push(event),
+            Update::Conversation { .. } => events.clear(),
             Update::Done { request } if request == id => return events,
             Update::Failed { message, .. } => panic!("failed: {}", message.key),
             _ => panic!("another update"),
@@ -71,12 +84,9 @@ fn a_colleague_books_from_the_phone() {
     assert_eq!(refused("user11", PASSWORD).reason, Reason::NotOpen);
     assert_eq!(refused("user10", "wrong").reason, Reason::WrongPassword);
 
-    let Ok(LoggedIn { computer, conversation, offline, .. }) = login(&addresses, &server_key(), " USER10 ", Password::from(PASSWORD)) else {
-        panic!("refused");
-    };
-    assert!(conversation.is_none() && !offline);
-    let (tell, updates) = channel();
-    let session = Session::start(computer.sender, computer.receiver, conversation, boot_clock, None, Box::new(move |update| tell.send(update).is_ok()), Box::new(|| ()));
+    let Ok(logged_in) = login(&addresses, &server_key(), " USER10 ", Password::from(PASSWORD)) else { panic!("refused") };
+    assert!(logged_in.connected.conversation.is_none() && !logged_in.connected.offline);
+    let (session, updates) = start(logged_in);
 
     // The first message starts the conversation by itself.
     session.request(1, FromPhone::Send { text: "book".into(), time_zone: String::new() });
@@ -98,10 +108,8 @@ fn a_colleague_books_from_the_phone() {
 
     // A login from another phone ends the first one.
     let connect = || {
-        let logged_in = login(&addresses, &server_key(), "user10", Password::from(PASSWORD));
-        let Ok(LoggedIn { computer, conversation, .. }) = logged_in else { panic!("refused") };
-        let (tell, updates) = channel();
-        (Session::start(computer.sender, computer.receiver, conversation, boot_clock, None, Box::new(move |update| tell.send(update).is_ok()), Box::new(|| ())), updates)
+        let Ok(logged_in) = login(&addresses, &server_key(), "user10", Password::from(PASSWORD)) else { panic!("refused") };
+        start(logged_in)
     };
     let (_first, first_updates) = connect();
     let (second, _second_updates) = connect();
@@ -114,7 +122,6 @@ fn a_colleague_books_from_the_phone() {
 
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::net::{Shutdown, TcpListener, TcpStream};
-use std::sync::Arc;
 use std::thread;
 use std::time::Instant;
 
@@ -187,14 +194,13 @@ fn a_scanned_code_connects_once() {
     assert_eq!(desk.request(&other), Err(NoCode::Busy));
     assert_eq!(rejected(other.submit(&code)), NotConnected::Closed(Closed::Expired));
 
-    let Ok(LoggedIn { computer, conversation, .. }) = scanner.submit(&code) else { panic!("not connected") };
-    assert_eq!(computer.certificate.full_name, "User 10");
+    let Ok(logged_in) = scanner.submit(&code) else { panic!("not connected") };
+    assert_eq!(logged_in.computer.certificate.full_name, "User 10");
     assert_eq!(waiting.join().unwrap(), None, "the scan was first");
     desk.screen_closes();
 
     // It is a session like after a password.
-    let (tell, updates) = channel();
-    let session = Session::start(computer.sender, computer.receiver, conversation, boot_clock, None, Box::new(move |update| tell.send(update).is_ok()), Box::new(|| ()));
+    let (session, updates) = start(logged_in);
     session.request(1, FromPhone::Send { text: "book".into(), time_zone: String::new() });
     confirm_token(&until_done(&updates, 1));
 

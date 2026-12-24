@@ -39,20 +39,45 @@ Future<void> closeQr() => RustLib.instance.api.crateApiCloseQr();
 /// Everything that happens to session `number`, as `session::Update`. The last one is `ended`.
 Stream<String> sessionUpdates({required int number}) => RustLib.instance.api.crateApiSessionUpdates(number: number);
 
-/// Sends a request of session `number`: `value` is its text or token. Its end comes as `done` or
-/// `failed` with `id`. False when the session is over.
+/// Sends a request of session `number`: `value` is its text, token or conversation. What it reads comes with
+/// `id`, then its end as `done` or `failed`. False when the session is over.
 Future<bool> request({
   required int number,
   required int id,
   required RequestKind kind,
   required String value,
   required bool confirm,
-}) => RustLib.instance.api.crateApiRequest(number: number, id: id, kind: kind, value: value, confirm: confirm);
+  required PlatformInt64 at,
+}) => RustLib.instance.api.crateApiRequest(number: number, id: id, kind: kind, value: value, confirm: confirm, at: at);
 
 Future<void> setVisible({required bool visible}) => RustLib.instance.api.crateApiSetVisible(visible: visible);
+
+/// Where computers are now, for a session `number` that looks for its own.
+Future<void> foundAddresses({required int number, required List<String> addresses}) =>
+    RustLib.instance.api.crateApiFoundAddresses(number: number, addresses: addresses);
+
+/// The screens of session `number` dropped the conversation: it comes anew as a `conversation` update.
+Future<void> forgetConversation({required int number}) =>
+    RustLib.instance.api.crateApiForgetConversation(number: number);
 
 /// «قطع اتصال» of session `number`; nothing when another one took its place.
 Future<void> disconnect({required int number}) => RustLib.instance.api.crateApiDisconnect(number: number);
 
 /// The requests of `BridgeClient`.
-enum RequestKind { send, stop, decide, undo, recheck, retry, newConversation }
+enum RequestKind {
+  send,
+  stop,
+  decide,
+  undo,
+  recheck,
+  retry,
+  newConversation,
+
+  /// The list, after the conversation `value` last written to `at`; from its start with an empty `value`.
+  conversations,
+  open,
+
+  /// The messages of conversation `value` before number `at`.
+  messages,
+  delete,
+}
