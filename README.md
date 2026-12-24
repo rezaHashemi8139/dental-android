@@ -3,8 +3,9 @@
 «دندان هوشمند» on the phone: the clinic's smart assistant, over the clinic network, in the session a colleague has open
 on a computer. Flutter, Android only in v1, Persian only.
 
-**State:** text chat over the real connection, with password or QR login. Not there yet: photos, voice, resuming a dropped link. A
-build has the fake client unless it names the real one (`--dart-define=BRIDGE=real`); see `docs/bridge-interface.md`.
+**State:** text chat over the real connection, with password or QR login. The link comes back by itself, also
+after the phone was locked, and the colleague reads and deletes their own conversations on the computer. Not there yet: photos,
+voice. A build has the fake client unless it names the real one (`--dart-define=BRIDGE=real`); see `docs/bridge-interface.md`.
 
 ## Run and check
 

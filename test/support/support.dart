@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dental_mobile/app.dart';
 import 'package:dental_mobile/app_controller.dart';
+import 'package:dental_mobile/bridge/assistant_models.dart';
 import 'package:dental_mobile/bridge/bridge_client.dart';
 import 'package:dental_mobile/bridge/fake_bridge_client.dart';
 import 'package:dental_mobile/demo/demo_people.dart';
@@ -42,15 +43,18 @@ class ManualBridge implements BridgeClient {
   Completer<QrRequestOutcome> qrAnswer = Completer();
   Completer<QrSubmitOutcome> scanAnswer = Completer();
   Completer<void> turnAnswer = Completer();
+  Completer<ConversationPage> pageAnswer = Completer();
+  Completer<HistoryPart> partAnswer = Completer();
+  Completer<void> deleteAnswer = Completer();
 
   @override
   Stream<Discovery> get discovery => discoveries.stream;
   @override
   Stream<QrCloseReason> get qrClosed => qrCloses.stream;
 
-  Session newSession() {
+  Session newSession({ConversationView? conversation}) {
     sessionEvents = StreamController(sync: true);
-    return Session(events: sessionEvents.stream, fullName: 'Colleague', hostname: 'PC-1');
+    return Session(events: sessionEvents.stream, fullName: 'Colleague', hostname: 'PC-1', conversation: conversation);
   }
 
   @override
@@ -96,6 +100,28 @@ class ManualBridge implements BridgeClient {
   Future<void> retryTurn() => _turn('retry');
   @override
   Future<void> newConversation() => _turn('new');
+  @override
+  Future<void> openConversation(String id) => _turn('open $id');
+  @override
+  Future<ConversationPage> conversations({ListedConversation? after}) {
+    calls.add('list ${after?.id}');
+    return pageAnswer.future;
+  }
+
+  @override
+  Future<HistoryPart> messagesBefore(String id, int before) {
+    calls.add('messages $id $before');
+    return partAnswer.future;
+  }
+
+  @override
+  Future<void> deleteConversation(String id) {
+    calls.add('delete $id');
+    return deleteAnswer.future;
+  }
+
+  @override
+  Future<void> forgetConversation() async => calls.add('forget');
   @override
   Future<void> disconnect(Session session) async => calls.add('disconnect');
 }

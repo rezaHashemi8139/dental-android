@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dental_mobile/app_controller.dart';
+import 'package:dental_mobile/assistant/chat_state.dart';
 import 'package:dental_mobile/bridge/fake_bridge_client.dart';
 import 'package:dental_mobile/demo/demo_bar.dart';
 import 'package:dental_mobile/widgets/common.dart';
@@ -314,9 +315,8 @@ void main() {
     await app.pump(tester);
     await app.connect(tester);
     await app.play(tester, DemoTurn.timeChoice);
-    final sent = app.controller.sentCount;
     await _tap(app, tester, find.widgetWithText(OutlinedButton, '22:00'));
-    expect(app.controller.sentCount, sent + 1);
+    expect(app.controller.chat.items.whereType<UserLine>().last.text, '22:00');
     await app.close(tester);
   });
 
@@ -371,6 +371,7 @@ void main() {
       (DemoLink.locked, fa.mobileEndedLocked),
       (DemoLink.appClosed, fa.mobileEndedLost),
       (DemoLink.replaced, fa.mobileEndedReplaced),
+      (DemoLink.byComputer, fa.mobileEndedByComputer),
       (DemoLink.roleRemoved, fa.mobileErrorsRoleNotAllowed(permission: fa.rolesPermissionsMobileUse)),
     ]) {
       await app.connect(tester);
@@ -455,16 +456,28 @@ void main() {
     await app.close(tester);
   });
 
-  testWidgets('the longest history opens at its end', (tester) async {
+  testWidgets('a long conversation opens at its end and reads the earlier messages on the way up', (tester) async {
     final app = TestApp();
     await app.pump(tester);
     app.fake.nextLogin = DemoLogin.withLongHistory;
     unawaited(app.controller.login('a', 'b'));
     await app.settle(tester);
-    expect(app.controller.chat.items, hasLength(FakeBridgeClient.maxHistory));
+    expect(app.controller.chat.items, hasLength(FakeBridgeClient.messagePage));
+    // It is measured from the newest message.
     final scroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
-    expect(scroll.pixels, scroll.maxScrollExtent);
-    expect(scroll.pixels, greaterThan(0));
+    expect(scroll.pixels, 0);
+    expect(scroll.axisDirection, AxisDirection.up);
+    final height = scroll.maxScrollExtent;
+    scroll.jumpTo(height);
+    await app.settle(tester);
+    expect(app.controller.chat.items, hasLength(2 * FakeBridgeClient.messagePage));
+    // What was in sight did not move.
+    expect(scroll.pixels, height);
+    expect(scroll.maxScrollExtent, greaterThan(height));
+    scroll.jumpTo(scroll.maxScrollExtent);
+    await app.settle(tester);
+    expect(app.controller.chat.items, hasLength(FakeBridgeClient.longChat));
+    expect(app.controller.chat.more, isFalse);
     await app.close(tester);
   });
 
@@ -508,6 +521,182 @@ void main() {
     await app.close(tester);
   });
 
+  Future<TestApp> openList(WidgetTester tester, {Size size = const Size(360, 640)}) async {
+    final app = TestApp();
+    await app.pump(tester, size: size);
+    app.fake.nextLogin = DemoLogin.withHistory;
+    unawaited(app.controller.login('a', 'b'));
+    await app.settle(tester);
+    await _tap(app, tester, find.byKey(const Key('chats')));
+    expect(find.text(fa.mobileChatsTitle), findsOneWidget);
+    return app;
+  }
+
+  testWidgets('the list marks the open conversation, opens another and comes back', (tester) async {
+    final app = await openList(tester);
+    expect(find.text(fa.mobileChatsCurrent), findsOneWidget);
+    expect(
+      find.descendant(of: find.byKey(const ValueKey('chat-1')), matching: find.text(fa.mobileChatsCurrent)),
+      findsOneWidget,
+    );
+    expect(find.text(fa.assistantUntitled), findsOneWidget);
+    expect(find.textContaining('DESKTOP-7F3K2QJ', findRichText: true), findsOneWidget);
+    await _tap(app, tester, find.byKey(const Key('open.chat-2')));
+    expect(app.controller.screen, AppScreen.assistant);
+    expect(app.controller.chat.conversation, 'chat-2');
+    await _tap(app, tester, find.byKey(const Key('chats')));
+    await tester.binding.handlePopRoute();
+    await app.settle(tester);
+    expect(app.controller.screen, AppScreen.assistant);
+    await app.close(tester);
+  });
+
+  testWidgets('the next page of the list comes while scrolling', (tester) async {
+    final app = await openList(tester);
+    expect(app.controller.chats.items, hasLength(FakeBridgeClient.chatPage));
+    await tester.fling(find.byType(ListView), const Offset(0, -3000), 4000);
+    await app.settle(tester);
+    await app.settle(tester);
+    expect(app.controller.chats.items, hasLength(26));
+    expect(app.controller.chats.more, isFalse);
+    await app.close(tester);
+  });
+
+  testWidgets('a delete is asked about, back and a tap outside keep it, and it names what goes', (tester) async {
+    final app = await openList(tester);
+    final bin = find.byKey(const Key('delete.chat-2'));
+    await _tap(app, tester, bin);
+    expect(find.text(fa.assistantDeleteDialogDescription(title: fa.mobileDemoReply)), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await app.settle(tester);
+    expect(find.byKey(const Key('confirmQuestion')), findsNothing);
+    expect(app.controller.screen, AppScreen.chats);
+    await _tap(app, tester, bin);
+    await tester.tapAt(const Offset(180, 80));
+    await app.settle(tester);
+    expect(find.byKey(const Key('confirmQuestion')), findsNothing);
+    await _tap(app, tester, bin);
+    await _tap(app, tester, find.byKey(const Key('confirmQuestion')));
+    expect(bin, findsNothing);
+    expect(app.controller.chat.conversation, 'chat-1');
+    // Deleting the open one leaves an empty new conversation behind the list.
+    await _tap(app, tester, find.byKey(const Key('delete.chat-1')));
+    await _tap(app, tester, find.byKey(const Key('confirmQuestion')));
+    expect(app.controller.screen, AppScreen.chats);
+    expect(app.controller.chat.isEmpty, isTrue);
+    await app.close(tester);
+  });
+
+  testWidgets('without a link nothing in the list can be opened or deleted, and the question waits', (tester) async {
+    final app = await openList(tester);
+    await _tap(app, tester, find.byKey(const Key('delete.chat-2')));
+    app.fake.playLink(DemoLink.drop);
+    await app.settle(tester);
+    expect(_enabled(tester, 'confirmQuestion'), isFalse);
+    expect(find.text(fa.mobileAssistantReconnectLine), findsNWidgets(2));
+    await _tap(app, tester, find.byKey(const Key('cancelQuestion')));
+    expect(tester.widget<IconButton>(find.byKey(const Key('delete.chat-2'))).onPressed, isNull);
+    expect(tester.widget<InkWell>(find.byKey(const Key('open.chat-2'))).onTap, isNull);
+    await tester.pump(FakeBridgeClient.dropTime);
+    await app.settle(tester);
+    expect(find.text(fa.mobileAssistantReconnectLine), findsNothing);
+    expect(tester.widget<InkWell>(find.byKey(const Key('open.chat-2'))).onTap, isNotNull);
+    await app.close(tester);
+  });
+
+  testWidgets('an empty list and one that could not be read', (tester) async {
+    final app = await openList(tester);
+    app.controller.closeChats();
+    app.fake.nextChats = DemoChats.empty;
+    app.controller.openChats();
+    await app.settle(tester);
+    expect(find.text(fa.assistantNoConversations), findsOneWidget);
+    expect(find.byKey(const Key('newFromList')), findsOneWidget);
+    app.controller.closeChats();
+    app.fake.nextChats = DemoChats.failed;
+    app.controller.openChats();
+    await app.settle(tester);
+    expect(find.text(fa.mobileChatsLoadFailed), findsOneWidget);
+    await _tap(app, tester, find.byKey(const Key('retryChats')));
+    expect(find.byKey(const Key('open.chat-2')), findsOneWidget);
+    await app.close(tester);
+  });
+
+  testWidgets('a waiting card is named before another conversation opens', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await app.connect(tester);
+    await app.play(tester, DemoTurn.book);
+    await _tap(app, tester, find.byKey(const Key('newConversation')));
+    expect(find.text(fa.mobileChatsCardCloses), findsOneWidget);
+    // Back keeps the card.
+    await tester.binding.handlePopRoute();
+    await app.settle(tester);
+    expect(find.text(fa.mobileChatsCardCloses), findsNothing);
+    expect(find.byKey(const Key('confirm')), findsOneWidget);
+    await _tap(app, tester, find.byKey(const Key('chats')));
+    await _tap(app, tester, find.byKey(const Key('open.chat-2')));
+    expect(find.text(fa.mobileChatsCardCloses), findsOneWidget);
+    await _tap(app, tester, find.byKey(const Key('confirmQuestion')));
+    expect(app.controller.chat.conversation, 'chat-2');
+    expect(find.byKey(const Key('confirm')), findsNothing);
+    await app.close(tester);
+  });
+
+  testWidgets('a conversation that runs on the computer has no buttons and no message box', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await app.connect(tester);
+    app.fake.playLink(DemoLink.busy);
+    await app.settle(tester);
+    expect(find.text(fa.mobileChatsBusyOnComputer), findsOneWidget);
+    expect(find.text(fa.mobileChatsCardOnComputer), findsOneWidget);
+    for (final key in ['confirm', 'dismiss', 'message', 'send']) {
+      expect(find.byKey(Key(key)), findsNothing, reason: key);
+    }
+    await tester.pump(FakeBridgeClient.offlineTime);
+    await app.settle(tester);
+    expect(find.byKey(const Key('message')), findsOneWidget);
+    await app.close(tester);
+  });
+
+  testWidgets('a long absence shows who and which computer, and no message until it is read again', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await app.connect(tester);
+    await app.play(tester, DemoTurn.patient);
+    app.fake.playLink(DemoLink.lost);
+    app.controller.didChangeAppLifecycleState(AppLifecycleState.paused);
+    app.now += const Duration(minutes: 3);
+    app.controller.didChangeAppLifecycleState(AppLifecycleState.hidden);
+    await app.settle(tester);
+    expect(find.text(fa.mobileDemoPeopleColleague1), findsOneWidget);
+    expect(find.textContaining(fa.mobileDemoPeoplePatientLast), findsNothing);
+    expect(find.byIcon(Icons.wifi_off), findsNothing);
+    expect(find.byKey(const Key('disconnect')), findsOneWidget);
+    await tester.pump(FakeBridgeClient.dropTime);
+    await app.settle(tester);
+    expect(find.text(fa.mobileEndedLost), findsOneWidget);
+    await app.close(tester);
+  });
+
+  testWidgets('a computer that is not found is said after 10 seconds', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await app.connect(tester);
+    app.fake.playLink(DemoLink.longDrop);
+    await tester.pump(awayLimit);
+    await app.settle(tester);
+    expect(app.controller.screen, AppScreen.connecting);
+    expect(find.byIcon(Icons.wifi_off), findsNothing);
+    await tester.pump(const Duration(seconds: 10));
+    expect(find.byIcon(Icons.wifi_off), findsOneWidget);
+    await tester.pump(FakeBridgeClient.longDropTime - awayLimit);
+    await app.settle(tester);
+    expect(app.controller.screen, AppScreen.assistant);
+    await app.close(tester);
+  });
+
   testWidgets('disconnecting shows no reason', (tester) async {
     final app = TestApp();
     await app.pump(tester);
@@ -527,6 +716,7 @@ void main() {
       ('scan', DemoScan.values),
       ('turn', DemoTurn.values),
       ('link', DemoLink.values),
+      ('chats', DemoChats.values),
     ]) {
       for (final name in ['title', for (final Enum value in values) value.name]) {
         expect(demoLabel(fa, group, name), isNotNull, reason: '$group.$name');
@@ -560,6 +750,21 @@ void main() {
         for (final turn in DemoTurn.values) {
           await app.play(tester, turn);
         }
+        app.controller.openChats();
+        await app.settle(tester);
+        unawaited(app.controller.openChat(app.controller.chats.items[1]));
+        await app.settle(tester);
+        app.fake.playLink(DemoLink.busy);
+        await app.settle(tester);
+        app.fake.playLink(DemoLink.gone);
+        await app.settle(tester);
+        app.controller.askDelete(app.controller.chats.items.first);
+        app.fake.playLink(DemoLink.longDrop);
+        await app.settle(tester);
+        app.controller.keepChat();
+        await tester.pump(awayLimit);
+        await tester.pump(const Duration(seconds: 10));
+        await app.settle(tester);
         await app.close(tester);
       });
     }

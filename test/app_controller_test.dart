@@ -298,21 +298,44 @@ void main() {
       await connect();
       say(const SentEvent('a'));
       bridge.sessionEvents.add(
-        const ConversationReplaced([
-          HistoryText(fromColleague: true, text: 'b'),
-          HistoryCard(tool: 'create_appointment', outcome: 'expired'),
-        ]),
+        const ConversationOpened(
+          ConversationView(
+            id: 'a',
+            part: HistoryPart(
+              messages: [
+                HistoryText(fromColleague: true, text: 'b'),
+                HistoryCard(tool: 'create_appointment', outcome: 'expired'),
+              ],
+            ),
+          ),
+        ),
       );
       expect(controller.chat.items.map((item) => item.runtimeType), [UserLine, PastCardLine]);
-      expect(controller.sentCount, 1);
     });
 
     test('a new conversation empties the screen', () async {
       await connect();
       say(const SentEvent('a'));
+      final opening = controller.newConversation();
+      expect(controller.moving, isTrue);
+      expect(controller.canSend, isFalse);
+      bridge.sessionEvents.add(const ConversationOpened(null));
       bridge.turnAnswer.complete();
-      await controller.newConversation();
+      await opening;
       expect(controller.chat.isEmpty, isTrue);
+      expect(controller.canSend, isTrue);
+    });
+
+    test('what is typed stays until the computer took it, and what is typed meanwhile stays too', () async {
+      await connect();
+      controller.draft.text = 'first';
+      unawaited(controller.send('first'));
+      expect(controller.draft.text, 'first');
+      say(const SentEvent('first'));
+      expect(controller.draft.text, isEmpty);
+      controller.draft.text = 'second';
+      say(const SentEvent('first'));
+      expect(controller.draft.text, 'second');
     });
   });
 
@@ -406,6 +429,224 @@ void main() {
     });
   });
 
+  group('the own conversations', () {
+    final a = ListedConversation(id: 'a', title: 'A', updatedAt: DateTime(2026, 12, 24));
+    final b = ListedConversation(id: 'b', title: 'B', updatedAt: DateTime(2026, 12, 23));
+    const confirm = ConfirmCard(
+      token: 't',
+      action: CardAction.create,
+      patient: PatientView(id: 'p', firstName: 'a', lastName: 'b'),
+    );
+
+    /// Shows conversation [id].
+    void show(String id, {ConversationState state = ConversationState.open, List<AssistantEvent> live = const []}) =>
+        bridge.sessionEvents.add(ConversationOpened(ConversationView(id: id, state: state, live: live)));
+
+    Future<void> openList({bool more = false}) async {
+      bridge.pageAnswer = Completer()..complete(ConversationPage([a, b], more: more));
+      controller.openChats();
+      await pumpEventQueue();
+      expect(controller.screen, AppScreen.chats);
+      expect(controller.chats.items, [a, b]);
+    }
+
+    test('the list is read page by page and forgotten when it closes', () async {
+      await connect();
+      await openList(more: true);
+      final c = ListedConversation(id: 'c', title: 'C', updatedAt: DateTime(2026));
+      bridge.pageAnswer = Completer()..complete(ConversationPage([b, c]));
+      await controller.loadMoreChats();
+      expect(controller.chats.items.map((chat) => chat.id), ['a', 'b', 'c']);
+      expect(controller.chats.more, isFalse);
+      expect(bridge.calls.skip(1), ['list null', 'list b']);
+      controller.closeChats();
+      expect(controller.chats.items, isEmpty);
+    });
+
+    test('a list that could not be read can be read again, and a late answer to it changes nothing', () async {
+      await connect();
+      final late = bridge.pageAnswer;
+      controller.openChats();
+      controller.closeChats();
+      late.complete(ConversationPage([a]));
+      await pumpEventQueue();
+      expect(controller.chats.items, isEmpty);
+
+      bridge.pageAnswer = Completer()..completeError(StateError('a name'));
+      controller.openChats();
+      await pumpEventQueue();
+      expect(controller.chats.failed, isTrue);
+      bridge.pageAnswer = Completer()..complete(ConversationPage([a]));
+      await controller.loadChats();
+      expect(controller.chats.items, [a]);
+      expect(controller.chats.failed, isFalse);
+    });
+
+    test('opening one brings it to the chat screen; the one that is open is only shown', () async {
+      await connect();
+      await openList();
+      final opening = controller.openChat(b);
+      await controller.openChat(a);
+      show('b');
+      bridge.turnAnswer.complete();
+      await opening;
+      expect(controller.screen, AppScreen.assistant);
+      expect(controller.chat.conversation, 'b');
+      expect(bridge.calls.where((call) => call.startsWith('open')), ['open b']);
+      await openList();
+      await controller.openChat(b);
+      expect(controller.screen, AppScreen.assistant);
+      expect(bridge.calls.where((call) => call.startsWith('open')), ['open b']);
+    });
+
+    test('one that is gone leaves the list and says so', () async {
+      await connect();
+      await openList();
+      bridge.turnAnswer.completeError(const BridgeFailure('assistant.errors.conversationNotFound'));
+      await controller.openChat(b);
+      expect(controller.screen, AppScreen.chats);
+      expect(controller.chats.items, [a]);
+      expect(controller.chatsNotice?.key, 'mobile.chats.gone');
+    });
+
+    test('nothing opens while a turn runs or the link is down', () async {
+      await connect();
+      unawaited(controller.send('a'));
+      await openList();
+      await controller.openChat(b);
+      await controller.newConversation();
+      bridge.turnAnswer.complete();
+      await pumpEventQueue();
+      bridge.sessionEvents.add(const LinkChanged(reconnecting: true));
+      await controller.openChat(b);
+      expect(bridge.calls.where((call) => call.startsWith('open') || call == 'new'), isEmpty);
+    });
+
+    test('a waiting card is asked about first', () async {
+      await connect();
+      show('a', live: const [CardEvent('c', confirm)]);
+      await openList();
+      await controller.openChat(b);
+      expect(controller.leaving?.to, b);
+      controller.stay();
+      expect(bridge.calls, isNot(contains('open b')));
+      await controller.openChat(b);
+      bridge.turnAnswer.complete();
+      await controller.leaveCard();
+      expect(controller.leaving, isNull);
+      expect(bridge.calls.last, 'open b');
+    });
+
+    test('one that runs on the computer is only to read, until the computer hands it over', () async {
+      await connect();
+      show('a', state: ConversationState.busy, live: const [CardEvent('c', confirm)]);
+      expect((controller.canSend, controller.canDecide, controller.canLeave), (false, false, true));
+      await controller.decide('t', confirm: true);
+      await controller.send('x');
+      expect(bridge.calls, ['login user']);
+      show('a');
+      expect((controller.canSend, controller.canDecide), (true, true));
+    });
+
+    test('deleting takes a question and one tap, and removes the row', () async {
+      await connect();
+      await openList();
+      controller.askDelete(b);
+      controller.keepChat();
+      await controller.deleteChat();
+      controller.askDelete(b);
+      final deleting = controller.deleteChat();
+      await controller.deleteChat();
+      controller.keepChat();
+      expect(controller.deleting, b);
+      bridge.deleteAnswer.complete();
+      await deleting;
+      expect(controller.deleting, isNull);
+      expect(controller.chats.items, [a]);
+      expect(bridge.calls.where((call) => call.startsWith('delete')), ['delete b']);
+    });
+
+    test('one that is gone already counts as deleted, another failure keeps the row', () async {
+      await connect();
+      await openList();
+      bridge.deleteAnswer.completeError(const BridgeFailure('assistant.errors.conversationNotFound'));
+      controller.askDelete(b);
+      await controller.deleteChat();
+      expect(controller.chats.items, [a]);
+      expect(controller.chatsNotice, isNull);
+      bridge.deleteAnswer = Completer()..completeError(BridgeFailure.unexpected);
+      controller.askDelete(a);
+      await controller.deleteChat();
+      expect(controller.chats.items, [a]);
+      expect(controller.chatsNotice, BridgeFailure.unexpected);
+    });
+
+    test('the one whose turn runs is not deleted, the others are', () async {
+      await connect();
+      show('a');
+      unawaited(controller.send('x'));
+      await openList();
+      controller.askDelete(a);
+      expect(controller.deleting, isNull);
+      expect(controller.chatsNotice?.key, 'assistant.errors.deleteWhileRunning');
+      controller.askDelete(b);
+      expect(controller.deleting, b);
+      expect(controller.chatsNotice, isNull);
+    });
+
+    test('a link lost during a delete says it is not known, and the list is read again', () async {
+      await connect();
+      await openList();
+      controller.askDelete(b);
+      unawaited(controller.deleteChat());
+      bridge.sessionEvents.add(const LinkChanged(reconnecting: true));
+      expect(controller.deleting, isNull);
+      expect(controller.chatsNotice?.key, 'mobile.chats.deleteUnknown');
+      bridge.pageAnswer = Completer()..complete(ConversationPage([a]));
+      bridge.deleteAnswer.complete();
+      bridge.sessionEvents.add(const LinkChanged(reconnecting: false));
+      await pumpEventQueue();
+      expect(controller.chats.items, [a]);
+      expect(controller.chatsNotice, isNull);
+      expect(controller.deletingNow, isFalse);
+      expect(bridge.calls.where((call) => call.startsWith('delete')), ['delete b']);
+    });
+
+    test('one deleted on the computer while it is open leaves the screen', () async {
+      await connect();
+      show('a', live: const [TextEvent('a name')]);
+      show('a', state: ConversationState.gone);
+      expect(controller.screen, AppScreen.chats);
+      expect(controller.chat.items, isEmpty);
+      expect(controller.chatsNotice?.key, 'mobile.chats.gone');
+    });
+
+    test('earlier messages come before the first one, once, and not into another conversation', () async {
+      const text = HistoryText(fromColleague: true, text: 'x');
+      await connect();
+      const view = ConversationView(
+        id: 'a',
+        part: HistoryPart(messages: [text], from: 5, more: true),
+      );
+      bridge.sessionEvents.add(const ConversationOpened(view));
+      unawaited(controller.loadOlder());
+      await controller.loadOlder();
+      bridge.partAnswer.complete(const HistoryPart(messages: [text, text], from: 3, more: true));
+      await pumpEventQueue();
+      expect(controller.chat.items, hasLength(3));
+      expect(controller.chat.from, 3);
+
+      bridge.partAnswer = Completer();
+      final reading = controller.loadOlder();
+      show('b');
+      bridge.partAnswer.complete(const HistoryPart(messages: [text, text]));
+      await reading;
+      expect(controller.chat.items, isEmpty);
+      expect(controller.loadingOlder, isFalse);
+      expect(bridge.calls.skip(1), ['messages a 5', 'messages a 3']);
+    });
+  });
+
   group('the background', () {
     void away(Duration time) {
       controller
@@ -415,13 +656,78 @@ void main() {
       now += time;
     }
 
-    test('longer than the resume window wipes in the first state on the way back, before frames', () async {
+    void expectDropped() {
+      expect(controller.screen, AppScreen.connecting);
+      expect(controller.session, isNotNull);
+      expect(controller.chat.items, isEmpty);
+      expect(controller.chats.items, isEmpty);
+      expect(PaintingBinding.instance.imageCache.currentSize, 0);
+    }
+
+    test('a long absence drops the conversation before any frame, and the session goes on', () async {
       await connect();
       say(const SentEvent('a name'));
+      controller.draft.text = 'typed';
+      away(const Duration(hours: 9));
+      controller.didChangeAppLifecycleState(AppLifecycleState.hidden);
+      expectDropped();
+      expect(bridge.calls.skip(1), ['visible false', 'forget', 'visible true']);
+
+      bridge.sessionEvents.add(
+        const ConversationOpened(
+          ConversationView(id: 'a', live: [SentEvent('a name'), TextEvent('answered meanwhile')]),
+        ),
+      );
+      expect(controller.screen, AppScreen.assistant);
+      expect(controller.chat.items, hasLength(2));
+      expect(controller.draft.text, 'typed');
+    });
+
+    test('it comes back to the chat also from the list, with nothing left of it', () async {
+      await connect();
+      bridge.pageAnswer.complete(
+        ConversationPage([ListedConversation(id: 'a', title: 'a name', updatedAt: DateTime(2026))]),
+      );
+      controller.openChats();
+      await pumpEventQueue();
+      controller.askDelete(controller.chats.items.single);
       away(const Duration(minutes: 3));
       controller.didChangeAppLifecycleState(AppLifecycleState.hidden);
-      expectWiped(EndReason.linkLost);
-      expect(bridge.calls, containsAllInOrder(['visible false', 'disconnect', 'visible true']));
+      expectDropped();
+      expect(controller.deleting, isNull);
+      bridge.sessionEvents.add(const ConversationOpened(null));
+      expect(controller.screen, AppScreen.assistant);
+    });
+
+    test('a computer that locked meanwhile wipes everything', () async {
+      await connect();
+      controller.draft.text = 'typed';
+      away(const Duration(minutes: 3));
+      controller.didChangeAppLifecycleState(AppLifecycleState.hidden);
+      bridge.sessionEvents.add(const SessionEnded(EndReason.computerSessionEnded));
+      expectWiped(EndReason.computerSessionEnded);
+      expect(controller.draft.text, isEmpty);
+    });
+
+    testWidgets('two minutes without a link in the foreground drop the conversation too', (tester) async {
+      await connect();
+      say(const SentEvent('a name'));
+      bridge.sessionEvents.add(const LinkChanged(reconnecting: true));
+      await tester.pump(const Duration(seconds: 119));
+      expect(controller.chat.items, hasLength(1));
+      await tester.pump(const Duration(seconds: 1));
+      expectDropped();
+      bridge.sessionEvents.add(const ConversationOpened(null));
+      bridge.sessionEvents.add(const LinkChanged(reconnecting: false));
+      expect(controller.screen, AppScreen.assistant);
+
+      // A link that comes back in time drops nothing.
+      say(const SentEvent('a name'));
+      bridge.sessionEvents.add(const LinkChanged(reconnecting: true));
+      await tester.pump(const Duration(seconds: 60));
+      bridge.sessionEvents.add(const LinkChanged(reconnecting: false));
+      await tester.pump(const Duration(minutes: 5));
+      expect(controller.chat.items, hasLength(1));
     });
 
     test('without a readable clock the absence counts as too long', () async {
@@ -437,7 +743,7 @@ void main() {
         broken
           ..didChangeAppLifecycleState(AppLifecycleState.paused)
           ..didChangeAppLifecycleState(AppLifecycleState.hidden);
-        expect(broken.session, isNull, reason: 'failing at reading $failsAt');
+        expect(broken.screen, AppScreen.connecting, reason: 'failing at reading $failsAt');
         broken.dispose();
       }
     });

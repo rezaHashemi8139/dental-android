@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dental_mobile/bridge/assistant_models.dart';
 import 'package:dental_mobile/bridge/bridge_client.dart';
 import 'package:dental_mobile/bridge/computer_finder.dart';
+import 'package:dental_mobile/bridge/rust/api.dart';
 import 'package:dental_mobile/bridge/rust/frb_generated.dart';
 import 'package:dental_mobile/bridge/rust_bridge_client.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,6 +45,26 @@ class _Rust implements RustLibApi {
   Stream<String> crateApiSessionUpdates({required int number}) => updates.stream;
 
   @override
+  Future<bool> crateApiRequest({
+    required int number,
+    required int id,
+    required RequestKind kind,
+    required String value,
+    required bool confirm,
+    required int at,
+  }) async {
+    calls.add('$id ${kind.name} $value $at');
+    return true;
+  }
+
+  @override
+  Future<void> crateApiForgetConversation({required int number}) async => calls.add('forget $number');
+
+  @override
+  Future<void> crateApiFoundAddresses({required int number, required List<String> addresses}) async =>
+      calls.add('found ${addresses.join()}');
+
+  @override
   Future<void> crateApiDisconnect({required int number}) async => calls.add('disconnect $number');
 
   @override
@@ -53,8 +75,10 @@ class _Finder implements ComputerFinder {
   @override
   List<String> get addresses => const ['192.168.1.5:47616'];
 
+  late void Function() changed;
+
   @override
-  Future<void> start(void Function() changed) async {}
+  Future<void> start(void Function() changed) async => this.changed = changed;
 
   @override
   Future<void> stop() async {}
@@ -75,6 +99,19 @@ class _Current implements RustLibApi {
     #crateApiCloseQr => rust.crateApiCloseQr(),
     #crateApiSearch => rust.crateApiSearch(addresses: invocation.namedArguments[#addresses]),
     #crateApiSessionUpdates => rust.crateApiSessionUpdates(number: invocation.namedArguments[#number]),
+    #crateApiRequest => rust.crateApiRequest(
+      number: invocation.namedArguments[#number],
+      id: invocation.namedArguments[#id],
+      kind: invocation.namedArguments[#kind],
+      value: invocation.namedArguments[#value],
+      confirm: invocation.namedArguments[#confirm],
+      at: invocation.namedArguments[#at],
+    ),
+    #crateApiForgetConversation => rust.crateApiForgetConversation(number: invocation.namedArguments[#number]),
+    #crateApiFoundAddresses => rust.crateApiFoundAddresses(
+      number: invocation.namedArguments[#number],
+      addresses: invocation.namedArguments[#addresses],
+    ),
     #crateApiDisconnect => rust.crateApiDisconnect(number: invocation.namedArguments[#number]),
     _ => super.noSuchMethod(invocation),
   };
@@ -84,12 +121,13 @@ void main() {
   final current = _Current();
   late _Rust rust;
   late RustBridgeClient bridge;
+  late _Finder finder;
   late List<Object> closings;
 
   setUpAll(() => RustLib.initMock(api: current));
   setUp(() {
     current.rust = rust = _Rust();
-    bridge = RustBridgeClient(finder: _Finder(), load: () async {});
+    bridge = RustBridgeClient(finder: finder = _Finder(), load: () async {});
     closings = [];
     bridge.qrClosed.listen(closings.add, onError: closings.add);
   });
@@ -103,8 +141,66 @@ void main() {
       'acceptsMedia': false,
       'offline': false,
       'canCreatePatients': true,
-      'history': <Object>[],
+      'conversation': null,
     },
+  });
+
+  Future<List<SessionEvent>> openSession() async {
+    await bridge.requestQr('id');
+    rust.submitAnswer = connected;
+    final outcome = await bridge.submitQr('code') as QrConnected;
+    rust.calls.clear();
+    final events = <SessionEvent>[];
+    outcome.session.events.listen(events.add);
+    return events;
+  }
+
+  test('a request that reads is answered with what came for it', () async {
+    await openSession();
+    final after = ListedConversation(id: 'a', title: '', updatedAt: DateTime.fromMillisecondsSinceEpoch(70));
+    final page = bridge.conversations(after: after);
+    final part = bridge.messagesBefore('a', 5);
+    await pumpEventQueue();
+    expect(rust.calls, ['1 conversations a 70', '2 messages a 5']);
+    rust.updates
+      ..add(
+        '{"type":"messages","request":2,"messages":[{"kind":"assistant","text":"x","createdAt":1,"images":0}],"from":4,"more":true}',
+      )
+      ..add('{"type":"done","request":2}')
+      ..add('{"type":"conversations","request":1,"items":[{"id":"b","title":"B","updatedAt":60}],"more":false}')
+      ..add('{"type":"done","request":1}');
+    expect(((await part).from, (await part).more), (4, true));
+    expect((await page).items.single.updatedAt.millisecondsSinceEpoch, 60);
+  });
+
+  test('a refused delete says why', () async {
+    await openSession();
+    final deleting = expectLater(
+      bridge.deleteConversation('a'),
+      throwsA(isA<BridgeFailure>().having((failure) => failure.key, 'key', 'assistant.errors.deleteWhileRunning')),
+    );
+    await pumpEventQueue();
+    rust.updates.add(
+      '{"type":"failed","request":1,"message":{"key":"assistant.errors.deleteWhileRunning","params":{}}}',
+    );
+    await deleting;
+  });
+
+  test('while the link is down the computer is searched for, and the conversation comes anew', () async {
+    final events = await openSession();
+    rust.updates.add('{"type":"link","reconnecting":true}');
+    await pumpEventQueue();
+    finder.changed();
+    expect(rust.calls, contains('found 192.168.1.5:47616'));
+    await bridge.forgetConversation();
+    expect(rust.calls.last, 'forget 7');
+    rust.updates.add(
+      '{"type":"conversation","conversation":{"id":"a","state":"busy","messages":[],"from":1,"more":false,'
+      '"live":[{"kind":"text","text":"x"}]}}',
+    );
+    await pumpEventQueue();
+    final view = (events.last as ConversationOpened).conversation!;
+    expect((view.id, view.state, view.live.length), ('a', ConversationState.busy, 1));
   });
 
   test('a scanned code opens a session', () async {

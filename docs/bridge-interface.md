@@ -1,7 +1,7 @@
 # The bridge interface
 
 `lib/bridge/bridge_client.dart` is the phone's only door to the clinic computers. The UI knows nothing else about them.
-The real implementation will be Rust behind flutter_rust_bridge, speaking the desktop's wire protocol, version 1
+The real implementation is Rust behind flutter_rust_bridge, speaking the desktop's wire protocol, version 2
 (`dental-desktop` `src-tauri/src/phone_channel.rs` and `phone_bridge.rs`; the company's `dev-notes-phase-a.md`, section 8).
 Every check that protects the colleague happens behind the interface: certificates, the signed username match, QR
 fingerprints, the resume secret.
@@ -21,7 +21,7 @@ fingerprints, the resume secret.
 | `welcome` | A `Computer` for the QR list, only with `mobileAllowed` |
 | `connected` | `Connected` / `QrConnected` with a `Session`; after a resume, `LinkChanged(reconnecting: false)` |
 | `connected.canCreatePatients` | `NotFoundCard.mayCreatePatients` of every not-found card |
-| `connected.conversation` after a resume | `ConversationReplaced`, then `LinkChanged` |
+| `connected.conversation` after a resume | `ConversationOpened`, then `LinkChanged`; absent when the phone still holds it and gets only what it missed |
 | `refused` (login) | `Refused` |
 | login: the certificate has no username (FR-7 a) | `Refused(noSignedUsername)`, the password is not sent; the only message that offers QR |
 | login: no usable computer, and one or more of another version (FR-7 b) | `Refused(otherVersion, otherVersion: side)` |
@@ -30,27 +30,32 @@ fingerprints, the resume secret.
 | `refused` (QR request) | `busy`, or `unavailable` for not open, role not allowed and another version |
 | `refused` while the code shows | `qrClosed`, unless `closeQr` or a scan closed the code already; as the answer to a scan: `QrRejected` |
 | `assistant` | `AssistantUpdate`, only for the conversation on screen |
-| `conversation` after `newConversation` | Nothing: the UI empties the screen when the call completes |
+| `conversation` | `ConversationOpened`, before the call that asked for it completes; also unasked, when the one on the phone was busy on the computer, ended there or was deleted |
+| `conversations` / `messages`, then `done` | The page that `conversations` / `messagesBefore` completes with |
 | `done` / `failed` | The call with that `request` completes / throws `BridgeFailure(key, params)`. More than 8 requests at once: `assistant.errors.busy`, and that one did not run |
 | `connectivity` | `ComputerOfflineChanged` |
-| `ended` | `SessionEnded`: `mobile.ended.locked` computerSessionEnded, `replaced` replaced, `lost` linkLost (also the app closed on the computer, AC-41), `mobile.errors.roleNotAllowed` roleRemoved |
+| `ended` | `SessionEnded`: `mobile.ended.locked` computerSessionEnded, `byComputer` byComputer, `replaced` replaced, `lost` linkLost (also the app closed on the computer, AC-41), `mobile.errors.roleNotAllowed` roleRemoved |
 
 Rules for the implementation:
 
 - `ended` can be missing: the link just closes. Resume then, and the refusal gives the reason. Never report a closed link as
   an end before that.
 - Send `ping` every 10 s and always keep reading: a phone more than 320 frames behind loses its link (it may resume).
-- History is limited by the computer: at most 100 messages and about 960 KiB, the newest ones. Older ones are not asked for.
+- A conversation comes with its newest messages, as many as fit one frame (1 MiB). Earlier ones are read in parts of at most 256 KiB.
+- The session has no time limit while the phone is away (D-136): it ends when the computer locks, another phone logs in, the
+  permission goes, or either side disconnects. The bridge reconnects by itself while the app is on screen and for 120 s after.
+- A `deleteConversation` whose link breaks completes with the true outcome after the link is back. It is never sent twice.
 - Events of a turn come before its call completes.
 - Quiet searches while a screen is open do not emit `searching`; only `searchAgain` does. Rows are never reordered.
-- `Connected.history` is empty when `connected.conversation` is null; the bridge then sends `newConversation` before the
-  first `send`.
+- `Session.conversation` is null for an empty new one; the bridge then sends `newConversation` before the first `send`.
 - A `send` whose `sent` event never came throws, so the text stays in the box and can be sent again.
 - Times are unix milliseconds, except `lastSyncedAt` in seconds (0: never synced, the epoch here). `dateChoice` options
   are `YYYY-MM-DD`.
 - `disconnect(session)` may be called at any time, also when the link is down. For a session that is over or replaced it does
   nothing. The UI also calls it after an end it noticed itself, and when the app closes.
 - `setVisible(false)` comes when the app goes to the background, `setVisible(true)` when it returns.
+- `forgetConversation` comes when the UI dropped the conversation, after 2 minutes away or without a link: the bridge drops what
+  it holds too, and asks for the whole conversation instead of the missed events.
 
 ## Requirements for the real client ([SEC], SEC-019)
 
@@ -59,14 +64,14 @@ MC-1 to MC-4 shaped the interface. The implementation has to keep all of them.
 | # | Requirement | Rule |
 |---|---|---|
 | MC-1 | Events belong to a session: each `Session` has its own stream, and a late event never reaches another one | RC-5 |
-| MC-2 | `setVisible(false)`: stop searching. After 120 s hidden, end the session by itself: drop the secret, tell the computer, send `SessionEnded(linkLost)`. The UI's own wipe on return is a second barrier, not a replacement | RC-5, FR-19 |
+| MC-2 | `setVisible(false)`: stop searching. The session goes on (D-136); after 120 s away the UI drops the conversation before the first frame on return, and shows it only after the computer sent it again | RC-5, FR-19 |
 | MC-3 | `Computer.id` stands for one verified certificate key. `requestQr` makes a new handshake and stops (`unavailable`) if the key differs | RC-2, RC-4 |
 | MC-4 | Every error, a Rust panic included, becomes `BridgeFailure` with a locale key, never free text. The Rust side also ends the session when the Dart side is gone | RC-5, AC-48 |
 | MC-5 | **Password.** Sent only after the full handshake, only if the certificate is unexpired and its username is not empty and equals the typed one (trimmed, ASCII case only); with two, the later signed `issued_at`. Otherwise nothing is sent. Checked in one function just before sending | RC-1 |
 | MC-6 | **Handshake** as in section 8.3 of the protocol, all checks, fail closed: signature with the domain prefix, 32-byte key, expiry, all-zero result. `welcome` must open before the computer is listed or used | RC-2 |
 | MC-7 | **Names** come from the certificate, not from mDNS and not from `connected.fullName`. The server key is fixed at build time; a release build cannot contain the development key | RC-2 |
 | MC-8 | **QR.** Length and format checked first; the fingerprint compared with the certificate of the asked link; if it differs, nothing is sent. Only the secret is sent, once. `closeQr` closes the link | RC-4 |
-| MC-9 | **Resume.** The secret never reaches Dart. Same `public_key` required, new handshake, secret replaced each time. The 120 s use CLOCK_BOOTTIME: Rust's `Instant` stops while the phone sleeps | RC-5 |
+| MC-9 | **Resume.** The secret never reaches Dart. Same `public_key` required, new handshake, secret replaced each time, in memory only. The UI's 120 s use CLOCK_BOOTTIME, which counts while the phone sleeps | RC-5 |
 | MC-10 | **After `disconnect` or an end**, no event, reconnect or answer of that session follows, and its keys and secret are erased. A new login first ends the old session | RC-5 |
 | MC-11 | **Memory and logs.** Password, keys and secrets are zeroized in Rust. No content, name, username or code in any log or panic text; flutter_rust_bridge's default log setup is off in release | RC-7, AC-49 |
 | MC-12 | **Network.** Connect only to private or link-local addresses from mDNS; limit records and parallel handshakes; frame limit 1 MiB; strict parsing; time limits everywhere. Nothing else is contacted | RC-8, AC-68 |
@@ -86,7 +91,7 @@ Tests to deliver with it:
 `FakeBridgeClient` opens no connection. While it is in use a purple bar on every screen says so (`lib/demo/`), and its
 button lists the states that can be played on that screen. Everyone in it is invented. Log in as `n.tavakoli` with any
 password except `wrong`. It refuses to run in a release build. It follows the rules above where the UI can see them: a
-stream per session, 2 minutes in the background, 8 requests at once, at most 100 messages of history.
+stream per session, 8 requests at once, a conversation read in parts.
 
 `--dart-define=BRIDGE=real` runs the real client (`lib/bridge/create_bridge.dart`), in the test build `--bridge real`. Still to do: make `real` the default in
 `lib/build_config.dart`, move the fake client to `test/` (the widget tests use it), and delete `lib/demo/`, its bar in

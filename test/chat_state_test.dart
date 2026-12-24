@@ -62,13 +62,46 @@ void main() {
   });
 
   test('a stored conversation shows its texts and what became of its cards', () {
-    final state = ChatState.fromHistory([
-      HistoryText(fromColleague: true, text: 'book', at: DateTime(2026)),
-      const HistoryCard(tool: 'create_appointment', outcome: 'succeeded'),
-      const HistoryText(fromColleague: false, text: 'done'),
-    ]);
+    final state = ChatState.of(
+      ConversationView(
+        id: 'a',
+        part: HistoryPart(
+          messages: [
+            HistoryText(fromColleague: true, text: 'book', at: DateTime(2026)),
+            const HistoryCard(tool: 'create_appointment', outcome: 'succeeded'),
+            const HistoryText(fromColleague: false, text: 'done'),
+          ],
+        ),
+      ),
+    );
     expect(state.items.map((item) => item.runtimeType), [UserLine, PastCardLine, AssistantLine]);
     expect(state.apply(const TextEvent('more')).items.map((item) => item.id).toSet(), hasLength(4));
+  });
+
+  test('earlier messages go before what is shown and keep its lines', () {
+    const part = HistoryPart(messages: [HistoryText(fromColleague: true, text: 'c')], from: 3, more: true);
+    final state = ChatState.of(const ConversationView(id: 'a', part: part, live: [TextEvent('d')]));
+    final older = state.withOlder(
+      const HistoryPart(
+        messages: [
+          HistoryText(fromColleague: true, text: 'a'),
+          HistoryText(fromColleague: false, text: 'b'),
+        ],
+      ),
+    );
+    expect((state.from, state.more), (3, true));
+    expect((older.from, older.more), (1, false));
+    expect(older.items.sublist(2), state.items);
+    expect(older.items.map((item) => item.id).toSet(), hasLength(4));
+  });
+
+  test('a card waits only where its buttons are', () {
+    ChatState chat(ConversationState state) =>
+        ChatState.of(ConversationView(id: 'a', state: state, live: const [CardEvent('c1', _confirm)]));
+    expect(chat(ConversationState.open).cardWaits, isTrue);
+    expect(chat(ConversationState.busy).cardWaits, isFalse);
+    expect(chat(ConversationState.open).apply(CardEvent('c1', _done)).cardWaits, isFalse);
+    expect(chat(ConversationState.gone).items, isEmpty);
   });
 
   test('an ended conversation stays ended', () {

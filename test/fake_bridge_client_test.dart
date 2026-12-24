@@ -29,7 +29,7 @@ void main() {
     });
   });
 
-  testWidgets('2 minutes in the background end the session, less does not', (tester) async {
+  testWidgets('a long time in the background does not end the session', (tester) async {
     final fake = FakeBridgeClient(step: Duration.zero, searchTime: Duration.zero);
     late Session session;
     unawaited(open(fake).then((value) => session = value));
@@ -39,15 +39,13 @@ void main() {
     session.events.listen(events.add, onDone: () => closed = true);
 
     await fake.setVisible(visible: false);
-    await tester.pump(const Duration(seconds: 119));
+    await tester.pump(const Duration(hours: 1));
     await fake.setVisible(visible: true);
-    await tester.pump(FakeBridgeClient.backgroundTime);
-    expect(events, isEmpty);
-
-    await fake.setVisible(visible: false);
-    await tester.pump(FakeBridgeClient.backgroundTime);
-    expect((events.single as SessionEnded).reason, EndReason.linkLost);
-    expect(closed, isTrue);
+    await fake.forgetConversation();
+    await tester.pump();
+    expect(events.single, isA<ConversationOpened>());
+    expect(closed, isFalse);
+    await fake.disconnect(session);
   });
 
   testWidgets('a turn of an ended session sends nothing to the next one', (tester) async {
