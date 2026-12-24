@@ -13,6 +13,7 @@ use crate::client::{self, LoggedIn, Refusal};
 use crate::clock::boot_clock;
 use crate::computers::usable;
 use crate::frb_generated::StreamSink;
+use crate::qr::{Closed, NoCode, NotConnected, Scanner};
 use crate::server_key::server_key;
 use crate::session::{lock, History, Session};
 
@@ -49,41 +50,99 @@ pub fn search(addresses: Vec<String>) -> String {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+struct Connected {
+    session: u32,
+    full_name: String,
+    hostname: String,
+    accepts_media: bool,
+    offline: bool,
+    can_create_patients: bool,
+    history: History,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 enum LoginAnswer {
-    #[serde(rename_all = "camelCase")]
-    Connected {
-        session: u32,
-        full_name: String,
-        hostname: String,
-        accepts_media: bool,
-        offline: bool,
-        can_create_patients: bool,
-        history: History,
-    },
+    Connected(Connected),
     Refused(Refusal),
 }
 
 /// Logs in; an earlier session ends first (MC-10).
 pub fn login(addresses: Vec<String>, username: String, password: String) -> String {
     let password = Zeroizing::new(password);
+    SCANNER.close();
     end_current();
     json(&match client::login(&usable(&addresses), &server_key(), &username, Password::from(password.as_str())) {
-        Ok(LoggedIn { computer, offline, can_create_patients, conversation, history }) => {
-            let mut current = lock(&CURRENT);
-            let number = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            *current = Some(Open { number, link: Some((computer.sender, computer.receiver, conversation)), session: None });
-            LoginAnswer::Connected {
-                session: number,
-                full_name: computer.certificate.full_name,
-                hostname: computer.welcome.computer,
-                accepts_media: computer.welcome.accepts_media,
-                offline,
-                can_create_patients,
-                history,
-            }
-        }
+        Ok(logged_in) => LoginAnswer::Connected(open(logged_in)),
         Err(refusal) => LoginAnswer::Refused(refusal),
     })
+}
+
+/// Makes a logged-in link the app's one session.
+fn open(logged_in: LoggedIn) -> Connected {
+    let LoggedIn { computer, offline, can_create_patients, conversation, history } = logged_in;
+    let mut current = lock(&CURRENT);
+    let number = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    *current = Some(Open { number, link: Some((computer.sender, computer.receiver, conversation)), session: None });
+    Connected {
+        session: number,
+        full_name: computer.certificate.full_name,
+        hostname: computer.welcome.computer,
+        accepts_media: computer.welcome.accepts_media,
+        offline,
+        can_create_patients,
+        history,
+    }
+}
+
+/// The code on a computer's screen, if any.
+static SCANNER: Scanner = Scanner::new();
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+enum QrRequestAnswer {
+    Shown(u32),
+    Refused(NoCode),
+}
+
+/// Asks the computer `computer` (`client::Listed::id`) to show a code. Shown: the code's number, for `qr_closed`.
+pub fn request_qr(addresses: Vec<String>, computer: String) -> String {
+    json(&match SCANNER.request(&usable(&addresses), &server_key(), &computer) {
+        Ok(number) => QrRequestAnswer::Shown(number),
+        Err(reason) => QrRequestAnswer::Refused(reason),
+    })
+}
+
+/// Waits until the computer closes code `number`: `qr::Closed`, or null when this phone closed or sent it first.
+pub fn qr_closed(number: u32) -> String {
+    json(&SCANNER.closed(number))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+enum QrSubmitAnswer {
+    Connected(Connected),
+    /// Nothing was sent, the code still shows.
+    WrongComputer(()),
+    Closed(Closed),
+}
+
+/// A scanned text; an earlier session ends before the new one starts (MC-10).
+pub fn submit_qr(scanned: String) -> String {
+    let scanned = Zeroizing::new(scanned);
+    json(&match SCANNER.submit(&scanned) {
+        Ok(logged_in) => {
+            end_current();
+            QrSubmitAnswer::Connected(open(logged_in))
+        }
+        Err(NotConnected::WrongComputer) => QrSubmitAnswer::WrongComputer(()),
+        Err(NotConnected::Closed(reason)) => QrSubmitAnswer::Closed(reason),
+    })
+}
+
+/// The colleague left the scanner.
+pub fn close_qr() {
+    SCANNER.close();
 }
 
 static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);

@@ -13,6 +13,8 @@ crate-type = ["cdylib", "rlib"]
 typed-address = []
 # The trial build for the client's own phone: takes the trial server's key and no other (SEC-024, T-4).
 trial = []
+# The client's own signed build for his local server, which has the development key pair (SEC-060). Never published.
+personal = []
 
 [dependencies]
 # The two repositories stand side by side. A release needs a fixed commit of the desktop's repository instead (SEC-022, S-5).

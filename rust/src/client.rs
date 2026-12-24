@@ -111,6 +111,15 @@ pub struct LoggedIn {
     pub history: History,
 }
 
+impl LoggedIn {
+    pub fn new(mut computer: Computer, connected: Connected) -> Self {
+        computer.receiver.connected();
+        let Connected { offline, can_create_patients, conversation, .. } = connected;
+        let (conversation, history) = conversation.map_or((None, Vec::new()), |c| (Some(c.id), c.messages));
+        Self { computer, offline, can_create_patients, conversation, history }
+    }
+}
+
 /// Method a: the password goes only to the computer whose certificate names this account; with two,
 /// to the one that logged in last (FR-5).
 pub fn login(addresses: &[SocketAddr], server_key: &[u8; 32], username: &str, password: Password) -> Result<LoggedIn, Refusal> {
@@ -140,11 +149,7 @@ pub fn login(addresses: &[SocketAddr], server_key: &[u8; 32], username: &str, pa
     computer.sender.send(&login).map_err(|_| Reason::Failed)?;
     drop(login);
     match computer.receiver.receive::<ToPhone>(LOGIN_TIME) {
-        Ok(ToPhone::Connected(Connected { offline, can_create_patients, conversation, .. })) => {
-            computer.receiver.connected();
-            let (conversation, history) = conversation.map_or((None, Vec::new()), |c| (Some(c.id), c.messages));
-            Ok(LoggedIn { computer, offline, can_create_patients, conversation, history })
-        }
+        Ok(ToPhone::Connected(connected)) => Ok(LoggedIn::new(computer, connected)),
         Ok(ToPhone::Refused { message }) => {
             let minutes = message.params.get("minutes").and_then(|minutes| minutes.as_u64()).unwrap_or(1);
             Err(match message.key.as_str() {

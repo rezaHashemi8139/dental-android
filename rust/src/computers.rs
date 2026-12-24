@@ -2,12 +2,14 @@
 //! answers. A computer counts only after the whole handshake (MC-6).
 
 use std::net::{SocketAddr, SocketAddrV4, TcpStream};
+use std::sync::mpsc::channel;
 use std::thread;
 use std::time::{Duration, Instant};
 
 use phone_protocol::certificate::expires_at;
 use phone_protocol::channel::phone::{self, Answer};
 use phone_protocol::channel::{Receiver, Sender, BRIDGE_VERSION};
+use phone_protocol::pairing::key_fingerprint;
 use phone_protocol::proto::PeerCertificate;
 use phone_protocol::to_phone::Welcome;
 use serde::Serialize;
@@ -103,6 +105,24 @@ pub fn ask_all(addresses: &[SocketAddr], server_key: &[u8; 32]) -> Found {
         }
     }
     found
+}
+
+/// The computer whose certificate key has `fingerprint`, on a new link (MC-3). It does not wait for the others.
+pub fn find(addresses: &[SocketAddr], server_key: &[u8; 32], fingerprint: &str) -> Option<Computer> {
+    addresses.chunks(AT_ONCE).find_map(|group| {
+        let (tell, answers) = channel();
+        for &address in group {
+            let (tell, server_key) = (tell.clone(), *server_key);
+            thread::spawn(move || ask(&address, &server_key).map(|answer| tell.send(answer)));
+        }
+        drop(tell);
+        answers.into_iter().find_map(|answer| match answer {
+            Answer::Open { certificate, sender, receiver, welcome } if key_fingerprint(&certificate.public_key) == fingerprint => {
+                Some(Computer { certificate, sender, receiver, welcome })
+            }
+            _ => None,
+        })
+    })
 }
 
 fn ask(address: &SocketAddr, server_key: &[u8; 32]) -> Option<Answer> {

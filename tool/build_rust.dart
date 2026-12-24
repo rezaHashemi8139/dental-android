@@ -2,6 +2,7 @@
 //
 //   dart run tool/build_rust.dart --release            the release: needs DENTAL_SIGNING_PUBLIC_KEY
 //   dart run tool/build_rust.dart --trial <key file>   the trial build, with the trial server's public key
+//   dart run tool/build_rust.dart --personal           the client's own build (tool/build_personal.dart runs it)
 //   dart run tool/build_rust.dart --emulator           the emulator test: typed address, debug assertions, x86_64
 //
 // Everything of an earlier build is removed first, so no app is packed with another build's library. It
@@ -31,10 +32,12 @@ Future<void> main(List<String> args) async {
       }
       keys[trialKey] = File(file).readAsStringSync().trim();
       await build('arm64-v8a', 'aarch64-linux-android', ['--release', '--features', 'trial'], keys);
+    case ['--personal']:
+      await build('arm64-v8a', 'aarch64-linux-android', ['--release', '--features', 'personal'], keys);
     case ['--emulator']:
       await build('x86_64', 'x86_64-linux-android', ['--features', 'typed-address'], keys);
     default:
-      fail('Usage: dart run tool/build_rust.dart --release | --trial <key file> | --emulator');
+      fail('Usage: dart run tool/build_rust.dart --release | --trial <key file> | --personal | --emulator');
   }
 }
 
@@ -51,7 +54,7 @@ Future<void> build(String abi, String target, List<String> options, Map<String, 
   final sources = Directory.current.parent.path;
   final process = await Process.start(
     'cargo',
-    ['rustc', '--lib', '--crate-type', 'cdylib', '--locked', '--target', target, ...options],
+    ['rustc', '--lib', '--crate-type', 'cdylib', '--locked', '--offline', '--target', target, ...options],
     workingDirectory: 'rust',
     environment: {
       'CARGO_TARGET_${name.toUpperCase()}_LINKER': clang,

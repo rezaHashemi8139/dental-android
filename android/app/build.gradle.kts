@@ -1,3 +1,4 @@
+import com.android.build.api.artifact.SingleArtifact
 import java.util.Base64
 import java.util.Properties
 
@@ -22,9 +23,20 @@ if (testBuild == "trial") {
     check(trialServerKey.isEmpty()) { "DENTAL_TRIAL_PUBLIC_KEY is for the trial build only" }
 }
 
+// The client's own signed build for his local server (SEC-060), made by tool/build_personal.dart. Never published.
+val personalBuild = providers.gradleProperty("personalBuild").isPresent
+if (personalBuild) {
+    val defines =
+        providers.gradleProperty("dart-defines").orNull.orEmpty().split(",").map { String(Base64.getDecoder().decode(it)) }
+    check(testBuild == null) { "personalBuild and testBuild are different builds" }
+    check("BRIDGE=real" in defines) { "The personal build has the real client" }
+    check(defines.none { it.startsWith("TEST_BUILD=") }) { "The personal build is no test build" }
+}
+
 android {
     namespace = "ir.dental.mobile"
-    compileSdk = flutter.compileSdkVersion
+    // Not Flutter's default: permission_handler needs 37. It changes nothing on the phone; targetSdk below does.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -67,12 +79,65 @@ android {
         buildTypes.getByName("release").isShrinkResources = false
     }
 
+    if (personalBuild) {
+        defaultConfig.applicationIdSuffix = ".personal"
+        defaultConfig.versionNameSuffix = "-personal"
+        buildTypes.getByName("release").signingConfig =
+            signingConfigs.create("personal") {
+                val folder = file(providers.environmentVariable("DENTAL_PERSONAL_KEY_DIR").get())
+                val key = Properties().apply { folder.resolve("key.properties").inputStream().use { load(it) } }
+                storeFile = folder.resolve(key.getProperty("storeFile"))
+                storePassword = key.getProperty("storePassword")
+                keyAlias = key.getProperty("keyAlias")
+                keyPassword = key.getProperty("storePassword")
+            }
+        // As in the trial: nothing is left out that only a run on a phone would miss.
+        buildTypes.getByName("release").isMinifyEnabled = false
+        buildTypes.getByName("release").isShrinkResources = false
+    }
+
     // No signing config for release: without the real key (key.properties, later) a release APK stays unsigned and
     // cannot be installed. It must never fall back to the debug key.
 }
 
-if (testBuild != null) {
-    androidComponents.beforeVariants { it.enable = it.buildType == if (testBuild == "trial") "release" else "debug" }
+if (testBuild != null || personalBuild) {
+    androidComponents.beforeVariants { it.enable = it.buildType == if (testBuild == "debug") "debug" else "release" }
+}
+
+/** Which server key the packed Rust client trusts: the development key in the personal build, and in no other release (SEC-060). */
+abstract class CheckServerKey : DefaultTask() {
+    @get:InputFiles
+    abstract val libraries: DirectoryProperty
+
+    @get:InputFile
+    abstract val keys: RegularFileProperty
+
+    @get:Input
+    abstract val personal: Property<Boolean>
+
+    @TaskAction
+    fun check() {
+        val development = Regex("const DEVELOPMENT: &str = \"([^\"]{44})\";").find(keys.get().asFile.readText())!!.groupValues[1]
+        val clients = libraries.get().asFile.walk().filter { it.name == "libdental_phone.so" }.toList()
+        val trusting = clients.filter { development in it.readText(Charsets.ISO_8859_1) }
+        if (personal.get()) {
+            check(clients.map { it.parentFile.name } == listOf("arm64-v8a")) { "The personal build packs one Rust client, for arm64" }
+            check(trusting == clients) { "The packed Rust client is not the personal build's" }
+        } else {
+            check(trusting.isEmpty()) { "The packed Rust client trusts the development server: run tool/build_rust.dart again" }
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType("release")) { variant ->
+    val checkServerKey =
+        tasks.register<CheckServerKey>("checkServerKey") {
+            libraries = variant.artifacts.get(SingleArtifact.MERGED_NATIVE_LIBS)
+            keys = rootProject.layout.projectDirectory.file("../rust/src/server_key.rs")
+            personal = personalBuild
+        }
+    // Before there is a file.
+    tasks.configureEach { if (name == "packageRelease" || name == "packageReleaseBundle") dependsOn(checkServerKey) }
 }
 
 kotlin {

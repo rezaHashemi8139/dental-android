@@ -7,8 +7,8 @@ import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `end_current`, `json`, `session`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `LoginAnswer`, `Open`
+// These functions are ignored because they are not marked as `pub`: `end_current`, `json`, `open`, `session`, `take_current`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Connected`, `LoginAnswer`, `Open`, `QrRequestAnswer`, `QrSubmitAnswer`
 
 /// Call once, before anything else: panics print nothing (MC-11).
 void prepare() => RustLib.instance.api.crateApiPrepare();
@@ -22,6 +22,19 @@ Future<String> search({required List<String> addresses}) => RustLib.instance.api
 /// Logs in; an earlier session ends first (MC-10).
 Future<String> login({required List<String> addresses, required String username, required String password}) =>
     RustLib.instance.api.crateApiLogin(addresses: addresses, username: username, password: password);
+
+/// Asks the computer `computer` (`client::Listed::id`) to show a code. Shown: the code's number, for `qr_closed`.
+Future<String> requestQr({required List<String> addresses, required String computer}) =>
+    RustLib.instance.api.crateApiRequestQr(addresses: addresses, computer: computer);
+
+/// Waits until the computer closes code `number`: `qr::Closed`, or null when this phone closed or sent it first.
+Future<String> qrClosed({required int number}) => RustLib.instance.api.crateApiQrClosed(number: number);
+
+/// A scanned text; an earlier session ends before the new one starts (MC-10).
+Future<String> submitQr({required String scanned}) => RustLib.instance.api.crateApiSubmitQr(scanned: scanned);
+
+/// The colleague left the scanner.
+Future<void> closeQr() => RustLib.instance.api.crateApiCloseQr();
 
 /// Everything that happens to session `number`, as `session::Update`. The last one is `ended`.
 Stream<String> sessionUpdates({required int number}) => RustLib.instance.api.crateApiSessionUpdates(number: number);

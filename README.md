@@ -3,7 +3,8 @@
 «دندان هوشمند» on the phone: the clinic's smart assistant, over the clinic network, in the session a colleague has open
 on a computer. Flutter, Android only in v1, Persian only.
 
-**State: UI shell with a fake bridge.** It connects to no computer yet; see `docs/bridge-interface.md`.
+**State:** text chat over the real connection, with password or QR login. Not there yet: photos, voice, resuming a dropped link. A
+build has the fake client unless it names the real one (`--dart-define=BRIDGE=real`); see `docs/bridge-interface.md`.
 
 ## Run and check
 
@@ -18,8 +19,31 @@ adb install -r build/app/outputs/flutter-apk/app-debug.apk
 A release build is unsigned and cannot be installed until the real key exists; it never falls back to the debug key. It also
 refuses to start with the fake bridge.
 
+The real client is Rust (`rust/`), built first with `tool/build_rust.dart`. It takes the shared crate from the desktop's repository,
+which must lie beside this one as `dental-desktop`.
+
 The first build downloads Android libraries from Google's Maven repository (dl.google.com). `flutter test` compiles the QR
 reader for this computer, which needs Visual Studio's C++ tools on Windows.
+
+## The personal build
+
+```
+dart run tool/build_personal.dart --signing-key <folder>      # build/dental-mobile-personal-release-arm64.apk
+```
+
+The client's own signed build for his phone and the local server on his computer (SEC-060): release mode, arm64, the real client, its
+own id (`ir.dental.mobile.personal`). It is the only release that trusts the development server's key, and the only build signed with that
+folder's key (`key.properties` as for the trial, outside every repository). Never publish it, and never sign a published app
+with its key. Gradle stops when the packed Rust client does not fit the build.
+
+## QR login against the desktop's real bridge
+
+In `dental-desktop/src-tauri`, with `DENTAL_PHONE_TEST_CONTROL=<free port>` for both sides:
+
+```
+cargo test --lib phone_test_host -- --ignored --nocapture          # the desktop's bridge, invented people, loopback only
+cargo test end_to_end -- --ignored --skip a_colleague              # here, in rust/; about 2 minutes
+```
 
 ## Builds without the camera
 

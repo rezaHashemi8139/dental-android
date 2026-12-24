@@ -8,7 +8,7 @@ import 'rust/api.dart' as rust;
 import 'rust/frb_generated.dart';
 
 /// The real client: the Rust code in rust/ makes every connection and every check, this class keeps the screens told.
-/// Not there yet: QR login, photos, voice, and resuming a dropped link, which ends the session instead.
+/// Not there yet: photos, voice, and resuming a dropped link, which ends the session instead.
 class RustBridgeClient implements BridgeClient {
   RustBridgeClient({ComputerFinder? finder, Future<void> Function()? load})
     : _finder = finder ?? PresenceFinder(),
@@ -38,6 +38,10 @@ class RustBridgeClient implements BridgeClient {
   int _search = 0;
   bool _visible = true;
   bool _loggingIn = false;
+
+  /// The code on a computer's screen while the scanner is open (its number in Rust).
+  int? _code;
+  final _qrClosed = StreamController<QrCloseReason>.broadcast();
   _Link? _link;
 
   /// The app's visibility reaches Rust in order.
@@ -88,7 +92,7 @@ class RustBridgeClient implements BridgeClient {
 
   /// Asks the found computers who is logged in, and shows the answer when it changed.
   Future<void> _check() async {
-    if (_checking || _loggingIn || _link != null || !_visible) return;
+    if (_checking || _loggingIn || _code != null || _link != null || !_visible) return;
     final addresses = _finder.addresses;
     if (addresses.isEmpty && DateTime.now().difference(_searchStart) < _firstAnswers) return;
     _checking = true;
@@ -139,13 +143,17 @@ class RustBridgeClient implements BridgeClient {
         await rust.login(addresses: _finder.addresses, username: username, password: password),
       );
       if (answer['refused'] case final Json refused) return refusedFrom(refused);
-      final link = _link = _Link(answer['connected'], onClosed: _closed);
-      unawaited(_stopSearch());
-      return Connected(link.session);
+      return Connected(_open(answer['connected']));
     } finally {
       _loggingIn = false;
     }
   });
+
+  Session _open(Json connected) {
+    final link = _link = _Link(connected, onClosed: _closed);
+    unawaited(_stopSearch());
+    return link.session;
+  }
 
   void _closed(_Link link) {
     if (_link != link) return;
@@ -191,19 +199,75 @@ class RustBridgeClient implements BridgeClient {
   @override
   Future<void> newConversation() => _request(rust.RequestKind.newConversation);
 
-  // QR login is not there yet; the trial build does not offer it.
+  @override
+  Future<QrRequestOutcome> requestQr(String computerId) => _guarded(() async {
+    await _ready;
+    final Json answer = jsonDecode(await rust.requestQr(addresses: _finder.addresses, computer: computerId));
+    if (answer['shown'] case final int code) {
+      _code = code;
+      unawaited(_waitForClose(code));
+      return QrRequestOutcome.shown;
+    }
+    switch (answer['refused']) {
+      case 'busy':
+        return QrRequestOutcome.busy;
+      case 'unavailable':
+        // The list without it comes first: the screen says it was refreshed (FR-10).
+        await _check();
+        return QrRequestOutcome.unavailable;
+    }
+    throw BridgeFailure.unexpected;
+  });
+
+  /// Tells the scanner when the computer closes [code] before anything was scanned (FR-13).
+  Future<void> _waitForClose(int code) async {
+    Object? reason;
+    try {
+      reason = jsonDecode(await rust.qrClosed(number: code));
+    } catch (_) {
+      reason = 'failed';
+    }
+    if (_code != code || reason == null) return;
+    _code = null;
+    switch (_closeReason(reason)) {
+      case final QrCloseReason reason:
+        _qrClosed.add(reason);
+      case null:
+        _qrClosed.addError(BridgeFailure.unexpected);
+    }
+  }
+
+  /// Null for a fault or a broken link, which only has the general message.
+  static QrCloseReason? _closeReason(Object? reason) => switch (reason) {
+    'expired' => QrCloseReason.expired,
+    'cancelledOnComputer' => QrCloseReason.cancelledOnComputer,
+    _ => null,
+  };
 
   @override
-  Future<QrRequestOutcome> requestQr(String computerId) async => QrRequestOutcome.unavailable;
+  Future<QrSubmitOutcome> submitQr(String scannedText) => _guarded(() async {
+    final code = _code;
+    final Json answer = jsonDecode(await rust.submitQr(scanned: scannedText));
+    if (answer.containsKey('wrongComputer')) return const QrWrongComputer();
+    if (_code == code) _code = null;
+    if (answer['connected'] case final Json connected) {
+      _link?.close();
+      return QrConnected(_open(connected));
+    }
+    final reason = _closeReason(answer['closed']);
+    if (reason == null) throw BridgeFailure.unexpected;
+    return QrRejected(reason);
+  });
 
   @override
-  Future<QrSubmitOutcome> submitQr(String scannedText) async => const QrRejected(QrCloseReason.expired);
+  Future<void> closeQr() => _guarded(() async {
+    _code = null;
+    await _ready;
+    await rust.closeQr();
+  });
 
   @override
-  Future<void> closeQr() async {}
-
-  @override
-  Stream<QrCloseReason> get qrClosed => const Stream.empty();
+  Stream<QrCloseReason> get qrClosed => _qrClosed.stream;
 
   /// Any other error becomes a general one, without its text (MC-4).
   static Future<T> _guarded<T>(Future<T> Function() work) async {

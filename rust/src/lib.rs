@@ -11,10 +11,11 @@ mod computers;
 #[cfg(test)]
 mod end_to_end;
 mod frb_generated;
+mod qr;
 mod server_key;
 mod session;
 #[cfg(test)]
 mod test_computer;
 
-#[cfg(all(feature = "typed-address", any(feature = "trial", not(debug_assertions))))]
+#[cfg(all(feature = "typed-address", any(feature = "trial", feature = "personal", not(debug_assertions))))]
 compile_error!("typed-address is for the emulator test only");

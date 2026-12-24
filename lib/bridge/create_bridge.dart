@@ -7,8 +7,8 @@ import 'bridge_client.dart';
 import 'fake_bridge_client.dart';
 import 'rust_bridge_client.dart';
 
-/// The only place that chooses between the fake and the real client. `real` becomes the
-/// default in [BuildConfig] once QR login works. An unknown name stops the app: it never falls back to the fake one.
+/// The only place that chooses between the fake and the real client. `fake` is still the default in [BuildConfig], for
+/// development; a signed release must name `real` (android/app/build.gradle.kts). An unknown name stops the app: it never falls back to the fake one.
 BridgeClient createBridge([String kind = BuildConfig.bridge]) => switch (kind) {
   // Connects to no computer, and a bar on every screen says so.
   'fake' => FakeBridgeClient(people: demoPeople(lookupAppLocalizations(const Locale('fa')))),

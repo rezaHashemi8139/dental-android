@@ -1,9 +1,12 @@
 //! The public half of the server's signing key, fixed when the app is built (MC-7). Which one:
 //! - normal builds: `DENTAL_SIGNING_PUBLIC_KEY`, or the development key when debug assertions are on;
-//! - the trial build (feature `trial`): `DENTAL_TRIAL_PUBLIC_KEY`, a key pair made for that trial only.
+//! - the trial build (feature `trial`): `DENTAL_TRIAL_PUBLIC_KEY`, a key pair made for that trial only;
+//! - the personal build (feature `personal`): the development key, always, and nothing from the environment (SEC-060).
 //!
 //! Anything else does not compile: a normal build with a trial key, a trial build with a key that is not
-//! listed here, a release without a key, or a release or trial build with the development key (SEC-024, T-4).
+//! listed here, a release without a key, a release or trial build with the development key (SEC-024, T-4), or
+//! a personal build with `trial`, `typed-address` or a key variable. android/app/build.gradle.kts reads `DEVELOPMENT`
+//! here to check the packed library.
 
 use base64::Engine as _;
 
@@ -15,18 +18,23 @@ const TRIAL_KEYS: &[&str] = &["N72j5NFNAyeScUyDkL51DSRPP6zCgK9LWuTGfTUR74U="];
 
 const TRIAL: bool = cfg!(feature = "trial");
 const STRICT: bool = TRIAL || !cfg!(debug_assertions);
+const PERSONAL: bool = cfg!(feature = "personal");
 
 const KEY: &str = match (TRIAL, option_env!("DENTAL_TRIAL_PUBLIC_KEY"), option_env!("DENTAL_SIGNING_PUBLIC_KEY")) {
     (true, Some(key), None) => key,
     (true, _, _) => panic!("a trial build needs DENTAL_TRIAL_PUBLIC_KEY, and no other key"),
     (false, Some(_), _) => panic!("only the trial build takes DENTAL_TRIAL_PUBLIC_KEY"),
     (false, None, Some(key)) => key,
-    (false, None, None) if !STRICT => DEVELOPMENT,
+    (false, None, None) if PERSONAL || !STRICT => DEVELOPMENT,
     (false, None, None) => panic!("a release build needs DENTAL_SIGNING_PUBLIC_KEY"),
 };
 
 const _: () = {
-    assert!(!STRICT || !same(KEY, DEVELOPMENT), "this build cannot use the development key");
+    assert!(PERSONAL || !STRICT || !same(KEY, DEVELOPMENT), "this build cannot use the development key");
+    assert!(
+        !PERSONAL || (!TRIAL && option_env!("DENTAL_TRIAL_PUBLIC_KEY").is_none() && option_env!("DENTAL_SIGNING_PUBLIC_KEY").is_none()),
+        "the personal build has its own fixed key"
+    );
     let mut listed = false;
     let mut index = 0;
     while index < TRIAL_KEYS.len() {

@@ -108,3 +108,205 @@ fn a_colleague_books_from_the_phone() {
     assert!(matches!(next(&first_updates), Update::Ended { reason: EndReason::Replaced }));
     second.disconnect();
 }
+
+// QR login (AC-10 to AC-17, AC-64). The host's control port plays the colleague at the computer:
+// DENTAL_PHONE_TEST_CONTROL=<port> for both sides.
+
+use std::io::{BufRead as _, BufReader, Write as _};
+use std::net::{Shutdown, TcpListener, TcpStream};
+use std::sync::Arc;
+use std::thread;
+use std::time::Instant;
+
+use crate::qr::{Closed, NoCode, NotConnected, Scanner};
+
+fn control(command: &str) -> String {
+    let port = std::env::var("DENTAL_PHONE_TEST_CONTROL").expect("DENTAL_PHONE_TEST_CONTROL");
+    let mut link = TcpStream::connect(format!("127.0.0.1:{port}")).unwrap();
+    writeln!(link, "{command}").unwrap();
+    let mut answer = String::new();
+    BufReader::new(link).read_line(&mut answer).unwrap();
+    answer.trim_end().to_owned()
+}
+
+/// A computer of its own for a test: each computer limits how often codes are asked for.
+struct Desk {
+    port: String,
+    id: String,
+}
+
+impl Desk {
+    fn new() -> Self {
+        let mut desk = Self { port: control("new"), id: String::new() };
+        desk.id = search(&[desk.address()], &server_key()).computers.remove(0).id;
+        desk
+    }
+
+    fn address(&self) -> SocketAddr {
+        format!("127.0.0.1:{}", self.port).parse().unwrap()
+    }
+
+    fn tell(&self, command: &str) -> String {
+        control(&format!("{command} {}", self.port))
+    }
+
+    fn request(&self, scanner: &Scanner) -> Result<u32, NoCode> {
+        scanner.request(&[self.address()], &server_key(), &self.id)
+    }
+
+    /// The computer notices a closed link within a second or so.
+    fn screen_closes(&self) {
+        let started = Instant::now();
+        while !self.tell("code").is_empty() {
+            assert!(started.elapsed() < Duration::from_secs(5), "the code still shows");
+            thread::sleep(Duration::from_millis(100));
+        }
+    }
+}
+
+fn rejected(result: Result<LoggedIn, NotConnected>) -> NotConnected {
+    match result {
+        Err(reason) => reason,
+        Ok(_) => panic!("connected"),
+    }
+}
+
+#[test]
+#[ignore = "needs the desktop's phone_test_host"]
+fn a_scanned_code_connects_once() {
+    let (desk, scanner) = (Desk::new(), Arc::new(Scanner::new()));
+    let number = desk.request(&scanner).unwrap();
+    let waiting = thread::spawn({
+        let scanner = Arc::clone(&scanner);
+        move || scanner.closed(number)
+    });
+    let code = desk.tell("code");
+
+    // AC-15: another phone gets no code meanwhile, and this one still works. AC-13: nor can it use this one.
+    let other = Scanner::new();
+    assert_eq!(desk.request(&other), Err(NoCode::Busy));
+    assert_eq!(rejected(other.submit(&code)), NotConnected::Closed(Closed::Expired));
+
+    let Ok(LoggedIn { computer, conversation, .. }) = scanner.submit(&code) else { panic!("not connected") };
+    assert_eq!(computer.certificate.full_name, "User 10");
+    assert_eq!(waiting.join().unwrap(), None, "the scan was first");
+    desk.screen_closes();
+
+    // It is a session like after a password.
+    let (tell, updates) = channel();
+    let session = Session::start(computer.sender, computer.receiver, conversation, boot_clock, None, Box::new(move |update| tell.send(update).is_ok()), Box::new(|| ()));
+    session.request(1, FromPhone::Send { text: "book".into(), time_zone: String::new() });
+    confirm_token(&until_done(&updates, 1));
+
+    // Used once: neither this link nor a new code takes it again.
+    assert_eq!(rejected(scanner.submit(&code)), NotConnected::Closed(Closed::Expired));
+    desk.request(&scanner).unwrap();
+    assert_eq!(rejected(scanner.submit(&code)), NotConnected::Closed(Closed::Expired));
+    desk.screen_closes();
+    session.disconnect();
+}
+
+#[test]
+#[ignore = "needs the desktop's phone_test_host"]
+fn a_code_of_another_computer_is_not_sent() {
+    let (asked, other) = (Desk::new(), Desk::new());
+    let (scanner, others) = (Scanner::new(), Scanner::new());
+    asked.request(&scanner).unwrap();
+    other.request(&others).unwrap();
+    let code = asked.tell("code");
+    for text in [other.tell("code").as_str(), "https://example.com", ""] {
+        assert_eq!(rejected(scanner.submit(text)), NotConnected::WrongComputer);
+    }
+    // Neither was burnt.
+    assert_eq!(asked.tell("code"), code);
+    assert!(!other.tell("code").is_empty());
+    assert!(scanner.submit(&code).is_ok());
+
+    // MC-3: another certificate key than the listed one is asked for nothing.
+    others.close();
+    other.screen_closes();
+    assert_eq!(scanner.request(&[other.address()], &server_key(), &asked.id), Err(NoCode::Unavailable));
+    assert!(other.tell("code").is_empty());
+}
+
+#[test]
+#[ignore = "needs the desktop's phone_test_host"]
+fn the_computer_closes_a_code() {
+    // «انصراف»; then nobody gets a code for a minute.
+    let (desk, scanner) = (Desk::new(), Scanner::new());
+    let number = desk.request(&scanner).unwrap();
+    let code = desk.tell("code");
+    desk.tell("cancel");
+    assert_eq!(scanner.closed(number), Some(Closed::CancelledOnComputer));
+    assert_eq!(rejected(scanner.submit(&code)), NotConnected::Closed(Closed::Expired));
+    assert_eq!(desk.request(&scanner), Err(NoCode::Busy));
+
+    // Locked while it shows, then asked again.
+    let desk = Desk::new();
+    let number = desk.request(&scanner).unwrap();
+    desk.tell("lock");
+    assert_eq!(scanner.closed(number), Some(Closed::Expired));
+    assert_eq!(desk.request(&scanner), Err(NoCode::Unavailable));
+
+    // `mobile.use` was taken away since it was listed.
+    let desk = Desk::new();
+    desk.tell("role");
+    assert_eq!(desk.request(&scanner), Err(NoCode::Unavailable));
+    assert!(desk.tell("code").is_empty());
+}
+
+#[test]
+#[ignore = "needs the desktop's phone_test_host"]
+fn a_wrong_secret_burns_the_code() {
+    let (desk, scanner) = (Desk::new(), Scanner::new());
+    desk.request(&scanner).unwrap();
+    let forged = format!("DQR1.{}.{}", "0".repeat(32), desk.id);
+    assert_eq!(rejected(scanner.submit(&forged)), NotConnected::Closed(Closed::Expired));
+    desk.screen_closes();
+
+    // Leaving the scanner closes the code too. At most 3 codes in 5 minutes.
+    for _ in 0..2 {
+        let number = desk.request(&scanner).unwrap();
+        scanner.close();
+        assert_eq!(scanner.closed(number), None);
+        desk.screen_closes();
+    }
+    assert_eq!(desk.request(&scanner), Err(NoCode::Busy));
+}
+
+#[test]
+#[ignore = "needs the desktop's phone_test_host"]
+fn a_broken_link_closes_the_code() {
+    let (desk, scanner) = (Desk::new(), Scanner::new());
+    // Passes one link on until it is cut.
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let through = listener.local_addr().unwrap();
+    let to = desk.address();
+    let passing = thread::spawn(move || {
+        let (phone, _) = listener.accept().unwrap();
+        let computer = TcpStream::connect(to).unwrap();
+        for (from, to) in [(&phone, &computer), (&computer, &phone)] {
+            let (mut from, mut to) = (from.try_clone().unwrap(), to.try_clone().unwrap());
+            thread::spawn(move || std::io::copy(&mut from, &mut to));
+        }
+        (phone, computer)
+    });
+    let number = scanner.request(&[through], &server_key(), &desk.id).unwrap();
+    assert!(!desk.tell("code").is_empty());
+    let (phone, computer) = passing.join().unwrap();
+    phone.shutdown(Shutdown::Both).unwrap();
+    computer.shutdown(Shutdown::Both).unwrap();
+    assert_eq!(scanner.closed(number), Some(Closed::Failed));
+    desk.screen_closes();
+}
+
+#[test]
+#[ignore = "needs the desktop's phone_test_host; takes 2 minutes"]
+fn a_code_expires() {
+    let (desk, scanner) = (Desk::new(), Scanner::new());
+    let started = Instant::now();
+    let number = desk.request(&scanner).unwrap();
+    assert_eq!(scanner.closed(number), Some(Closed::Expired));
+    assert!(started.elapsed() > Duration::from_secs(110));
+    assert!(desk.tell("code").is_empty());
+}

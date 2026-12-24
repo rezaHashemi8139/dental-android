@@ -88,8 +88,7 @@ button lists the states that can be played on that screen. Everyone in it is inv
 password except `wrong`. It refuses to run in a release build. It follows the rules above where the UI can see them: a
 stream per session, 2 minutes in the background, 8 requests at once, at most 100 messages of history.
 
-To plug in the real bridge: implement `BridgeClient` and create it in the `real` line of `lib/bridge/create_bridge.dart`.
-`--dart-define=BRIDGE=real` then runs it, in the test build `--bridge real`. When it works, make `real` the default in
+`--dart-define=BRIDGE=real` runs the real client (`lib/bridge/create_bridge.dart`), in the test build `--bridge real`. Still to do: make `real` the default in
 `lib/build_config.dart`, move the fake client to `test/` (the widget tests use it), and delete `lib/demo/`, its bar in
 `lib/app.dart` and the `mobile.demo.*` keys.
 
