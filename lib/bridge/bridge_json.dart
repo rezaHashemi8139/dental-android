@@ -61,7 +61,7 @@ ConversationPage pageFrom(Json json) => ConversationPage([
 ], more: json['more']);
 
 AssistantEvent eventFrom(Json json, {required bool mayCreatePatients}) => switch (json['kind']) {
-  'sent' => SentEvent(json['text']),
+  'sent' => SentEvent(json['text'], photos: json['photos']),
   'working' => WorkingEvent(json['tool']),
   'card' => CardEvent(json['callId'], _card(json['card'], mayCreatePatients)),
   'text' => TextEvent(json['text']),
@@ -129,9 +129,49 @@ AssistantCard _card(Json json, bool mayCreatePatients) => switch (json['type']) 
   'failed' => FailedCard(json['key']),
   'dateChoice' => DateChoiceCard([for (final day in _strings(json['options'])) DateTime.parse(day)]),
   'timeChoice' => TimeChoiceCard(_strings(json['options'])),
+  'payment' => _payment(json, _patient(json['patient'])),
   'unknown' => const UnknownCard(),
   _ => throw const FormatException('unknown card'),
 };
+
+PaymentCard _payment(Json json, PatientView patient) => switch (json['step']) {
+  'amount' => PaymentAmountCard(
+    patient,
+    options: [for (final Json option in json['options']) (token: option['token'], amount: _amount(option['amount']))],
+    noneToken: json['noneToken'],
+  ),
+  'confirm' => PaymentConfirmCard(
+    patient,
+    token: json['token'],
+    amount: _amount(json['amount']),
+    debt: _balance(json['debt']),
+    remainder: _balance(json['remainder']),
+    method: json['method'],
+    excess: json['excess'],
+    repeated: _maybe(json['repeated'], (Json it) => (at: _time(it['at']), recordedBy: it['recordedBy'])),
+    changed: json['changed'],
+  ),
+  'form' => PaymentFormCard(
+    patient,
+    PaymentFormReason.values.byName(json['reason']),
+    amount: _maybe(json['amount'], _amount),
+  ),
+  'recorded' => PaymentRecordedCard(
+    patient,
+    amount: _amount(json['amount']),
+    method: json['method'],
+    paidAt: _time(json['paidAt']),
+    undoToken: json['undoToken'],
+    undoUntil: _maybe(json['undoUntil'], _time),
+  ),
+  'undone' => PaymentClosedCard(patient, _amount(json['amount']), undone: true),
+  'cancelled' => PaymentClosedCard(patient, _amount(json['amount']), undone: false),
+  _ => throw const FormatException('unknown payment card'),
+};
+
+AmountText _amount(Json json) => AmountText(main: json['main'], words: json['words'], other: json['other']);
+
+BalanceText _balance(Json json) => (amount: json['amount'], credit: json['credit']);
 
 CardAction _action(Json json) => CardAction.values.byName(json['action']);
 

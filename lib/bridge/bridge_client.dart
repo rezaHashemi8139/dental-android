@@ -39,25 +39,27 @@ abstract interface class BridgeClient {
   /// for a code that [closeQr] or a scan already closed.
   Stream<QrCloseReason> get qrClosed;
 
-  /// Sends a typed message (FR-24). Like [decide], [undo], [recheck] and [retryTurn], it completes when the
-  /// turn waits for a card or ends (its events come before that), and throws [BridgeFailure] when the
-  /// computer refuses it.
-  Future<void> sendTurn(String text);
+  /// Sends a message with [photos] (FR-24, FR-37). [onProgress]: how much of the photos arrived, 0 to 1. Like
+  /// [decide], [undo], [recheck] and [retryTurn], it completes when the turn waits for a card or ends (its events
+  /// come before that), and throws [BridgeFailure] when the computer refuses it.
+  Future<void> sendTurn(String text, {List<Uint8List> photos = const [], void Function(double sent)? onProgress});
 
-  /// Sends a photo or recording ahead of the message it belongs to (FR-37), one at a time; completes when the computer
-  /// has all of it. [onProgress] gets the bytes that arrived so far. Fails when the link drops: the computer then has
-  /// nothing of it, and the bridge sends nothing again.
-  Future<void> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress});
+  /// The text of [sound], a WAV file of PhoneMedia (FR-27, FR-36). Nothing is asked of the assistant with it. Fails with
+  /// [BridgeFailure.stopped] after [stopTurn].
+  Future<String> transcribe(AttachmentKind kind, Uint8List sound, {void Function(double sent)? onProgress});
 
-  /// The computer forgets what was attached and not used: the colleague stopped, or a part of the message failed. An
-  /// [attach] still on its way fails with [BridgeFailure.stopped].
-  Future<void> dropAttachments();
+  /// The text of the last [transcribe] is not wanted.
+  Future<void> discardTranscript();
 
-  /// «توقف» (FR-29a).
+  /// «توقف» (FR-29a), also while photos or sound go over (FR-37).
   Future<void> stopTurn();
 
   /// A card button: [confirm] true for its action (or a chooser row), false for «انصراف» (FR-28).
   Future<void> decide(String token, {required bool confirm});
+
+  /// «ثبت دریافتی» on a payment card: all the phone adds is the [method] and the tick [advance] (FR-117). Like every tap
+  /// it is sent once and never again by itself (FR-121).
+  Future<void> pay(String token, {required String method, required bool advance});
 
   /// «برگرداندن», one tap (FR-29).
   Future<void> undo(String token);

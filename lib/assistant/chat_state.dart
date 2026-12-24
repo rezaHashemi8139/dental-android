@@ -94,7 +94,13 @@ class ChatState {
 
   /// A card waits for a button here, which is void once another conversation is opened.
   bool get cardWaits =>
-      !busy && items.any((item) => item is CardLine && (item.card is ConfirmCard || item.card is ChooserCard));
+      !busy &&
+      items.any(
+        (item) => switch (item) {
+          CardLine(card: ConfirmCard() || ChooserCard() || PaymentConfirmCard() || PaymentAmountCard()) => true,
+          _ => false,
+        },
+      );
 
   /// Only the latest line can offer a retry.
   bool get retryOffered => switch (items.lastOrNull) {
@@ -143,10 +149,10 @@ class ChatState {
   ChatState apply(AssistantEvent event, {DateTime? at}) {
     final id = nextId;
     return switch (event) {
-      SentEvent(:final text) => _copy(
+      SentEvent(:final text, :final photos) => _copy(
         items: [
           ...items,
-          UserLine(id, text, at: at),
+          UserLine(id, text, at: at, photos: photos),
         ],
       ),
       TextEvent(:final text) => _copy(items: [...items, AssistantLine(id, text)], clearWorking: true),
@@ -175,10 +181,16 @@ class ChatState {
   ChatState spendUndo(String token) => _copy(
     items: [
       for (final item in items)
-        if (item is CardLine && item.card is DoneCard && (item.card as DoneCard).undoToken == token)
-          CardLine(item.id, item.callId, (item.card as DoneCard).withoutUndo())
-        else
-          item,
+        switch (item) {
+          CardLine(:final callId, card: DoneCard(:final undoToken) && final card) when undoToken == token => CardLine(
+            item.id,
+            callId,
+            card.withoutUndo(),
+          ),
+          CardLine(:final callId, card: PaymentRecordedCard(:final undoToken) && final card) when undoToken == token =>
+            CardLine(item.id, callId, card.withoutUndo()),
+          _ => item,
+        },
     ],
   );
 

@@ -49,11 +49,20 @@ enum DemoTurn {
   retry,
   busy,
   conversationEnd,
+  payment,
+  paymentNoMethod,
+  paymentOver,
+  paymentAmount,
+  paymentPhoto,
+  paymentRefund,
 }
 
 enum DemoLink {
   offline,
   drop,
+
+  /// The link drops with the next tap on a payment card, which arrives all the same.
+  dropDuringTap,
   longDrop,
   dropWithReload,
   lost,
@@ -87,6 +96,11 @@ class DemoPeople {
     this.alert2 = 'Condition',
     this.request = 'Book an appointment.',
     this.reply = 'Done.',
+    this.spoken = 'Book an appointment, please.',
+    this.amount = const AmountText(main: '2,000,000 T', words: 'two million', other: '20,000,000 R'),
+    this.smallAmount = const AmountText(main: '500,000 T', words: 'five hundred thousand', other: '5,000,000 R'),
+    this.debt = '5,000,000 T',
+    this.remainder = '3,000,000 T',
   });
 
   final String colleague1;
@@ -103,6 +117,13 @@ class DemoPeople {
   final String alert2;
   final String request;
   final String reply;
+
+  /// What the pretended recording says.
+  final String spoken;
+  final AmountText amount;
+  final AmountText smallAmount;
+  final String debt;
+  final String remainder;
 }
 
 /// A conversation the pretended computer keeps.
@@ -233,6 +254,12 @@ class FakeBridgeClient implements BridgeClient {
   /// What each card button does, by its token.
   final _actions = <String, CardAction>{};
 
+  /// The payments that can be recorded or taken back, by their token.
+  final _payments = <String, AmountText>{};
+  static const _noAmount = 'token-no-amount';
+  bool _dropAtTap = false;
+  MediaAccess _media = const MediaAccess(photos: 3, voice: true);
+
   @override
   Stream<Discovery> get discovery => _discovery.stream;
 
@@ -327,8 +354,15 @@ class FakeBridgeClient implements BridgeClient {
       events: events.stream,
       fullName: computer.fullName,
       hostname: computer.hostname,
+      media: _media,
       conversation: _view(),
     );
+  }
+
+  /// Whether the computer takes photos and sound.
+  void playMedia({required bool on}) {
+    _media = on ? const MediaAccess(photos: 3, voice: true) : const MediaAccess();
+    _send(MediaAccessChanged(_media));
   }
 
   void _send(SessionEvent event) => _events?.add(event);
@@ -353,6 +387,7 @@ class FakeBridgeClient implements BridgeClient {
 
   void _show(_StoredChat? chat) {
     _actions.clear();
+    _payments.clear();
     _chat = chat;
     _send(ConversationOpened(_view()));
   }
@@ -374,6 +409,7 @@ class FakeBridgeClient implements BridgeClient {
     }
     _linkTimers.clear();
     _actions.clear();
+    _payments.clear();
     _chat = null;
     _forgotten = false;
     _linkDown = false;
@@ -479,13 +515,38 @@ class FakeBridgeClient implements BridgeClient {
   SlotView get _slot => SlotView(at: _dayAt(1, 10), doctorName: people.colleague2);
 
   @override
-  Future<void> sendTurn(String text) => _request((emit) => _turn(emit, text, nextTurn));
+  Future<void> sendTurn(String text, {List<Uint8List> photos = const [], void Function(double sent)? onProgress}) =>
+      _request((emit) async {
+        if (photos.isNotEmpty) await _transfer(onProgress);
+        await _turn(emit, text, nextTurn, photos: photos.length);
+      });
+
+  @override
+  Future<String> transcribe(AttachmentKind kind, Uint8List sound, {void Function(double sent)? onProgress}) async {
+    await _request((_) async {
+      await _transfer(onProgress);
+      if (!await _pause()) throw BridgeFailure.stopped;
+    });
+    return people.spoken;
+  }
+
+  /// Photos or sound on their way.
+  Future<void> _transfer(void Function(double sent)? onProgress) async {
+    _stop = Completer<void>();
+    for (final sent in const [0.0, 0.5, 1.0]) {
+      onProgress?.call(sent);
+      if (!await _pause()) throw BridgeFailure.stopped;
+    }
+  }
+
+  @override
+  Future<void> discardTranscript() async {}
 
   /// A retry succeeds with a booking card.
   @override
   Future<void> retryTurn() => _request((emit) => _turn(emit, null, DemoTurn.book));
 
-  Future<void> _turn(void Function(AssistantEvent) emit, String? text, DemoTurn turn) async {
+  Future<void> _turn(void Function(AssistantEvent) emit, String? text, DemoTurn turn, {int photos = 0}) async {
     nextTurn = DemoTurn.book;
     if (turn == DemoTurn.busy) throw const BridgeFailure('assistant.errors.busy');
     if (turn == DemoTurn.conversationEnd) {
@@ -498,8 +559,9 @@ class FakeBridgeClient implements BridgeClient {
     _turns++;
     if (text != null) {
       if (_chat == null) _show(_StoredChat('chat-new-$_turns', text, DateTime.now(), []));
-      emit(SentEvent(text));
-      final chat = _chat!..messages.add(HistoryText(fromColleague: true, text: text, at: DateTime.now()));
+      emit(SentEvent(text, photos: photos));
+      final chat = _chat!
+        ..messages.add(HistoryText(fromColleague: true, text: text, at: DateTime.now(), photos: photos));
       chat.updatedAt = DateTime.now();
       _chats
         ..remove(chat)
@@ -570,7 +632,78 @@ class FakeBridgeClient implements BridgeClient {
     DemoTurn.automatic => _done(CardAction.create, automatic: true),
     DemoTurn.dateChoice => DateChoiceCard([_dayAt(1, 0), _dayAt(8, 0)]),
     DemoTurn.timeChoice => const TimeChoiceCard(['10:00', '22:00']),
+    DemoTurn.payment => _confirmPayment(people.amount, method: 'cash'),
+    DemoTurn.paymentNoMethod => _confirmPayment(people.amount),
+    DemoTurn.paymentOver => PaymentConfirmCard(
+      _patient,
+      token: _payToken(people.amount),
+      amount: people.amount,
+      method: 'pos',
+      debt: (amount: people.smallAmount.main, credit: false),
+      remainder: (amount: people.remainder, credit: true),
+      excess: people.remainder,
+      repeated: (at: _dayAt(0, 9), recordedBy: people.colleague1),
+    ),
+    DemoTurn.paymentAmount => PaymentAmountCard(
+      _patient,
+      options: [
+        for (final amount in [people.smallAmount, people.amount]) (token: _payToken(amount), amount: amount),
+      ],
+      noneToken: _noAmount,
+    ),
+    DemoTurn.paymentPhoto => PaymentFormCard(_patient, PaymentFormReason.photo),
+    DemoTurn.paymentRefund => PaymentFormCard(_patient, PaymentFormReason.refund, amount: people.smallAmount),
   };
+
+  String _payToken(AmountText amount) {
+    final token = 'token-${++_tokens}';
+    _payments[token] = amount;
+    return token;
+  }
+
+  PaymentConfirmCard _confirmPayment(AmountText amount, {String? method}) => PaymentConfirmCard(
+    _patient,
+    token: _payToken(amount),
+    amount: amount,
+    method: method,
+    debt: (amount: people.debt, credit: false),
+    remainder: (amount: people.remainder, credit: false),
+  );
+
+  @override
+  Future<void> pay(String token, {required String method, required bool advance}) => _tap((emit) {
+    final amount = _payments.remove(token);
+    if (amount == null) throw const BridgeFailure('assistant.errors.cardExpired');
+    emit(
+      CardEvent(
+        'call-$_turns',
+        PaymentRecordedCard(
+          _patient,
+          amount: amount,
+          method: method,
+          paidAt: DateTime.now(),
+          undoToken: _payToken(amount),
+          undoUntil: DateTime.now().add(undoTime),
+        ),
+      ),
+    );
+    emit(TextEvent(people.reply));
+  });
+
+  /// A tap on a payment card. When the link drops with it, its answer comes with the link.
+  Future<void> _tap(void Function(void Function(AssistantEvent) emit) answer) => _request((emit) async {
+    if (_dropAtTap) {
+      _dropAtTap = false;
+      final back = Completer<void>();
+      _drop(() {
+        _back();
+        back.complete();
+      });
+      await back.future;
+    }
+    await Future<void>.delayed(step);
+    answer(emit);
+  });
 
   ConfirmCard _confirm(
     CardAction action, {
@@ -605,7 +738,17 @@ class FakeBridgeClient implements BridgeClient {
   }
 
   @override
-  Future<void> decide(String token, {required bool confirm}) => _request((emit) async {
+  Future<void> decide(String token, {required bool confirm}) => token == _noAmount
+      ? _tap((emit) => emit(CardEvent('call-$_turns', PaymentFormCard(_patient, PaymentFormReason.amount))))
+      : _payments.containsKey(token)
+      ? _tap((emit) {
+          final amount = _payments.remove(token)!;
+          final card = confirm ? _confirmPayment(amount) : PaymentClosedCard(_patient, amount, undone: false);
+          emit(CardEvent('call-$_turns', card));
+        })
+      : _decide(token, confirm: confirm);
+
+  Future<void> _decide(String token, {required bool confirm}) => _request((emit) async {
     await Future<void>.delayed(step);
     final action = _actions.remove(token);
     if (action == null) throw const BridgeFailure('assistant.errors.cardExpired');
@@ -624,7 +767,11 @@ class FakeBridgeClient implements BridgeClient {
   });
 
   @override
-  Future<void> undo(String token) => _request((emit) async {
+  Future<void> undo(String token) => _payments.containsKey(token)
+      ? _tap((emit) => emit(CardEvent(undoCallId, PaymentClosedCard(_patient, _payments.remove(token)!, undone: true))))
+      : _undo(token);
+
+  Future<void> _undo(String token) => _request((emit) async {
     await Future<void>.delayed(step);
     if (_actions.remove(token) == null) throw const BridgeFailure('assistant.errors.cardExpired');
     emit(const CardEvent(undoCallId, CancelledCard(CardAction.undo)));
@@ -638,16 +785,6 @@ class FakeBridgeClient implements BridgeClient {
     if (action == null) throw const BridgeFailure('assistant.errors.cardExpired');
     emit(CardEvent('call-$_turns', _confirm(action)));
   });
-
-  @override
-  Future<void> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress}) =>
-      _request((_) async {
-        await Future<void>.delayed(step);
-        onProgress?.call(data.length);
-      });
-
-  @override
-  Future<void> dropAttachments() async {}
 
   @override
   Future<void> newConversation() => _request((_) async {
@@ -716,6 +853,8 @@ class FakeBridgeClient implements BridgeClient {
         _after(offlineTime, () => _send(const ComputerOfflineChanged(offline: false)));
       case DemoLink.drop:
         _drop(_back);
+      case DemoLink.dropDuringTap:
+        _dropAtTap = true;
       case DemoLink.longDrop:
         _drop(_back, after: longDropTime);
       case DemoLink.dropWithReload:
@@ -742,6 +881,7 @@ class FakeBridgeClient implements BridgeClient {
         _chat ??= _chats.firstOrNull;
         final card = CardEvent('call-computer', _confirm(CardAction.create));
         _actions.clear();
+        _payments.clear();
         _send(ConversationOpened(_view(state: ConversationState.busy, live: [card])));
         _after(offlineTime, () => _send(ConversationOpened(_view())));
       case DemoLink.gone:

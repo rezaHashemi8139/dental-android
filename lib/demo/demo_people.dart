@@ -1,3 +1,4 @@
+import '../bridge/assistant_models.dart';
 import '../bridge/fake_bridge_client.dart';
 import '../l10n/generated/app_localizations.dart';
 
@@ -17,4 +18,13 @@ DemoPeople demoPeople(AppLocalizations l) => DemoPeople(
   alert2: l.mobileDemoPeopleAlert2,
   request: l.mobileAssistantExample1,
   reply: l.mobileDemoReply,
+  spoken: l.mobileDemoSpoken,
+  amount: AmountText(main: l.mobileDemoAmountsMain, words: l.mobileDemoAmountsWords, other: l.mobileDemoAmountsOther),
+  smallAmount: AmountText(
+    main: l.mobileDemoAmountsSmall,
+    words: l.mobileDemoAmountsSmallWords,
+    other: l.mobileDemoAmountsSmallOther,
+  ),
+  debt: l.mobileDemoAmountsDebt,
+  remainder: l.mobileDemoAmountsRemainder,
 );

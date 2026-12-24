@@ -203,6 +203,103 @@ class UnknownCard extends AssistantCard {
   const UnknownCard();
 }
 
+/// A payment (spec-payment-doctor.md FR-116 to FR-119). Every amount is text the computer made: the phone computes none.
+sealed class PaymentCard extends AssistantCard {
+  const PaymentCard(this.patient);
+
+  final PatientView patient;
+}
+
+class AmountText {
+  const AmountText({required this.main, required this.words, this.other});
+
+  /// The figure with its unit, in the computer's currency.
+  final String main;
+  final String words;
+
+  /// In the other of toman and rial.
+  final String? other;
+}
+
+/// What a patient owes, or has as a [credit].
+typedef BalanceText = ({String amount, bool credit});
+
+/// «کدام مبلغ؟»
+class PaymentAmountCard extends PaymentCard {
+  const PaymentAmountCard(super.patient, {required this.options, required this.noneToken});
+
+  final List<({String token, AmountText amount})> options;
+  final String noneToken;
+}
+
+class PaymentConfirmCard extends PaymentCard {
+  const PaymentConfirmCard(
+    super.patient, {
+    required this.token,
+    required this.amount,
+    required this.debt,
+    required this.remainder,
+    this.method,
+    this.excess,
+    this.repeated,
+    this.changed = false,
+  });
+
+  final String token;
+  final AmountText amount;
+  final BalanceText debt;
+  final BalanceText remainder;
+
+  /// A key under `payments.methods`, when the colleague said one.
+  final String? method;
+
+  /// The part above the debt: recorded only with the tick.
+  final String? excess;
+
+  /// The same amount, recorded today already.
+  final ({DateTime at, String recordedBy})? repeated;
+
+  /// The patient's account changed since the card before this one.
+  final bool changed;
+}
+
+/// Why a payment is recorded on the computer only; [amount]: none of the offered amounts was right.
+enum PaymentFormReason { refund, discount, otherDay, photo, amount }
+
+class PaymentFormCard extends PaymentCard {
+  const PaymentFormCard(super.patient, this.reason, {this.amount});
+
+  final PaymentFormReason reason;
+  final AmountText? amount;
+}
+
+class PaymentRecordedCard extends PaymentCard {
+  const PaymentRecordedCard(
+    super.patient, {
+    required this.amount,
+    required this.method,
+    required this.paidAt,
+    this.undoToken,
+    this.undoUntil,
+  });
+
+  final AmountText amount;
+  final String method;
+  final DateTime paidAt;
+  final String? undoToken;
+  final DateTime? undoUntil;
+
+  PaymentRecordedCard withoutUndo() => PaymentRecordedCard(patient, amount: amount, method: method, paidAt: paidAt);
+}
+
+/// Taken back, or not recorded at all.
+class PaymentClosedCard extends PaymentCard {
+  const PaymentClosedCard(super.patient, this.amount, {required this.undone});
+
+  final AmountText amount;
+  final bool undone;
+}
+
 class DateChoiceCard extends AssistantCard {
   const DateChoiceCard(this.options);
 
@@ -221,9 +318,10 @@ sealed class AssistantEvent {
 }
 
 class SentEvent extends AssistantEvent {
-  const SentEvent(this.text);
+  const SentEvent(this.text, {this.photos = 0});
 
   final String text;
+  final int photos;
 }
 
 class WorkingEvent extends AssistantEvent {

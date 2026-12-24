@@ -8,7 +8,10 @@ import '../format/date_text.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
 
-enum _Tone { plain, pending, danger, done, off }
+part 'payment_card.dart';
+
+/// [waiting]: a tap whose result is not known yet.
+enum _Tone { plain, pending, waiting, danger, done, off }
 
 const _bold = TextStyle(fontWeight: FontWeight.w500);
 const _separator = ' · ';
@@ -73,6 +76,7 @@ class AssistantCardView extends StatelessWidget {
         for (final date in options) DateText(l).date(date),
       ]),
       TimeChoiceCard(:final options) => _choice(l.assistantCardsTimeChoice, options),
+      PaymentCard() => _PaymentView(card: card as PaymentCard, controller: controller),
     };
   }
 
@@ -262,6 +266,7 @@ class _Frame extends StatelessWidget {
     final colors = AppColors.of(context);
     final (edge, accent) = switch (tone) {
       _Tone.pending => (colors.primary.withValues(alpha: 0.7), colors.primary),
+      _Tone.waiting => (AppColors.amber, colors.warnForeground),
       _Tone.danger => (colors.destructive.withValues(alpha: 0.6), colors.destructive),
       _Tone.done => (AppColors.emerald.withValues(alpha: 0.45), colors.paid),
       _Tone.plain => (colors.foreground.withValues(alpha: 0.12), colors.primary),
@@ -272,7 +277,13 @@ class _Frame extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.card,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: edge, width: tone == _Tone.pending || tone == _Tone.danger ? 1.5 : 1),
+        border: Border.all(
+          color: edge,
+          width: switch (tone) {
+            _Tone.pending || _Tone.waiting || _Tone.danger => 1.5,
+            _Tone.plain || _Tone.done || _Tone.off => 1,
+          },
+        ),
       ),
       child: DefaultTextStyle.merge(
         style: const TextStyle(height: 1.7),
@@ -570,10 +581,13 @@ class _NotChecked extends StatelessWidget {
 
 /// «برگرداندن» with its deadline: one tap (D-091). At the deadline the button goes and the line says so.
 class UndoRow extends StatefulWidget {
-  const UndoRow({super.key, required this.until, required this.onUndo});
+  const UndoRow({super.key, required this.until, required this.onUndo, this.expired});
 
   final DateTime until;
   final VoidCallback? onUndo;
+
+  /// What to do after the deadline; without it, about an appointment.
+  final String? expired;
 
   @override
   State<UndoRow> createState() => _UndoRowState();
@@ -610,7 +624,7 @@ class _UndoRowState extends State<UndoRow> {
   Widget build(BuildContext context) {
     final l = context.l;
     final left = widget.until.difference(DateTime.now());
-    if (left <= Duration.zero) return _Muted(l.assistantCardsUndoExpired);
+    if (left <= Duration.zero) return _Muted(widget.expired ?? l.assistantCardsUndoExpired);
     final minutes = (left.inSeconds / Duration.secondsPerMinute).ceil();
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,

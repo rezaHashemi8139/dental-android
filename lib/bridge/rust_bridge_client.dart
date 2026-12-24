@@ -202,10 +202,28 @@ class RustBridgeClient implements BridgeClient {
         return link.request(kind, value, confirm, at);
       });
 
+  /// Photos and sound wait for the computer's side: until then it reports that it takes none ([MediaAccess]), so neither
+  /// of these is reached with them. Then: [attach] each, and name them in the request.
   @override
-  Future<void> sendTurn(String text) => _request(rust.RequestKind.send, value: text);
+  Future<void> sendTurn(
+    String text, {
+    List<Uint8List> photos = const [],
+    void Function(double sent)? onProgress,
+  }) async {
+    if (photos.isNotEmpty) throw BridgeFailure.unexpected;
+    await _request(rust.RequestKind.send, value: text);
+  }
 
   @override
+  Future<String> transcribe(AttachmentKind kind, Uint8List sound, {void Function(double sent)? onProgress}) async =>
+      throw BridgeFailure.unexpected;
+
+  @override
+  Future<void> discardTranscript() async {}
+
+  /// Sends a photo or recording ahead of the message it belongs to (FR-37), one at a time; completes when the computer
+  /// has all of it. [onProgress] gets the bytes that arrived so far. Fails when the link drops: the computer then has
+  /// nothing of it, and nothing is sent again.
   Future<void> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress}) =>
       _guarded(() async {
         final link = _link;
@@ -213,7 +231,8 @@ class RustBridgeClient implements BridgeClient {
         await link.attach(rust.AttachmentKind.values.byName(kind.name), data, onProgress);
       });
 
-  @override
+  /// The computer forgets what was attached and not used: the colleague stopped, or a part of the message failed. An
+  /// [attach] still on its way fails with [BridgeFailure.stopped].
   Future<void> dropAttachments() => _guarded(() async => _link?.dropAttachments());
 
   @override
@@ -222,6 +241,13 @@ class RustBridgeClient implements BridgeClient {
   @override
   Future<void> decide(String token, {required bool confirm}) =>
       _request(rust.RequestKind.decide, value: token, confirm: confirm);
+
+  @override
+  Future<void> pay(String token, {required String method, required bool advance}) => _guarded(() async {
+    final link = _link;
+    if (link == null) throw BridgeFailure.unexpected;
+    await link.pay(token, method, advance);
+  });
 
   @override
   Future<void> undo(String token) => _request(rust.RequestKind.undo, value: token);
@@ -380,6 +406,9 @@ class _Link {
 
   Future<Object?> request(rust.RequestKind kind, String value, bool confirm, int at) =>
       _ask((id) => rust.request(number: number, id: id, kind: kind, value: value, confirm: confirm, at: at));
+
+  Future<void> pay(String token, String method, bool advance) =>
+      _ask((id) => rust.pay(number: number, id: id, token: token, method: method, advance: advance));
 
   Future<Object?> _ask(Future<bool> Function(int id) send) async {
     final id = _nextRequest++;

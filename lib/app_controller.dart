@@ -113,6 +113,12 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   MediaAccess media = const MediaAccess();
   BridgeFailure? turnError;
 
+  /// The card button on its way, until the computer answered (FR-121).
+  String? tapped;
+
+  /// The «ثبت دریافتی» that never reached the computer: nothing is recorded, and its card says so.
+  String? lostPayment;
+
   /// Runs while the link is down.
   Timer? _awayTimer;
   bool loadingOlder = false;
@@ -354,11 +360,24 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     if (draft.text.trim() == text) draft.clear();
   }
 
-  Future<void> decide(String token, {required bool confirm}) => _runTurn(() => bridge.decide(token, confirm: confirm));
+  Future<void> decide(String token, {required bool confirm}) =>
+      _runTurn(() => bridge.decide(token, confirm: confirm), token: token);
 
-  Future<void> undo(String token) => _runTurn(() => bridge.undo(token), onDone: () => chat = chat.spendUndo(token));
+  /// Records a payment. It goes once: only another tap of the colleague sends it again (FR-121).
+  Future<void> pay(String token, {required String method, required bool advance}) => _runTurn(
+    () => bridge.pay(token, method: method, advance: advance),
+    token: token,
+    onFailure: (failure) {
+      if (failure.key != _notArrived) return false;
+      lostPayment = token;
+      return true;
+    },
+  );
 
-  Future<void> recheck(String token) => _runTurn(() => bridge.recheck(token));
+  Future<void> undo(String token) =>
+      _runTurn(() => bridge.undo(token), token: token, onDone: () => chat = chat.spendUndo(token));
+
+  Future<void> recheck(String token) => _runTurn(() => bridge.recheck(token), token: token);
 
   Future<void> retry() => _runTurn(bridge.retryTurn);
 
@@ -506,6 +525,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  static const _notArrived = 'mobile.errors.notArrived';
   static const _notFound = 'assistant.errors.conversationNotFound';
   static const _gone = BridgeFailure('mobile.chats.gone');
 
@@ -555,10 +575,18 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// One turn at a time (FR-24); the box stays locked until it waits for a card or ends.
-  Future<void> _runTurn(Future<void> Function() work, {VoidCallback? onDone}) async {
+  /// [token]: the card button behind it. [onFailure]: true when it shows the failure itself.
+  Future<void> _runTurn(
+    Future<void> Function() work, {
+    String? token,
+    VoidCallback? onDone,
+    bool Function(BridgeFailure failure)? onFailure,
+  }) async {
     if (!canDecide) return;
     final generation = _generation;
     running = true;
+    tapped = token;
+    lostPayment = null;
     turnError = null;
     notifyListeners();
     BridgeFailure? failed;
@@ -569,8 +597,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (generation != _generation) return;
     if (failed == null) onDone?.call();
-    turnError = failed;
+    turnError = failed != null && (onFailure?.call(failed) ?? false) ? null : failed;
     running = false;
+    tapped = null;
     // It told to wait for this turn.
     chatsNotice = null;
     chat = chat.idle();
@@ -668,6 +697,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     draft.clear();
     _sending = null;
     running = false;
+    tapped = null;
+    lostPayment = null;
     moving = false;
     loadingOlder = false;
     olderFailed = false;
