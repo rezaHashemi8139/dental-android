@@ -7,15 +7,16 @@
 
 use std::net::SocketAddr;
 use std::sync::mpsc::{channel, Receiver};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use phone_protocol::channel::{FromPhone, Password};
 use phone_protocol::pairing::key_fingerprint;
-use phone_protocol::to_phone::{Action, Card, Event};
+use phone_protocol::to_phone::{Action, Card, Conversation, Event};
 
 use crate::client::{login, search, LoggedIn, Reason, Refusal, Status};
-use crate::clock::boot_clock;
+use crate::clock::{boot_clock, Clock};
 use crate::computers::reach;
 use crate::session::{EndReason, Session, Update};
 
@@ -42,11 +43,15 @@ fn next(updates: &Receiver<Update>) -> Update {
 
 /// A session in the app's way, but for the addresses it may open.
 fn start(logged_in: LoggedIn) -> (Arc<Session>, Receiver<Update>) {
+    start_at(logged_in, boot_clock)
+}
+
+fn start_at(logged_in: LoggedIn, clock: Clock) -> (Arc<Session>, Receiver<Update>) {
     let fingerprint = key_fingerprint(&logged_in.computer.certificate.public_key);
     let (tell, updates) = channel();
     let reach = Box::new(move |addresses: &[SocketAddr]| reach(addresses, &server_key(), &fingerprint));
     let listener = Box::new(move |update| tell.send(update).is_ok());
-    (Session::start(logged_in, boot_clock, reach, None, listener, Box::new(|| ())), updates)
+    (Session::start(logged_in, clock, reach, None, listener, Box::new(|| ())), updates)
 }
 
 /// The cards and texts until request `id` is done.
@@ -155,6 +160,10 @@ impl Desk {
 
     fn tell(&self, command: &str) -> String {
         control(&format!("{command} {}", self.port))
+    }
+
+    fn tell_with(&self, command: &str, value: u32) {
+        control(&format!("{command} {} {value}", self.port));
     }
 
     fn request(&self, scanner: &Scanner) -> Result<u32, NoCode> {
@@ -315,4 +324,224 @@ fn a_code_expires() {
     assert_eq!(scanner.closed(number), Some(Closed::Expired));
     assert!(started.elapsed() > Duration::from_secs(110));
     assert!(desk.tell("code").is_empty());
+}
+
+// The connection that comes back (FR-19), and the colleague's own conversations (FR-32 to FR-34).
+
+/// The network between the phone and a computer: it can be cut, and mended.
+struct Network {
+    address: SocketAddr,
+    down: Arc<AtomicBool>,
+    links: Arc<Mutex<Vec<TcpStream>>>,
+}
+
+impl Network {
+    fn to(desk: &Desk) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let network = Self { address: listener.local_addr().unwrap(), down: Arc::default(), links: Arc::default() };
+        let (down, links, to) = (Arc::clone(&network.down), Arc::clone(&network.links), desk.address());
+        thread::spawn(move || {
+            for phone in listener.incoming().flatten().filter(|_| !down.load(Ordering::SeqCst)) {
+                let Ok(computer) = TcpStream::connect(to) else { continue };
+                for (from, to) in [(&phone, &computer), (&computer, &phone)] {
+                    let (mut from, mut to) = (from.try_clone().unwrap(), to.try_clone().unwrap());
+                    thread::spawn(move || {
+                        let _ = std::io::copy(&mut from, &mut to);
+                        let _ = to.shutdown(Shutdown::Write);
+                    });
+                }
+                links.lock().unwrap().extend([phone, computer]);
+            }
+        });
+        network
+    }
+
+    fn cut(&self) {
+        self.down.store(true, Ordering::SeqCst);
+        for link in self.links.lock().unwrap().drain(..) {
+            let _ = link.shutdown(Shutdown::Both);
+        }
+    }
+
+    fn mend(&self) {
+        self.down.store(false, Ordering::SeqCst);
+    }
+
+    fn login(&self) -> LoggedIn {
+        let Ok(logged_in) = login(&[self.address], &server_key(), "user10", Password::from(PASSWORD)) else { panic!("refused") };
+        logged_in
+    }
+}
+
+fn expect_link(updates: &Receiver<Update>, down: bool) {
+    loop {
+        match next(updates) {
+            Update::Link { reconnecting } => return assert_eq!(reconnecting, down),
+            Update::Ended { reason } => panic!("ended: {reason:?}"),
+            _ => {}
+        }
+    }
+}
+
+/// The conversation that comes next.
+fn conversation(updates: &Receiver<Update>) -> Conversation {
+    loop {
+        match next(updates) {
+            Update::Conversation { conversation } => return conversation.expect("a conversation"),
+            Update::Failed { message, .. } => panic!("failed: {}", message.key),
+            Update::Ended { reason } => panic!("ended: {reason:?}"),
+            _ => {}
+        }
+    }
+}
+
+#[test]
+#[ignore = "needs the desktop's phone_test_host"]
+fn a_locked_phone_comes_back_hours_later_with_the_result() {
+    static SKIPPED: AtomicU64 = AtomicU64::new(0);
+    let desk = Desk::new();
+    let network = Network::to(&desk);
+    let (session, updates) = start_at(network.login(), || boot_clock() + Duration::from_secs(SKIPPED.load(Ordering::SeqCst)));
+    session.request(1, FromPhone::Send { text: "book".into(), time_zone: String::new() });
+    let events = until_done(&updates, 1);
+    session.request(2, FromPhone::Decide { token: confirm_token(&events), confirm: false });
+    until_done(&updates, 2);
+
+    // The phone is locked while the next turn runs, and its link goes after 2 minutes.
+    desk.tell_with("slow", 1500);
+    session.request(3, FromPhone::Send { text: "again".into(), time_zone: String::new() });
+    thread::sleep(Duration::from_millis(500));
+    session.set_visible(false);
+    SKIPPED.store(6 * 3600, Ordering::SeqCst);
+    expect_link(&updates, true);
+    thread::sleep(Duration::from_secs(3));
+    assert!(updates.try_recv().is_err(), "a locked phone does not try");
+    desk.tell_with("slow", 0);
+
+    // As Dart does on the way back: what it showed is gone.
+    session.forget_conversation();
+    session.set_visible(true);
+    let shown = conversation(&updates);
+    let token = confirm_token(&shown.live);
+    assert!(shown.live.iter().any(|event| matches!(event, Event::Sent { text } if text == "again")));
+    session.request(4, FromPhone::Decide { token, confirm: true });
+    let mut done = Vec::new();
+    while !done.contains(&4) {
+        match next(&updates) {
+            Update::Done { request } => done.push(request),
+            Update::Failed { message, .. } => panic!("failed: {}", message.key),
+            _ => {}
+        }
+    }
+    assert_eq!(done, [3, 4], "the request of before the lock ended too");
+    assert_eq!(desk.tell("appointments"), "1");
+    session.disconnect();
+}
+
+#[test]
+#[ignore = "needs the desktop's phone_test_host"]
+fn a_computer_that_locked_meanwhile_ends_it() {
+    static SKIPPED: AtomicU64 = AtomicU64::new(0);
+    let desk = Desk::new();
+    let network = Network::to(&desk);
+    let (session, updates) = start_at(network.login(), || boot_clock() + Duration::from_secs(SKIPPED.load(Ordering::SeqCst)));
+    session.request(1, FromPhone::Send { text: "book".into(), time_zone: String::new() });
+    until_done(&updates, 1);
+    session.set_visible(false);
+    SKIPPED.store(300, Ordering::SeqCst);
+    expect_link(&updates, true);
+    desk.tell("lock");
+    desk.tell("unlock");
+    session.set_visible(true);
+    assert!(matches!(next(&updates), Update::Ended { reason: EndReason::ComputerSessionEnded }));
+}
+
+#[test]
+#[ignore = "needs the desktop's phone_test_host"]
+fn a_tap_whose_link_breaks_books_once() {
+    let desk = Desk::new();
+    let network = Network::to(&desk);
+    let (session, updates) = start(network.login());
+    for round in 0..3 {
+        let id = 10 * round;
+        session.request(id + 1, FromPhone::Send { text: "book".into(), time_zone: String::new() });
+        let token = confirm_token(&until_done(&updates, id + 1));
+        desk.tell_with("slow", 1000);
+        session.request(id + 2, FromPhone::Decide { token: token.clone(), confirm: true });
+        thread::sleep(Duration::from_millis(300));
+        network.cut();
+        expect_link(&updates, true);
+        thread::sleep(Duration::from_secs(1));
+        network.mend();
+        // The phone hears the true end of what it asked, without asking again.
+        let mut result = Vec::new();
+        loop {
+            match next(&updates) {
+                Update::Assistant { event } => result.push(event),
+                Update::Done { request } if request == id + 2 => break,
+                Update::Failed { message, .. } => panic!("failed: {}", message.key),
+                Update::Ended { reason } => panic!("ended: {reason:?}"),
+                _ => {}
+            }
+        }
+        assert!(result.iter().any(|event| matches!(event, Event::Card { card: Card::Done { action: Action::Create, .. }, .. })));
+        assert_eq!(desk.tell("appointments"), (round + 1).to_string());
+        desk.tell_with("slow", 0);
+        // A second tap on the same card books nothing.
+        session.request(id + 3, FromPhone::Decide { token, confirm: true });
+        loop {
+            match next(&updates) {
+                Update::Failed { request, .. } | Update::Done { request } if request == id + 3 => break,
+                _ => {}
+            }
+        }
+        assert_eq!(desk.tell("appointments"), (round + 1).to_string());
+    }
+    session.disconnect();
+}
+
+#[test]
+#[ignore = "needs the desktop's phone_test_host"]
+fn the_own_conversations_are_listed_read_and_deleted() {
+    let desk = Desk::new();
+    let network = Network::to(&desk);
+    let (session, updates) = start(network.login());
+    let list = |id| {
+        session.request(id, FromPhone::Conversations { after: None });
+        let mut listed = None;
+        loop {
+            match next(&updates) {
+                Update::Conversations { request, items, more } if request == id => listed = Some((items, more)),
+                Update::Done { request } if request == id => return listed.expect("the list"),
+                Update::Failed { message, .. } => panic!("failed: {}", message.key),
+                _ => {}
+            }
+        }
+    };
+    assert!(list(1).0.is_empty());
+    session.request(2, FromPhone::Send { text: "first".into(), time_zone: String::new() });
+    until_done(&updates, 2);
+    session.request(3, FromPhone::NewConversation);
+    until_done(&updates, 3);
+    session.request(4, FromPhone::Send { text: "second".into(), time_zone: String::new() });
+    until_done(&updates, 4);
+    let (items, more) = list(5);
+    assert_eq!((items.iter().map(|item| item.title.as_str()).collect::<Vec<_>>(), more), (vec!["second", "first"], false));
+    let first = items[1].id.clone();
+
+    session.request(6, FromPhone::Open { conversation: first.clone() });
+    let shown = conversation(&updates);
+    assert_eq!((shown.id.as_str(), shown.part.from, shown.part.more), (first.as_str(), 1, false));
+    assert!(shown.part.messages.iter().any(|message| message.kind == "user" && message.text == "first"));
+    until_done(&updates, 6);
+
+    // Deleting the open one leaves an empty new one on the phone; deleting it again finds nothing.
+    session.request(7, FromPhone::Delete { conversation: first.clone() });
+    let empty = conversation(&updates);
+    assert!(empty.id != first && empty.part.messages.is_empty());
+    until_done(&updates, 7);
+    assert_eq!(list(8).0.len(), 1);
+    session.request(9, FromPhone::Delete { conversation: first });
+    assert!(matches!(next(&updates), Update::Failed { message, .. } if message.key == "assistant.errors.conversationNotFound"));
+    session.disconnect();
 }

@@ -44,7 +44,8 @@ Rules for the implementation:
 - A conversation comes with its newest messages, as many as fit one frame (1 MiB). Earlier ones are read in parts of at most 256 KiB.
 - The session has no time limit while the phone is away (D-136): it ends when the computer locks, another phone logs in, the
   permission goes, or either side disconnects. The bridge reconnects by itself while the app is on screen and for 120 s after.
-- A `deleteConversation` whose link breaks completes with the true outcome after the link is back. It is never sent twice.
+- A `deleteConversation` whose link breaks fails, although the computer may have deleted it: the UI says it does not know and reads
+  the list again. It is never sent twice.
 - Events of a turn come before its call completes.
 - Quiet searches while a screen is open do not emit `searching`; only `searchAgain` does. Rows are never reordered.
 - `Session.conversation` is null for an empty new one; the bridge then sends `newConversation` before the first `send`.

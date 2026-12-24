@@ -70,8 +70,8 @@ abstract interface class BridgeClient {
   /// The messages of conversation [id] before number [before] ([HistoryPart.from]).
   Future<HistoryPart> messagesBefore(String id, int before);
 
-  /// Deletes a conversation on the computer (FR-34). When the link drops meanwhile, this completes with what really
-  /// happened once it is back; the bridge never repeats it. Deleting the open one opens an empty new one.
+  /// Deletes a conversation on the computer (FR-34). When the link drops meanwhile, this fails although it
+  /// may have happened; the bridge never repeats it. Deleting the open one opens an empty new one.
   Future<void> deleteConversation(String id);
 
   /// The screens dropped the conversation (FR-19): the bridge hands over nothing more of it until it has read it
