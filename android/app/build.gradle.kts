@@ -146,6 +146,13 @@ kotlin {
     }
 }
 
+// The media parts that run without a phone: `gradle :app:checkMedia`. Plain checks in a main(), so no test library is needed.
+tasks.register<JavaExec>("checkMedia") {
+    mainClass = "ir.dental.mobile.media.MediaTestKt"
+    val compiled = tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().matching { it.name in listOf("compileDebugKotlin", "compileDebugUnitTestKotlin") }
+    classpath(compiled, provider { compiled.map { it.libraries.filter { jar -> "kotlin-stdlib" in jar.name } } })
+}
+
 flutter {
     source = "../.."
 }
