@@ -109,6 +109,18 @@
   "@assistantCardsChooserChoose": {
     "description": "assistant.cards.chooser.choose"
   },
+  "assistantCardsChooserChooseDoctor": "همین پزشک",
+  "@assistantCardsChooserChooseDoctor": {
+    "description": "assistant.cards.chooser.chooseDoctor"
+  },
+  "assistantCardsChooserMeantDoctor": "پزشکی دقیقاً با این نام پیدا نشد. منظورتان این است؟",
+  "@assistantCardsChooserMeantDoctor": {
+    "description": "assistant.cards.chooser.meantDoctor"
+  },
+  "assistantCardsChooserMeantPatient": "بیماری دقیقاً با این نام پیدا نشد. منظورتان این است؟",
+  "@assistantCardsChooserMeantPatient": {
+    "description": "assistant.cards.chooser.meantPatient"
+  },
   "assistantCardsChooserNone": "هیچ‌کدام",
   "@assistantCardsChooserNone": {
     "description": "assistant.cards.chooser.none"
@@ -895,6 +907,10 @@
   "@assistantReasonsClosedDay": {
     "description": "assistant.reasons.closedDay"
   },
+  "assistantReasonsDoctorNotCertain": "نام پزشک دقیقاً همان نبود که نوشتید.",
+  "@assistantReasonsDoctorNotCertain": {
+    "description": "assistant.reasons.doctorNotCertain"
+  },
   "assistantReasonsHandleLimit": "این گفتگو بیمارهای زیادی دارد. گفتگوی جدیدی شروع کنید.",
   "@assistantReasonsHandleLimit": {
     "description": "assistant.reasons.handleLimit"
@@ -946,6 +962,10 @@
   "assistantStop": "توقف",
   "@assistantStop": {
     "description": "assistant.stop"
+  },
+  "assistantSuggestions": "پیشنهاد برای شروع:",
+  "@assistantSuggestions": {
+    "description": "assistant.suggestions"
   },
   "assistantTabsChat": "گفتگو",
   "@assistantTabsChat": {
@@ -1933,6 +1953,14 @@
   "mobileDemoTurnDenied": "بدون دسترسی",
   "@mobileDemoTurnDenied": {
     "description": "mobile.demo.turn.denied"
+  },
+  "mobileDemoTurnMeantDoctor": "پزشک با نام مشابه",
+  "@mobileDemoTurnMeantDoctor": {
+    "description": "mobile.demo.turn.meantDoctor"
+  },
+  "mobileDemoTurnMeantPatient": "بیمار با نام مشابه",
+  "@mobileDemoTurnMeantPatient": {
+    "description": "mobile.demo.turn.meantPatient"
   },
   "mobileDemoTurnMove": "جابه‌جا کردن نوبت",
   "@mobileDemoTurnMove": {

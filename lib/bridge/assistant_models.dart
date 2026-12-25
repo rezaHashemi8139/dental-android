@@ -73,10 +73,22 @@ class PatientClash extends ClashView {
   const PatientClash(super.slot);
 }
 
+/// What a chooser asks. The names are the desktop's.
+enum ChooserAsks {
+  /// Several patients have the name.
+  whichPatient,
+
+  /// Nobody has the name as written: did the colleague mean one of these?
+  meantPatient,
+  meantDoctor,
+}
+
 class ChooserRow {
   const ChooserRow({required this.token, required this.patient, this.booking, this.warnings = const []});
 
   final String token;
+
+  /// For [ChooserAsks.meantDoctor] the doctor, with a name alone.
   final PatientView patient;
 
   /// With a booking request, choosing the row books in one tap (desktop T6).
@@ -122,8 +134,19 @@ class TooManyCard extends AssistantCard {
 }
 
 class ChooserCard extends AssistantCard {
-  const ChooserCard({required this.rows, required this.noneToken});
+  const ChooserCard({
+    required this.rows,
+    required this.noneToken,
+    this.asks = ChooserAsks.whichPatient,
+    this.answered = false,
+  });
 
+  final ChooserAsks asks;
+
+  /// Its buttons are void. The computer sends no card for a pick that books nothing: what follows it shows it.
+  final bool answered;
+
+  ChooserCard asAnswered() => ChooserCard(rows: rows, noneToken: noneToken, asks: asks, answered: true);
   final List<ChooserRow> rows;
   final String noneToken;
 }

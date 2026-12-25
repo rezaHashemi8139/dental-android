@@ -101,9 +101,13 @@ class AssistantCardView extends StatelessWidget {
     final l = context.l;
     final colors = AppColors.of(context);
     return _Frame(
-      tone: _Tone.pending,
-      title: l.assistantCardsChooserTitle,
-      icon: Icons.group_outlined,
+      tone: card.answered ? _Tone.off : _Tone.pending,
+      title: switch (card.asks) {
+        ChooserAsks.whichPatient => l.assistantCardsChooserTitle,
+        ChooserAsks.meantPatient => l.assistantCardsChooserMeantPatient,
+        ChooserAsks.meantDoctor => l.assistantCardsChooserMeantDoctor,
+      },
+      icon: card.asks == ChooserAsks.whichPatient ? Icons.group_outlined : Icons.help_outline,
       children: [
         // T6: a row with a booking shows all a confirmation card would and books in one tap.
         for (final row in card.rows)
@@ -121,26 +125,33 @@ class AssistantCardView extends StatelessWidget {
                 if (row.booking case final slot?) Text(_slotText(context, slot)),
                 if (row.warnings.isNotEmpty)
                   _Warning([for (final reason in row.warnings) context.message('assistant.reasons.$reason')].join(' ')),
-                if (!_onComputer)
+                if (!_onComputer && !card.answered)
                   OutlinedButton(
                     key: ValueKey(row.token),
                     onPressed: _enabled ? () => controller.decide(row.token, confirm: true) : null,
-                    child: Text(row.booking == null ? l.assistantCardsChooserChoose : l.assistantCardsChooserBook),
+                    child: Text(
+                      row.booking != null
+                          ? l.assistantCardsChooserBook
+                          : card.asks == ChooserAsks.meantDoctor
+                          ? l.assistantCardsChooserChooseDoctor
+                          : l.assistantCardsChooserChoose,
+                    ),
                   ),
               ],
             ),
           ),
-        if (_onComputer)
-          _Note(l.mobileChatsCardOnComputer, icon: Icons.desktop_windows_outlined)
-        else
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const Key('chooseNone'),
-              onPressed: _enabled ? () => controller.decide(card.noneToken, confirm: true) : null,
-              child: Text(l.assistantCardsChooserNone),
+        if (!card.answered)
+          if (_onComputer)
+            _Note(l.mobileChatsCardOnComputer, icon: Icons.desktop_windows_outlined)
+          else
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const Key('chooseNone'),
+                onPressed: _enabled ? () => controller.decide(card.noneToken, confirm: true) : null,
+                child: Text(l.assistantCardsChooserNone),
+              ),
             ),
-          ),
       ],
     );
   }

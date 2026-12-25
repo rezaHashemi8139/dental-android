@@ -104,6 +104,25 @@ void main() {
     expect(chat(ConversationState.gone).items, isEmpty);
   });
 
+  test('a chooser waits until its turn goes on, whatever comes next', () {
+    const chooser = CardEvent('c1', ChooserCard(rows: [], noneToken: 'n'));
+    final waiting = _after([const WorkingEvent('search_patients'), chooser]);
+    expect(waiting.cardWaits, isTrue);
+    expect(waiting.apply(const CardEvent(undoCallId, CancelledCard(CardAction.undo))).cardWaits, isTrue);
+    for (final next in const [
+      TextEvent('ready'),
+      WorkingEvent('check_time'),
+      NoticeEvent('assistant.status.stopped'),
+      SentEvent('another'),
+      CardEvent('c2', TooManyCard()),
+    ]) {
+      expect(waiting.apply(next).cardWaits, isFalse, reason: '$next');
+    }
+    final replaced = waiting.apply(const CardEvent('c1', NotFoundCard()));
+    expect(replaced.items, hasLength(2));
+    expect(waiting.apply(const TextEvent('ready')).apply(chooser).cardWaits, isTrue);
+  });
+
   test('an ended conversation stays ended', () {
     expect(_after([const ConversationEndedEvent(), const TextEvent('late')]).ended, isTrue);
   });

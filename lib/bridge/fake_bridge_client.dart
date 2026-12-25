@@ -36,6 +36,8 @@ enum DemoTurn {
   clash,
   notChecked,
   chooser,
+  meantPatient,
+  meantDoctor,
   dayList,
   patient,
   notFound,
@@ -253,6 +255,9 @@ class FakeBridgeClient implements BridgeClient {
 
   /// What each card button does, by its token.
   final _actions = <String, CardAction>{};
+
+  /// Buttons whose answer is only the next sentence, as with "did you mean".
+  final _picks = <String>{};
 
   /// The payments that can be recorded or taken back, by their token.
   final _payments = <String, AmountText>{};
@@ -562,6 +567,12 @@ class FakeBridgeClient implements BridgeClient {
     return token;
   }
 
+  String _pick() {
+    final token = 'pick-${++_tokens}';
+    _picks.add(token);
+    return token;
+  }
+
   /// Waits one step; false when the turn was stopped meanwhile.
   Future<bool> _pause() async {
     final stop = _stop;
@@ -660,6 +671,21 @@ class FakeBridgeClient implements BridgeClient {
       rows: [
         ChooserRow(token: _token(CardAction.create), patient: _patient, booking: _slot),
         ChooserRow(token: _token(CardAction.create), patient: _namesake, booking: _slot, warnings: const ['sameDay']),
+      ],
+    ),
+    DemoTurn.meantPatient => ChooserCard(
+      asks: ChooserAsks.meantPatient,
+      noneToken: _pick(),
+      rows: [ChooserRow(token: _pick(), patient: _patient)],
+    ),
+    DemoTurn.meantDoctor => ChooserCard(
+      asks: ChooserAsks.meantDoctor,
+      noneToken: _pick(),
+      rows: [
+        ChooserRow(
+          token: _pick(),
+          patient: PatientView(id: 'd1', firstName: people.colleague2, lastName: ''),
+        ),
       ],
     ),
     DemoTurn.dayList => AppointmentsCard(
@@ -812,6 +838,7 @@ class FakeBridgeClient implements BridgeClient {
 
   Future<void> _decide(String token, {required bool confirm}) => _request((emit) async {
     await Future<void>.delayed(step);
+    if (_picks.remove(token)) return emit(TextEvent(people.reply));
     final action = _actions.remove(token);
     if (action == null) throw const BridgeFailure('assistant.errors.cardExpired');
     final callId = 'call-$_turns';

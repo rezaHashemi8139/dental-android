@@ -365,6 +365,26 @@ void main() {
     await app.close(tester);
   });
 
+  testWidgets('a similar name is asked about, for a patient and for a doctor', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await app.connect(tester);
+    await app.play(tester, DemoTurn.meantPatient);
+    expect(find.text(fa.assistantCardsChooserMeantPatient), findsOneWidget);
+    expect(find.text(fa.assistantCardsChooserChoose), findsOneWidget);
+    await _tap(app, tester, find.byKey(const Key('chooseNone')));
+    await app.play(tester, DemoTurn.meantDoctor);
+    expect(find.text(fa.assistantCardsChooserMeantDoctor), findsOneWidget);
+    expect(find.text(fa.assistantCardsChooserChoose), findsNothing);
+    await _tap(app, tester, find.text(fa.assistantCardsChooserChooseDoctor));
+    // No card takes its place: it stays, without buttons.
+    expect(find.text(fa.assistantCardsChooserMeantDoctor), findsOneWidget);
+    expect(find.text(fa.assistantCardsChooserChooseDoctor), findsNothing);
+    expect(find.byKey(const Key('chooseNone')), findsNothing);
+    expect(app.controller.chat.cardWaits, isFalse);
+    await app.close(tester);
+  });
+
   testWidgets('a clash names the appointment and books only as an outlined choice', (tester) async {
     final app = TestApp();
     await app.pump(tester);

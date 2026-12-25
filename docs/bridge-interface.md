@@ -42,6 +42,7 @@ fingerprints, the resume secret, the phone's keys.
 | `fileOffer`, `connected.fileOffer` / `fileWithdrawn` | `FileOffered` / `FileOfferEnded`, or the failure of the running `takeFile` |
 | a piece (no JSON) | Bytes of the file being taken, for its `FileWriter` |
 | `transcript`, then `done` | The text that `transcribe` completes with |
+| `chooser.asks` | `ChooserCard.asks`: `whichPatient` (also when it is missing), `meantPatient`, `meantDoctor` (the row's `patient` is a doctor, with a name alone). A pick that books nothing gets no card: `ChatState` marks the chooser answered once the turn goes on |
 | A card or event this app does not know | `UnknownCard`, `UnknownEvent`; the connection goes on (FR-38). Only for what has no button: a new button needs a new bridge version |
 | `ended` | `SessionEnded`: `mobile.ended.locked` computerSessionEnded, `byComputer` byComputer, `replaced` replaced, `lost` linkLost (also the app closed on the computer, AC-41), `mobile.errors.roleNotAllowed` roleRemoved |
 

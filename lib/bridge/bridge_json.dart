@@ -97,6 +97,8 @@ AssistantCard _card(Json json, bool mayCreatePatients) => switch (json['type']) 
   ),
   'tooMany' => const TooManyCard(),
   'chooser' => ChooserCard(
+    // A computer from before "did you mean" does not say.
+    asks: ChooserAsks.values.asNameMap()[json['asks']] ?? ChooserAsks.whichPatient,
     rows: [
       for (final Json row in json['rows'])
         ChooserRow(

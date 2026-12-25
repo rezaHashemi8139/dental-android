@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dental_mobile/bridge/assistant_models.dart';
 import 'package:dental_mobile/bridge/bridge_client.dart';
+import 'package:dental_mobile/bridge/bridge_json.dart';
 import 'package:dental_mobile/bridge/link/computers.dart';
 import 'package:dental_mobile/bridge/link/link.dart';
 import 'package:dental_mobile/bridge/link/phone_session.dart';
@@ -660,6 +661,22 @@ void main() {
       final resume = await phone.back({...connected('s2', 5), 'resumed': false});
       expect((resume['secret'], resume['lastSeq']), ('s1', null), reason: frame);
       expect(await phone.next(), 'conversation null null');
+    }
+  });
+
+  test('a chooser says what it asks; without a word it asks which patient', () {
+    for (final (asks, expected) in [
+      (null, ChooserAsks.whichPatient),
+      ('whichPatient', ChooserAsks.whichPatient),
+      ('meantPatient', ChooserAsks.meantPatient),
+      ('meantDoctor', ChooserAsks.meantDoctor),
+    ]) {
+      final event = eventFrom({
+        'kind': 'card',
+        'callId': 'x',
+        'card': {'type': 'chooser', 'asks': ?asks, 'rows': <dynamic>[], 'noneToken': 'n'},
+      }, mayCreatePatients: false);
+      expect(((event as CardEvent).card as ChooserCard).asks, expected);
     }
   });
 

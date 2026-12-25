@@ -103,7 +103,10 @@ class ChatState {
       !busy &&
       items.any(
         (item) => switch (item) {
-          CardLine(card: ConfirmCard() || ChooserCard() || PaymentConfirmCard() || PaymentAmountCard()) => true,
+          CardLine(
+            card: ConfirmCard() || ChooserCard(answered: false) || PaymentConfirmCard() || PaymentAmountCard(),
+          ) =>
+            true,
           _ => false,
         },
       );
@@ -154,6 +157,7 @@ class ChatState {
   /// confirmation becoming done).
   ChatState apply(AssistantEvent event, {DateTime? at}) {
     final id = nextId;
+    final items = _goesOn(event) ? _choosersAnswered() : this.items;
     return switch (event) {
       SentEvent(:final text, :final photos) => _copy(
         items: [
@@ -171,7 +175,7 @@ class ChatState {
         clearWorking: true,
       ),
       ConversationEndedEvent() => _copy(clearWorking: true, state: ConversationState.ended),
-      CardEvent(:final callId, :final card) => _copy(items: _placeCard(id, callId, card)),
+      CardEvent(:final callId, :final card) => _copy(items: _placeCard(items, id, callId, card)),
       UnknownEvent() => this,
     };
   }
@@ -188,7 +192,26 @@ class ChatState {
     );
   }
 
-  List<ChatItem> _placeCard(int id, String callId, AssistantCard card) {
+  /// The computer waits at a chooser, so whatever its turn says next means it was answered. An undo is no part of the turn.
+  static bool _goesOn(AssistantEvent event) => switch (event) {
+    SentEvent() || TextEvent() || WorkingEvent() || NoticeEvent() => true,
+    CardEvent(:final callId) => callId != undoCallId,
+    ConversationEndedEvent() || UnknownEvent() => false,
+  };
+
+  List<ChatItem> _choosersAnswered() => [
+    for (final item in items)
+      switch (item) {
+        CardLine(:final id, :final callId, card: ChooserCard(answered: false) && final card) => CardLine(
+          id,
+          callId,
+          card.asAnswered(),
+        ),
+        _ => item,
+      },
+  ];
+
+  static List<ChatItem> _placeCard(List<ChatItem> items, int id, String callId, AssistantCard card) {
     final line = CardLine(id, callId, card);
     final earlier = callId == undoCallId ? -1 : items.indexWhere((i) => i is CardLine && i.callId == callId);
     if (earlier < 0) return [...items, line];
