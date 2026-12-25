@@ -41,6 +41,29 @@ ConversationPage pageFrom(Json json) => ConversationPage([
     ListedConversation(id: item['id'], title: item['title'], updatedAt: _time(item['updatedAt'])),
 ], more: json['more']);
 
+const _maxSuggestions = 4;
+const _maxSentence = 200;
+
+/// Without those this app does not know.
+List<Suggestion> suggestionsFrom(Json json) => [
+  for (final Json item in (json['items'] as List).take(_maxSuggestions))
+    ?switch (item['kind']) {
+      'today' => const DaySuggestion(),
+      'tomorrow' => const DaySuggestion(tomorrow: true),
+      'doctorToday' => DaySuggestion(doctor: item['doctor'] as String),
+      'nextAppointment' => NextAppointmentSuggestion(item['patient']),
+      'book' => BookSuggestion(item['patient'], doctor: item['doctor']),
+      'text' => _sentence(item['text']),
+      _ => null,
+    },
+];
+
+/// One line, or nothing: the assistant wrote it.
+TextSuggestion? _sentence(String text) {
+  final line = text.trim().replaceAll(RegExp(r'\s+'), ' ');
+  return line.isEmpty || line.length > _maxSentence ? null : TextSuggestion(line);
+}
+
 AssistantEvent eventFrom(Json json, {required bool mayCreatePatients}) => switch (json['kind']) {
   'sent' => SentEvent(json['text'], photos: json['images'] ?? 0),
   'working' => WorkingEvent(json['tool']),

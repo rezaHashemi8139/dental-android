@@ -869,6 +869,18 @@ class FakeBridgeClient implements BridgeClient {
   }
 
   @override
+  Future<void> suggestions(void Function(List<Suggestion> suggestions) onRead) async {
+    await Future<void>.delayed(step);
+    if (_linkDown) throw BridgeFailure.unexpected;
+    onRead([
+      DaySuggestion(doctor: people.colleague2),
+      NextAppointmentSuggestion('${people.patientFirst} ${people.patientLast}'),
+      BookSuggestion(people.other, doctor: people.colleague2),
+      const DaySuggestion(tomorrow: true),
+    ]);
+  }
+
+  @override
   Future<void> openConversation(String id) => _request((_) async {
     await Future<void>.delayed(step);
     _show(_find(id));

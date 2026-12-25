@@ -33,6 +33,7 @@ fingerprints, the resume secret, the phone's keys.
 | `assistant` | `AssistantUpdate`, only for the conversation on screen |
 | `conversation` | `ConversationOpened`, before the call that asked for it completes; also unasked, when the one on the phone was busy on the computer, ended there or was deleted |
 | `conversations` / `messages`, then `done` | The page that `conversations` / `messagesBefore` completes with |
+| `suggestions`, once or twice, then `done` | `onRead` of `suggestions`. Asked only of a computer whose `connected` has `suggestions: true`, so version 4 needs no other number |
 | `done` / `failed` | The call with that `request` completes / throws `BridgeFailure(key, params)`. More than 8 requests at once: `assistant.errors.busy`, and that one did not run |
 | `connected`, `connectivity`: `photos`, `voice` | `Session.media`, `MediaAccessChanged`: how many photos a message may have (0: none), and whether recordings and audio files are taken |
 | `connectivity` | `ComputerOfflineChanged` |
@@ -70,6 +71,10 @@ Rules for the implementation:
   carries it (`key`). The computer keeps only its hash. The phone finds a key by the clinic, installation and user of the signed certificate
   (`PeerCertificate.account`), as the certificate's own key changes with every login, so no other computer ever gets it. A phone without a
   key asks for nothing: `requestQr` answers `loginFirst`. «قطع اتصال» leaves the key alone.
+- **Suggestions** in an empty conversation come from the computer, within the colleague's permissions. The first ones it finds in its local
+  database: a kind and names, of which the phone writes the sentence (`mobile.suggest.*`). Some seconds later the assistant's own sentences may come
+  (`text`) in place of them, unless a finger is on the list or something is typed. The phone sends no names for it. It asks anew for each empty conversation, and drops them with it.
+  Without any it shows general sentences that name nobody.
 - Events of a turn come before its call completes.
 - Quiet searches while a screen is open do not emit `searching`; only `searchAgain` does. Rows are never reordered.
 - `Session.conversation` is null for an empty new one; the bridge then sends `newConversation` before the first `send`.

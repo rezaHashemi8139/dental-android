@@ -48,17 +48,18 @@ typedef Reach = Future<Reached> Function(List<Address> addresses);
 const _answers = {'transcript', 'done', 'failed'};
 
 /// What only shows something: asked again by whoever still wants it.
-const _reading = {'conversations', 'messages', 'open', 'delete', 'dropAttachments'};
+const _reading = {'conversations', 'messages', 'suggestions', 'open', 'delete', 'dropAttachments'};
 
 /// What needs a conversation on the computer, and starts one when there is none.
 const _startsConversation = {'send', 'transcribe'};
 
 /// Whoever waits for the end of a request, and what it read so far.
 class _Asked {
-  _Asked([this.onProgress]);
+  _Asked({this.onProgress, this.onSuggestions});
 
   final Completer<Object?> _end = Completer();
   final void Function(int bytes)? onProgress;
+  final void Function(List<Suggestion> suggestions)? onSuggestions;
   Object? read;
 
   Future<Object?> get end => _end.future;
@@ -109,6 +110,7 @@ class _Connected {
       lastRequest = json['lastRequest'],
       running = {...(json['running'] as List).cast<int>()},
       status = _Status(json),
+      suggests = json['suggestions'] ?? false,
       fileOffer = switch (json['fileOffer']) {
         null => null,
         final Json offer => FileOffered(offer['file'], name: offer['name'], size: offer['size']),
@@ -128,6 +130,9 @@ class _Connected {
   final int lastRequest;
   final Set<int> running;
   final _Status status;
+
+  /// Whether the computer answers a request for suggestions; an older one would close the link.
+  final bool suggests;
 
   /// The computer's file that still waits for an answer.
   final FileOffered? fileOffer;
@@ -178,6 +183,7 @@ class PhoneSession {
       _secret = connected.secret,
       _lastSeq = connected.lastSeq,
       _mayCreatePatients = connected.status.mayCreatePatients,
+      _suggests = connected.suggests,
       _conversation = _idOf(connected.conversation) {
     session = Session(
       events: _events.stream,
@@ -210,6 +216,7 @@ class PhoneSession {
   /// The conversation on screen; null until the first message starts one.
   String? _conversation;
   bool _mayCreatePatients;
+  bool _suggests;
 
   /// The number of the last request sent; the computer knows them by it, on every link.
   int _lastRequest = 0;
@@ -268,13 +275,21 @@ class PhoneSession {
     return asked.end;
   }
 
+  /// See [BridgeClient.suggestions].
+  Future<void> suggestions(void Function(List<Suggestion> suggestions) onRead) async {
+    if (!_suggests) return;
+    final asked = _Asked(onSuggestions: onRead);
+    _ask(asked, const {'type': 'suggestions'});
+    await asked.end;
+  }
+
   /// Sends a photo or recording ahead of the message it belongs to, one at a time; completes with the number that the message
   /// names it by. It never survives its link: the colleague sends again.
   Future<int> attach(AttachmentKind kind, Uint8List data, {void Function(int bytes)? onProgress}) async {
     if (_over || _upload != null) throw BridgeFailure.unexpected;
     final link = _link;
     if (link == null) throw notArrived;
-    final asked = _Asked(onProgress);
+    final asked = _Asked(onProgress: onProgress);
     final id = _number(asked, reads: true);
     _upload = _Upload(id, data);
     link.send({'id': id, 'type': 'attach', 'kind': kind.name, 'size': data.length});
@@ -309,7 +324,7 @@ class PhoneSession {
       }
       if (link == null) throw fileBroken;
     }
-    final asked = _Asked(onProgress);
+    final asked = _Asked(onProgress: onProgress);
     final id = _number(asked, reads: true);
     _outgoing.start(id, size, content, link, onAccepted: onAccepted, onUnreadable: () => _stopSending(fileUnreadable));
     link.send({'id': id, 'type': 'sendFile', 'name': name, 'size': size});
@@ -610,6 +625,9 @@ class PhoneSession {
       case 'messages':
         final part = partFrom(frame);
         _asked(frame['request'])?.read = part;
+      case 'suggestions':
+        final suggestions = suggestionsFrom(frame);
+        _asked(frame['request'])?.onSuggestions?.call(suggestions);
       case 'transcript':
         final String text = frame['text'];
         _asked(frame['request'])?.read = text;
@@ -771,6 +789,7 @@ class PhoneSession {
   void _resumed(Address address, Link link, _Connected connected) {
     _olderSecret = _secret;
     _secret = connected.secret;
+    _suggests = connected.suggests;
     _addresses = [address, ..._addresses.where((known) => known != address)];
     _probe = false;
     if (!connected.resumed) _lastSeq = connected.lastSeq;

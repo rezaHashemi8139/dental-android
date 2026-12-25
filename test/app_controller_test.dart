@@ -98,6 +98,81 @@ void main() {
     expect(PaintingBinding.instance.imageCache.liveImageCount, 0);
   }
 
+  group('suggestions', () {
+    const some = [NextAppointmentSuggestion('A patient')], better = [TextSuggestion('Ask this')];
+    int asked() => bridge.calls.where((call) => call == 'suggest').length;
+
+    setUp(() async {
+      bridge.suggestAnswer = Completer();
+      bridge.loginAnswer.complete(Connected(bridge.newSession()));
+      await controller.login('user', 'password');
+    });
+
+    test('are asked for each empty conversation, and for no other', () async {
+      expect((asked(), controller.suggestions), (1, null));
+      bridge.suggest(some);
+      expect(controller.suggestions, some);
+      bridge.sessionEvents.add(
+        const ConversationOpened(
+          ConversationView(
+            id: 'a',
+            state: ConversationState.open,
+            part: HistoryPart(messages: [HistoryText(fromColleague: true, text: 'x')]),
+          ),
+        ),
+      );
+      expect((asked(), controller.suggestions), (1, null));
+      bridge.sessionEvents.add(const ConversationOpened(null));
+      expect((asked(), controller.suggestions), (2, null));
+      // Nothing came: the general ones.
+      bridge.suggestAnswer!.completeError(BridgeFailure.unexpected);
+      await pumpEventQueue();
+      expect(controller.suggestions, isEmpty);
+    });
+
+    test('of the assistant come later, but not while the colleague uses the others', () async {
+      bridge.suggest(some);
+      // Nothing this app knows, or the computer failed after all: the first ones stay.
+      bridge.suggest(const []);
+      expect(controller.suggestions, some);
+      controller.pressSuggestions(pressed: true);
+      bridge.suggest(better);
+      expect(controller.suggestions, some);
+      controller.pressSuggestions(pressed: false);
+      expect(controller.suggestions, some, reason: 'the tap comes first');
+      await pumpEventQueue();
+      expect(controller.suggestions, better);
+
+      controller.pressSuggestions(pressed: true);
+      bridge.suggest(some);
+      controller
+        ..pressSuggestions(pressed: false)
+        ..draft.text = 'the tapped one';
+      await pumpEventQueue();
+      expect(controller.suggestions, better);
+      bridge.suggest(some);
+      expect(controller.suggestions, better);
+      bridge.suggestAnswer!.completeError(BridgeFailure.unexpected);
+      await pumpEventQueue();
+      expect(controller.suggestions, better);
+    });
+
+    test('leave the memory with the session, and a late answer changes nothing', () async {
+      bridge.suggest(some);
+      final late = bridge.suggest;
+      bridge.sessionEvents.add(const LinkChanged(reconnecting: true));
+      bridge.sessionEvents.add(const LinkChanged(reconnecting: false));
+      expect((asked(), controller.suggestions), (2, null));
+      late(better);
+      expect(controller.suggestions, isNull);
+      bridge.sessionEvents.add(const SessionEnded(EndReason.computerSessionEnded));
+      bridge.suggest(some);
+      bridge.suggestAnswer!.complete();
+      await pumpEventQueue();
+      expect(controller.suggestions, isNull);
+    });
+  });
+
   group('login', () {
     test('a refusal keeps the username and says why', () async {
       bridge.loginAnswer.complete(const Refused(RefusalReason.wrongPassword));

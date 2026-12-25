@@ -1,6 +1,17 @@
 {
   "_comment": "Phone texts. They belong in dental-desktop/src/locales/fa.json (mobile.* group, spec: Languages and text); once a key exists in the desktop file, its copy here can be removed; until then both texts must be equal, or sync_locale.dart stops. Keys shared with the desktop bridge keep the desktop's names. mobile.demo.* goes away with the fake bridge client.",
   "mobile": {
+    "suggest": {
+      "today": "نوبت‌های امروز رو نشون بده",
+      "tomorrow": "نوبت‌های فردا رو نشون بده",
+      "doctorToday": "نوبت‌های امروز {{doctor}} رو نشون بده",
+      "doctorTomorrow": "نوبت‌های فردای {{doctor}} رو نشون بده",
+      "nextAppointment": "{{patient}} کی نوبت داره؟",
+      "book": "برای {{patient}} نوبت بذار",
+      "bookWith": "برای {{patient}} پیش {{doctor}} نوبت بذار",
+      "bookAny": "یک نوبت جدید ثبت کن",
+      "doctorName": "دکتر {{name}}"
+    },
     "connect": {
       "subtitle": "اتصال به کامپیوتر مطب",
       "searching": "در حال پیدا کردن کامپیوترهای مطب...",
@@ -76,8 +87,6 @@
       "doctor": "پزشک",
       "examplesLabel": "برای شروع، یکی را بزنید یا بنویسید:",
       "example1": "رضا احمدی رو برای فردا ساعت ۱۰ صبح نوبت بده",
-      "example2": "نوبت‌های امروز دکتر محمدی رو نشون بده",
-      "example3": "خانم رحیمی کی نوبت داره؟",
       "fromPhone": "انتخاب از گوشی",
       "galleryLimit": "حداکثر {{number}} عکس در هر پیام",
       "closeMessage": "بستن پیام",

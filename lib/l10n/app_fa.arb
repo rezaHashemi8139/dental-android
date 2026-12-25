@@ -1217,14 +1217,6 @@
   "@mobileAssistantExample1": {
     "description": "mobile.assistant.example1"
   },
-  "mobileAssistantExample2": "نوبت‌های امروز دکتر محمدی رو نشون بده",
-  "@mobileAssistantExample2": {
-    "description": "mobile.assistant.example2"
-  },
-  "mobileAssistantExample3": "خانم رحیمی کی نوبت داره؟",
-  "@mobileAssistantExample3": {
-    "description": "mobile.assistant.example3"
-  },
   "mobileAssistantExamplesLabel": "برای شروع، یکی را بزنید یا بنویسید:",
   "@mobileAssistantExamplesLabel": {
     "description": "mobile.assistant.examplesLabel"
@@ -2489,6 +2481,75 @@
         "type": "String"
       }
     }
+  },
+  "mobileSuggestBook": "برای {patient} نوبت بذار",
+  "@mobileSuggestBook": {
+    "description": "mobile.suggest.book",
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileSuggestBookAny": "یک نوبت جدید ثبت کن",
+  "@mobileSuggestBookAny": {
+    "description": "mobile.suggest.bookAny"
+  },
+  "mobileSuggestBookWith": "برای {patient} پیش {doctor} نوبت بذار",
+  "@mobileSuggestBookWith": {
+    "description": "mobile.suggest.bookWith",
+    "placeholders": {
+      "doctor": {
+        "type": "String"
+      },
+      "patient": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileSuggestDoctorName": "دکتر {name}",
+  "@mobileSuggestDoctorName": {
+    "description": "mobile.suggest.doctorName",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileSuggestDoctorToday": "نوبت‌های امروز {doctor} رو نشون بده",
+  "@mobileSuggestDoctorToday": {
+    "description": "mobile.suggest.doctorToday",
+    "placeholders": {
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileSuggestDoctorTomorrow": "نوبت‌های فردای {doctor} رو نشون بده",
+  "@mobileSuggestDoctorTomorrow": {
+    "description": "mobile.suggest.doctorTomorrow",
+    "placeholders": {
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileSuggestNextAppointment": "{patient} کی نوبت داره؟",
+  "@mobileSuggestNextAppointment": {
+    "description": "mobile.suggest.nextAppointment",
+    "placeholders": {
+      "patient": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileSuggestToday": "نوبت‌های امروز رو نشون بده",
+  "@mobileSuggestToday": {
+    "description": "mobile.suggest.today"
+  },
+  "mobileSuggestTomorrow": "نوبت‌های فردا رو نشون بده",
+  "@mobileSuggestTomorrow": {
+    "description": "mobile.suggest.tomorrow"
   },
   "mobileTestBuildAppName": "دندان آزمایشی",
   "@mobileTestBuildAppName": {

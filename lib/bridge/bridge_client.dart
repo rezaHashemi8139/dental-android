@@ -78,6 +78,11 @@ abstract interface class BridgeClient {
   /// the first one without it. Reading fails when the link drops, and is not tried again.
   Future<ConversationPage> conversations({ListedConversation? after});
 
+  /// What the colleague may want to ask in an empty conversation, the best first. [onRead] gets what the computer finds
+  /// itself at once, and may get the assistant's sentences some seconds later, in place of those. Completes after the last
+  /// ones; nothing comes when the computer is too old to suggest.
+  Future<void> suggestions(void Function(List<Suggestion> suggestions) onRead);
+
   /// Shows the conversation [id] on the phone in place of the one it has (FR-33).
   Future<void> openConversation(String id);
 

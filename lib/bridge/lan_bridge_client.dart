@@ -315,6 +315,10 @@ class LanBridgeClient implements BridgeClient {
   }) as ConversationPage;
 
   @override
+  Future<void> suggestions(void Function(List<Suggestion> suggestions) onRead) =>
+      _guarded(() => _connected.suggestions(onRead));
+
+  @override
   Future<void> openConversation(String id) => _request({'type': 'open', 'conversation': id});
 
   @override

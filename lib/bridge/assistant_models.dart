@@ -457,3 +457,39 @@ class ConversationPage {
   /// There are older ones.
   final bool more;
 }
+
+/// Something to ask in an empty conversation, chosen by the computer from what this colleague may see there. The phone makes
+/// the sentence of it, unless the assistant wrote one.
+sealed class Suggestion {
+  const Suggestion();
+}
+
+/// A sentence the assistant wrote, for this colleague and day.
+class TextSuggestion extends Suggestion {
+  const TextSuggestion(this.text);
+
+  final String text;
+}
+
+/// The appointments of today or tomorrow, when there are any; of [doctor] alone if named.
+class DaySuggestion extends Suggestion {
+  const DaySuggestion({this.tomorrow = false, this.doctor});
+
+  final bool tomorrow;
+  final String? doctor;
+}
+
+/// [patient] has an appointment ahead.
+class NextAppointmentSuggestion extends Suggestion {
+  const NextAppointmentSuggestion(this.patient);
+
+  final String patient;
+}
+
+/// [patient] has none.
+class BookSuggestion extends Suggestion {
+  const BookSuggestion(this.patient, {this.doctor});
+
+  final String patient;
+  final String? doctor;
+}

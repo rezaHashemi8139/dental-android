@@ -298,7 +298,11 @@ void main() {
     await app.pump(tester);
     await app.connect(tester);
     expect(_sendEnabled(tester), isFalse);
-    await _tap(app, tester, find.text(fa.mobileAssistantExample1));
+    // The computer's own, by name; a title a doctor is registered with is not said twice.
+    const doctor = 'دکتر سارا محمدی';
+    expect(find.text(fa.mobileSuggestDoctorToday(doctor: doctor)), findsOneWidget);
+    expect(find.text(fa.mobileSuggestTomorrow), findsOneWidget);
+    await _tap(app, tester, find.text(fa.mobileSuggestBookWith(patient: fa.mobileDemoPeopleOther, doctor: doctor)));
     expect(app.controller.chat.isEmpty, isTrue);
     expect(_sendEnabled(tester), isTrue);
     await _tap(app, tester, find.byKey(const Key('send')));

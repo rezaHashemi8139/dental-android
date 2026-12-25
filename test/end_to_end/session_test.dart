@@ -105,6 +105,41 @@ void _tests() {
     expect((await first.until<SessionEnded>()).reason, EndReason.replaced);
   });
 
+  test('the computer suggests what to ask, then the assistant does', () async {
+    final desk = await HostComputer.start();
+    final phone = await HostSession.login(desk.at);
+    Future<List<List<Suggestion>>> ask() async {
+      final read = <List<Suggestion>>[];
+      await phone.session.suggestions(read.add);
+      return read;
+    }
+
+    Future<int> conversations() async =>
+        (await phone.session.request({'type': 'conversations', 'after': null}) as ConversationPage).items.length;
+
+    // Nothing is known there yet.
+    expect((await ask()).expand((suggestions) => suggestions), isEmpty);
+
+    await phone.send('book');
+    await phone.decide(phone.bookingToken, confirm: true);
+    await phone.session.request({'type': 'newConversation'});
+    final before = await conversations();
+    final [found, written] = await ask();
+    expect(found, isNotEmpty);
+    expect(found.whereType<TextSuggestion>(), isEmpty);
+    expect(found.whereType<NextAppointmentSuggestion>().single.patient, isNotEmpty);
+    expect(written.whereType<TextSuggestion>().length, 2);
+    expect(written.length, 2);
+
+    // Nothing changed since: the assistant's come at once.
+    final [again] = await ask();
+    expect(
+      [for (final it in again) (it as TextSuggestion).text],
+      [for (final it in written) (it as TextSuggestion).text],
+    );
+    expect(await conversations(), before, reason: 'no conversation was started for it');
+  });
+
   test('a locked phone comes back hours later with the result', () async {
     final desk = await HostComputer.start();
     final network = await Network.to(desk);

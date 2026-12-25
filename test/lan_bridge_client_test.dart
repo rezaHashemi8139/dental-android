@@ -426,6 +426,58 @@ void main() {
     expect([for (final sent in view.live.cast<SentEvent>()) sent.photos], [2, 0]);
   });
 
+  test('a computer suggests what to ask, and an older one is not asked', () async {
+    final (old, _, _) = await login();
+    final read = <List<Suggestion>>[];
+    await bridge.suggestions(read.add);
+    expect(read, isEmpty);
+    await bridge.disconnect(old);
+
+    final outcome = bridge.login('user10', 'secret');
+    final (desk, _) = await asking();
+    desk.send({...connected, 'suggestions': true});
+    await outcome;
+    var asked = bridge.suggestions(read.add);
+    final Json frame = await desk.receive();
+    expect(frame['type'], 'suggestions');
+    desk
+      ..send({
+        'type': 'suggestions',
+        'request': frame['id'],
+        'items': [
+          {'kind': 'doctorToday', 'doctor': 'D'},
+          {'kind': 'tomorrow'},
+          {'kind': 'nextAppointment', 'patient': 'P'},
+          {'kind': 'book', 'patient': 'Q', 'doctor': null},
+        ],
+      })
+      ..send({
+        'type': 'suggestions',
+        'request': frame['id'],
+        'items': [
+          {'kind': 'text', 'text': ' One\n line '},
+          {'kind': 'of a newer computer', 'x': 1},
+          {'kind': 'text', 'text': ' '},
+          {'kind': 'text', 'text': 'x' * 201},
+        ],
+      })
+      ..send({'type': 'done', 'request': frame['id'], 'seq': 1});
+    await asked;
+    expect(read.length, 2);
+    final [day as DaySuggestion, tomorrow as DaySuggestion, next as NextAppointmentSuggestion, book as BookSuggestion] =
+        read.first;
+    expect((day.doctor, day.tomorrow, tomorrow.doctor, tomorrow.tomorrow), ('D', false, null, true));
+    expect((next.patient, book.patient, book.doctor), ('P', 'Q', null));
+    expect((read.last.single as TextSuggestion).text, 'One line');
+
+    // Only the end of it came.
+    read.clear();
+    asked = bridge.suggestions(read.add);
+    desk.send({'type': 'done', 'request': (await desk.receive())['id'], 'seq': 2});
+    await asked;
+    expect(read, isEmpty);
+  });
+
   test('a scanned code opens a session', () async {
     await getKnown();
     final id = (await search()).computers.single.id;

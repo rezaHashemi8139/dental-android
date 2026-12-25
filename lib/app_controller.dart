@@ -151,6 +151,17 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _awayTimer;
   bool loadingOlder = false;
 
+  /// What the computer suggests to ask in an empty conversation; null while it is asked. They name patients, so they leave
+  /// the memory with the conversation.
+  List<Suggestion>? suggestions;
+
+  /// Counts readings of them, so an answer to an earlier one is dropped.
+  int _suggestionReading = 0;
+
+  /// A finger is on them: what comes meanwhile waits in [_lateSuggestions].
+  bool _suggestionsPressed = false;
+  List<Suggestion>? _lateSuggestions;
+
   /// The last try to read older messages failed.
   bool olderFailed = false;
 
@@ -391,7 +402,55 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     qrComputer = null;
     username = '';
     screen = AppScreen.assistant;
+    unawaited(_readSuggestions());
     notifyListeners();
+  }
+
+  void _dropSuggestions() {
+    _suggestionReading++;
+    suggestions = null;
+    _suggestionsPressed = false;
+    _lateSuggestions = null;
+  }
+
+  /// Asks anew for each empty conversation: what is near today changes, and so does whom the colleague asked about.
+  Future<void> _readSuggestions() async {
+    _dropSuggestions();
+    if (!chat.isEmpty || chat.state != ConversationState.open) return;
+    final reading = _suggestionReading;
+    await _quietly(
+      () => bridge.suggestions((read) {
+        if (reading == _suggestionReading) _suggest(read);
+      }),
+    );
+    // Nothing came: the general ones show.
+    if (reading == _suggestionReading && suggestions == null) _suggest(const []);
+  }
+
+  void _suggest(List<Suggestion> read) {
+    if (suggestions != null) {
+      // Later ones only take the place of others while nobody is using them.
+      if (read.isEmpty || draft.text.isNotEmpty || running) return;
+      if (_suggestionsPressed) {
+        _lateSuggestions = read;
+        return;
+      }
+    }
+    suggestions = read;
+    notifyListeners();
+  }
+
+  /// A finger went down on the suggestions, or left them.
+  void pressSuggestions({required bool pressed}) {
+    _suggestionsPressed = pressed;
+    final late = _lateSuggestions;
+    if (pressed || late == null) return;
+    _lateSuggestions = null;
+    final reading = _suggestionReading;
+    // After the tap, which fills the message box.
+    Timer.run(() {
+      if (reading == _suggestionReading) _suggest(late);
+    });
   }
 
   /// [withPhotos]: from the message box; a button in the conversation sends its words alone.
@@ -763,6 +822,8 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     }
     if (conversation?.state == ConversationState.gone) return _showChats(_gone);
     if (screen == AppScreen.connecting) screen = AppScreen.assistant;
+    // Otherwise as soon as the link is back.
+    if (!reconnecting) unawaited(_readSuggestions());
     notifyListeners();
   }
 
@@ -775,9 +836,12 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         deleting = null;
         chatsNotice = const BridgeFailure('mobile.chats.deleteUnknown');
       }
-    } else if (screen == AppScreen.chats) {
-      chatsNotice = null;
-      unawaited(loadChats());
+    } else {
+      unawaited(_readSuggestions());
+      if (screen == AppScreen.chats) {
+        chatsNotice = null;
+        unawaited(loadChats());
+      }
     }
     notifyListeners();
   }
@@ -786,6 +850,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   void _dropConversation() {
     _awayTimer?.cancel();
     chat = ChatState.empty;
+    _dropSuggestions();
     loadingOlder = false;
     olderFailed = false;
     turnError = null;
@@ -810,6 +875,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     session = null;
     _awayTimer?.cancel();
     chat = ChatState.empty;
+    _dropSuggestions();
     draft.clear();
     _sending = null;
     running = false;

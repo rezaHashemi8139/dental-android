@@ -6,6 +6,7 @@ import '../app_controller.dart';
 import '../assistant/chat_state.dart';
 import '../bridge/assistant_models.dart';
 import '../format/date_text.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../widgets/assistant_card.dart';
 import '../widgets/common.dart';
@@ -284,6 +285,36 @@ class _Mark extends StatelessWidget {
   );
 }
 
+/// How a colleague would say it.
+(IconData, String) _sentence(AppLocalizations l, Suggestion suggestion) {
+  // Some doctors are registered with their title.
+  final title = l.mobileSuggestDoctorName(name: '').trim();
+  String titled(String name) => name.startsWith(title) ? name : l.mobileSuggestDoctorName(name: name);
+  return switch (suggestion) {
+    TextSuggestion(:final text) => (Icons.auto_awesome_outlined, text),
+    DaySuggestion(:final tomorrow, doctor: null) => (
+      Icons.calendar_today_outlined,
+      tomorrow ? l.mobileSuggestTomorrow : l.mobileSuggestToday,
+    ),
+    DaySuggestion(:final tomorrow, :final doctor?) => (
+      Icons.calendar_today_outlined,
+      tomorrow
+          ? l.mobileSuggestDoctorTomorrow(doctor: titled(doctor))
+          : l.mobileSuggestDoctorToday(doctor: titled(doctor)),
+    ),
+    NextAppointmentSuggestion(:final patient) => (
+      Icons.person_search_outlined,
+      l.mobileSuggestNextAppointment(patient: patient),
+    ),
+    BookSuggestion(:final patient, :final doctor) => (
+      Icons.edit_calendar_outlined,
+      doctor == null
+          ? l.mobileSuggestBook(patient: patient)
+          : l.mobileSuggestBookWith(patient: patient, doctor: titled(doctor)),
+    ),
+  };
+}
+
 class _Welcome extends StatelessWidget {
   const _Welcome({required this.controller, required this.onExample});
 
@@ -292,41 +323,53 @@ class _Welcome extends StatelessWidget {
   /// Puts the example in the message box; the colleague sends it.
   final ValueChanged<String> onExample;
 
+  List<(IconData, String)> _lines(AppLocalizations l) => switch (controller.suggestions) {
+    null => const [],
+    [] => [
+      (Icons.calendar_today_outlined, l.mobileSuggestToday),
+      (Icons.calendar_today_outlined, l.mobileSuggestTomorrow),
+      (Icons.edit_calendar_outlined, l.mobileSuggestBookAny),
+    ],
+    final suggestions => [for (final suggestion in suggestions) _sentence(l, suggestion)],
+  };
+
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 6,
-      children: [
-        Row(
-          spacing: 8,
-          children: [
-            const _Mark(),
-            Expanded(
-              child: Text(
-                l.mobileAssistantWelcomeTitle,
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.5),
+    return Listener(
+      onPointerDown: (_) => controller.pressSuggestions(pressed: true),
+      onPointerUp: (_) => controller.pressSuggestions(pressed: false),
+      onPointerCancel: (_) => controller.pressSuggestions(pressed: false),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              const _Mark(),
+              Expanded(
+                child: Text(
+                  l.mobileAssistantWelcomeTitle,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, height: 1.5),
+                ),
               ),
-            ),
-          ],
-        ),
-        for (final (icon, text) in [
-          (Icons.edit_calendar_outlined, l.mobileAssistantExample1),
-          (Icons.calendar_today_outlined, l.mobileAssistantExample2),
-          (Icons.person_search_outlined, l.mobileAssistantExample3),
-        ])
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              alignment: AlignmentDirectional.centerStart,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              textStyle: const TextStyle(fontFamily: appFont, fontSize: 15, fontWeight: FontWeight.w400, height: 1.6),
-            ),
-            onPressed: controller.canSend ? () => onExample(text) : null,
-            icon: Icon(icon, size: 16),
-            label: Text(text),
+            ],
           ),
-      ],
+          // Nothing yet while the computer is asked: other lines would take their place under the finger.
+          for (final (icon, text) in _lines(l))
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                alignment: AlignmentDirectional.centerStart,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                textStyle: const TextStyle(fontFamily: appFont, fontSize: 15, fontWeight: FontWeight.w400, height: 1.6),
+              ),
+              onPressed: controller.canSend ? () => onExample(text) : null,
+              icon: Icon(icon, size: 16),
+              label: Text(text),
+            ),
+        ],
+      ),
     );
   }
 }

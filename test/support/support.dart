@@ -92,6 +92,10 @@ class ManualBridge implements BridgeClient {
   Completer<void> turnAnswer = Completer();
   Completer<ConversationPage> pageAnswer = Completer();
   Completer<HistoryPart> partAnswer = Completer();
+
+  /// Null: nothing to suggest, and [calls] does not name the question.
+  Completer<void>? suggestAnswer;
+  late void Function(List<Suggestion> suggestions) suggest;
   Completer<void> deleteAnswer = Completer();
 
   @override
@@ -165,6 +169,15 @@ class ManualBridge implements BridgeClient {
   Future<ConversationPage> conversations({ListedConversation? after}) {
     calls.add('list ${after?.id}');
     return pageAnswer.future;
+  }
+
+  @override
+  Future<void> suggestions(void Function(List<Suggestion> suggestions) onRead) async {
+    final answer = suggestAnswer;
+    if (answer == null) return;
+    calls.add('suggest');
+    suggest = onRead;
+    await answer.future;
   }
 
   @override
