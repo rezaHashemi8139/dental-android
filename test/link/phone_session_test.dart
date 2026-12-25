@@ -10,6 +10,7 @@ import 'package:dental_mobile/bridge/link/phone_session.dart';
 import 'package:dental_mobile/platform/elapsed_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/files.dart';
 import '../support/test_computer.dart';
 
 const soon = Duration(seconds: 5);
@@ -54,6 +55,8 @@ String line(SessionEvent event) => switch (event) {
   LinkChanged(:final reconnecting) => reconnecting ? 'down' : 'up',
   ComputerOfflineChanged(:final offline) => 'status offline=$offline',
   MediaAccessChanged(:final media) => 'photos=${media.photos} voice=${media.voice}',
+  FileOffered(:final file, :final name, :final size) => 'file $file $name $size',
+  FileOfferEnded(:final file, :final reason) => 'no file $file ${reason.key}',
   SessionEnded(:final reason) => 'ended ${reason.name}',
 };
 
@@ -362,6 +365,261 @@ void main() {
     phone.desk.dropLink();
     await phone.next();
     expect(await attach(10), notArrived.key);
+  });
+
+  /// Nothing goes over before the computer says where the file goes, then two pieces ahead of what it has written.
+  test('a file goes to the computer', () async {
+    final phone = await Phone.open();
+    final content = someBytes(pieceBytes * 3 + 7);
+    final told = <Object>[];
+    final sent = failure(
+      phone.session.sendFile(
+        'a.pdf',
+        content.length,
+        MemoryFile(content),
+        onAccepted: () => told.add('accepted'),
+        onProgress: told.add,
+      ),
+    );
+    expect(await phone.desk.receive(), {'id': 1, 'type': 'sendFile', 'name': 'a.pdf', 'size': content.length});
+    expect(await phone.desk.isQuiet(), isTrue);
+    phone.desk.send({'type': 'fileAccepted', 'request': 1});
+    final arrived = BytesBuilder();
+    arrived.add(await phone.desk.receivePiece(1));
+    arrived.add(await phone.desk.receivePiece(1));
+    expect(await phone.desk.isQuiet(), isTrue);
+    for (var written = pieceBytes; arrived.length < content.length; written += pieceBytes) {
+      phone.desk.send({'type': 'received', 'request': 1, 'bytes': written});
+      arrived.add(await phone.desk.receivePiece(1));
+    }
+    expect(arrived.takeBytes(), content);
+    phone.desk.send({'seq': 1, 'type': 'done', 'request': 1});
+    expect(await sent, isNull);
+    expect(told, ['accepted', pieceBytes, pieceBytes * 2]);
+  });
+
+  test('a file that is not wanted, stopped, unreadable or cut does not arrive', () async {
+    final phone = await Phone.open();
+    Future<String?> send(int size, [int? really]) =>
+        failure(phone.session.sendFile('a', size, MemoryFile(someBytes(really ?? size))));
+
+    final declined = send(5);
+    await phone.desk.receive();
+    expect(await send(1), 'mobile.errors.unexpected', reason: 'one at a time');
+    phone.desk.send({'seq': 1, 'type': 'failed', 'request': 1, 'message': message('mobile.files.declined')});
+    expect(await declined, 'mobile.files.declined');
+
+    final stopped = send(5);
+    await phone.desk.receive();
+    phone.session.stopSending();
+    expect(await stopped, BridgeFailure.stopped.key);
+    expect(await phone.desk.receive(), {'type': 'stopFile', 'request': 2});
+    phone.desk.send({'seq': 2, 'type': 'failed', 'request': 2, 'message': message('mobile.files.cancelled')});
+
+    final shorter = send(5, 3);
+    await phone.desk.receive();
+    phone.desk.send({'type': 'fileAccepted', 'request': 3});
+    expect(await shorter, 'mobile.files.unreadable');
+    expect(await phone.desk.receive(), {'type': 'stopFile', 'request': 3});
+
+    final cut = send(5);
+    await phone.desk.receive();
+    phone.desk.dropLink();
+    expect((await phone.next(), await cut), ('down', 'mobile.files.broken'));
+  });
+
+  /// Android cuts the network while its own screen asks for a file.
+  test('a file picked while the link was down waits for the next one', () async {
+    final phone = await Phone.open();
+    Future<String?> send() => failure(phone.session.sendFile('a', 5, MemoryFile(someBytes(5))));
+    phone.desk.dropLink();
+    expect(await phone.next(), 'down');
+    final stopped = send();
+    expect(await send(), 'mobile.errors.unexpected', reason: 'one at a time');
+    phone.session.stopSending();
+    expect(await stopped, BridgeFailure.stopped.key);
+
+    final waiting = send();
+    await phone.back(connected('s2', 0));
+    expect(await phone.take(3), ['status offline=false', 'photos=3 voice=true', 'up']);
+    expect((await phone.desk.receive())['type'], 'ping');
+    expect((await phone.desk.receive())['type'], 'sendFile');
+    phone.desk.send({'seq': 1, 'type': 'done', 'request': 1});
+    expect(await waiting, isNull);
+
+    phone.desk.dropLink();
+    expect(await phone.next(), 'down');
+    final ended = send();
+    phone.session.disconnect();
+    expect(await ended, 'mobile.files.broken');
+  });
+
+  test('a file picked in the background waits until the link proved itself', () async {
+    final phone = await Phone.open(clock: elapsedClock());
+    phone.session.setVisible(visible: false);
+    final waiting = failure(phone.session.sendFile('a', 5, MemoryFile(someBytes(5))));
+    expect(await phone.desk.isQuiet(), isTrue);
+    phone.session.setVisible(visible: true);
+    expect((await phone.desk.receive())['type'], 'ping');
+    expect(await phone.desk.isQuiet(), isTrue);
+    phone.desk.send({'type': 'pong'});
+    expect((await phone.desk.receive())['type'], 'sendFile');
+    phone.desk.send({'seq': 1, 'type': 'done', 'request': 1});
+    expect(await waiting, isNull);
+  });
+
+  test('a file comes from the computer', () async {
+    final phone = await Phone.open();
+    final content = someBytes(pieceBytes + 9);
+    phone.desk.send({'type': 'fileOffer', 'file': 1, 'name': 'a.pdf', 'size': content.length});
+    expect(await phone.next(), 'file 1 a.pdf ${content.length}');
+    expect(await phone.desk.isQuiet(), isTrue);
+    final target = MemoryTarget();
+    final progress = <int>[];
+    final taken = failure(phone.session.takeFile(1, target, onProgress: progress.add));
+    expect(await phone.desk.receive(), {'type': 'takeFile', 'file': 1});
+    phone.desk
+      ..sendPiece(1, content.sublist(0, pieceBytes))
+      ..sendPiece(1, content.sublist(pieceBytes));
+    expect(await phone.desk.receive(), {'type': 'fileReceived', 'file': 1, 'bytes': pieceBytes});
+    expect(await phone.desk.receive(), {'type': 'fileReceived', 'file': 1, 'bytes': content.length});
+    expect(await phone.desk.receive(), {'type': 'fileEnded', 'file': 1, 'end': 'saved'});
+    expect(await taken, isNull);
+    expect(target.content, content);
+    expect((target.finished, target.discarded), (true, false));
+    expect(progress, [pieceBytes, content.length]);
+
+    // An empty one has no pieces.
+    phone.desk.send({'type': 'fileOffer', 'file': 2, 'name': 'b', 'size': 0});
+    expect(await phone.next(), 'file 2 b 0');
+    final empty = MemoryTarget();
+    expect(await failure(phone.session.takeFile(2, empty)), isNull);
+    expect(empty.finished, isTrue);
+  });
+
+  test('an unfinished file from the computer is deleted, however it ends', () async {
+    final phone = await Phone.open();
+    var number = 0;
+    Future<(Future<String?>, MemoryTarget)> take({bool full = false}) async {
+      phone.desk.send({'type': 'fileOffer', 'file': ++number, 'name': 'a', 'size': 10});
+      await phone.next();
+      final target = MemoryTarget()..full = full;
+      final taken = failure(phone.session.takeFile(number, target));
+      expect((await phone.desk.receive())['type'], 'takeFile');
+      phone.desk.sendPiece(number, someBytes(4));
+      if (!full) expect((await phone.desk.receive())['type'], 'fileReceived');
+      return (taken, target);
+    }
+
+    Future<void> ends(Future<String?> taken, MemoryTarget target, String key, String? told) async {
+      expect((await taken, target.discarded, target.finished), (key, true, false));
+      if (told != null) expect(await phone.desk.receive(), {'type': 'fileEnded', 'file': number, 'end': told});
+    }
+
+    var (taken, target) = await take();
+    phone.session.stopTaking();
+    await ends(taken, target, BridgeFailure.stopped.key, 'cancelled');
+    // One that was on its way already.
+    phone.desk.sendPiece(number, someBytes(4));
+
+    (taken, target) = await take(full: true);
+    await ends(taken, target, 'mobile.files.failed', 'failed');
+
+    (taken, target) = await take();
+    phone.desk.sendPiece(number, someBytes(7));
+    await ends(taken, target, 'mobile.files.failed', 'failed');
+
+    (taken, target) = await take();
+    phone.desk.send({'type': 'fileWithdrawn', 'file': number, 'message': message('mobile.files.unreadable')});
+    await ends(taken, target, 'mobile.files.unreadable', null);
+
+    (taken, target) = await take();
+    phone.desk.dropLink();
+    await ends(taken, target, 'mobile.files.broken', null);
+    expect(await phone.next(), 'down');
+  });
+
+  test('an offered file is declined or withdrawn', () async {
+    final phone = await Phone.open();
+    Future<void> offer(int file) async {
+      phone.desk.send({'type': 'fileOffer', 'file': file, 'name': 'a', 'size': 1});
+      expect(await phone.next(), 'file $file a 1');
+    }
+
+    await offer(1);
+    phone.session.declineFile(1);
+    expect(await phone.desk.receive(), {'type': 'fileEnded', 'file': 1, 'end': 'declined'});
+
+    await offer(2);
+    phone.desk.send({'type': 'fileWithdrawn', 'file': 2, 'message': message('mobile.files.cancelled')});
+    expect(await phone.next(), 'no file 2 mobile.files.cancelled');
+    final target = MemoryTarget();
+    expect(await failure(phone.session.takeFile(2, target)), 'mobile.files.broken', reason: 'the place came too late');
+    expect(target.discarded, isTrue);
+  });
+
+  /// Android cuts the network while its own screen asks where to save the file.
+  test('an offer without an answer outlives its link', () async {
+    final phone = await Phone.open();
+    var links = 1;
+    Future<void> drop() async {
+      phone.desk.dropLink();
+      expect(await phone.next(), 'down');
+    }
+
+    /// The next link, where [open] is the offer still open; what the screens get after its state.
+    Future<void> back(int? open) async {
+      final offer = open == null ? null : {'file': open, 'name': 'a', 'size': 0};
+      await phone.back({...connected('s${++links}', 0), 'fileOffer': offer});
+      expect(await phone.take(3), ['status offline=false', 'photos=3 voice=true', 'up']);
+    }
+
+    Future<void> pinged() async => expect((await phone.desk.receive())['type'], 'ping');
+
+    // The place was chosen while the link was down.
+    phone.desk.send({'type': 'fileOffer', 'file': 1, 'name': 'a', 'size': 0});
+    expect(await phone.next(), 'file 1 a 0');
+    await drop();
+    var target = MemoryTarget();
+    var taken = failure(phone.session.takeFile(1, target));
+    await back(1);
+    await pinged();
+    expect(await phone.desk.receive(), {'type': 'takeFile', 'file': 1});
+    expect((await taken, target.finished), (null, true));
+    expect((await phone.desk.receive())['end'], 'saved');
+
+    // The phone never got the offer itself; the computer took it back during the next break.
+    await drop();
+    await back(2);
+    expect(await phone.next(), 'file 2 a 0');
+    await pinged();
+    await drop();
+    target = MemoryTarget();
+    taken = failure(phone.session.takeFile(2, target));
+    await back(null);
+    expect(await phone.next(), 'no file 2 mobile.files.broken');
+    expect((await taken, target.discarded), ('mobile.files.broken', true));
+
+    // Declined, or stopped after the choice, while nobody could be told.
+    for (final file in [3, 4]) {
+      await drop();
+      await back(file);
+      expect(await phone.next(), 'file $file a 0');
+      await pinged();
+      await drop();
+      if (file == 3) {
+        phone.session.declineFile(file);
+      } else {
+        target = MemoryTarget();
+        taken = failure(phone.session.takeFile(file, target));
+        phone.session.stopTaking();
+        expect((await taken, target.discarded), (BridgeFailure.stopped.key, true));
+      }
+      await back(file);
+      expect(await phone.desk.receive(), {'type': 'fileEnded', 'file': file, 'end': 'declined'});
+      await pinged();
+      expect(await phone.isQuiet, isTrue);
+    }
   });
 
   /// FR-27: the computer goes on listening while the link is down, and what it heard comes after it.

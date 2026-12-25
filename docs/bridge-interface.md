@@ -1,7 +1,7 @@
 # The bridge interface
 
 `lib/bridge/bridge_client.dart` is the phone's only door to the clinic computers. The UI knows nothing else about them.
-The real implementation is `LanBridgeClient` on `lib/bridge/link/`, all Dart, speaking the desktop's wire protocol, version 2
+The real implementation is `LanBridgeClient` on `lib/bridge/link/`, all Dart, speaking the desktop's wire protocol, version 3
 (`dental-desktop` `src-tauri/src/phone_channel.rs` and `phone_bridge.rs`; the company's `dev-notes-phase-a.md`, section 8).
 Every check that protects the colleague happens behind the interface: certificates, the signed username match, QR
 fingerprints, the resume secret.
@@ -36,6 +36,9 @@ fingerprints, the resume secret.
 | `connected`, `connectivity`: `photos`, `voice` | `Session.media`, `MediaAccessChanged`: how many photos a message may have (0: none), and whether recordings and audio files are taken |
 | `connectivity` | `ComputerOfflineChanged` |
 | `received` | `onProgress` of the `sendTurn` or `transcribe` whose photo or sound is on its way |
+| `fileAccepted`, then `received` | `onAccepted`, then `onProgress` of `sendFile`; its `done` or `failed` ends it |
+| `fileOffer`, `connected.fileOffer` / `fileWithdrawn` | `FileOffered` / `FileOfferEnded`, or the failure of the running `takeFile` |
+| a piece (no JSON) | Bytes of the file being taken, for its `FileWriter` |
 | `transcript`, then `done` | The text that `transcribe` completes with |
 | A card or event this app does not know | `UnknownCard`, `UnknownEvent`; the connection goes on (FR-38). Only for what has no button: a new button needs a new bridge version |
 | `ended` | `SessionEnded`: `mobile.ended.locked` computerSessionEnded, `byComputer` byComputer, `replaced` replaced, `lost` linkLost (also the app closed on the computer, AC-41), `mobile.errors.roleNotAllowed` roleRemoved |
@@ -55,6 +58,12 @@ Rules for the implementation:
   the bytes. At most two are ahead of the computer's `received`. One at a time; `send` (`photos`) and `transcribe` (`attachment`) then
   name them by their request numbers. An attachment ends with its link and is never sent again by itself: the message fails with
   `mobile.errors.notArrived`. `dropAttachments` makes room on the computer after «توقف» or a failure.
+- **Files** (`file_transfer.dart`; the flow is in the desktop's crate, `phone-protocol/src/files.rs`): one in each direction, of any size, never whole in
+  memory. The receiver first chooses where to save it. Pieces have the form of a photo's, with the request's number to the computer and the offer's
+  number to the phone, at most two ahead of what the receiver has **written**. A file on its way ends with its link, the unfinished one is deleted, and nothing is
+  sent again by itself. Android cuts the app's network a few seconds after its file screen covers it, so an offer without an answer outlives the link
+  (`connected.fileOffer` names it again), and a file or place chosen meanwhile waits up to 20 seconds for the next link. While one is on its way, the link stays open in the background too. Programs and scripts are refused by both sides, with the same
+  list (`lib/files/file_names.dart`). Files never reach the assistant.
 - Events of a turn come before its call completes.
 - Quiet searches while a screen is open do not emit `searching`; only `searchAgain` does. Rows are never reordered.
 - `Session.conversation` is null for an empty new one; the bridge then sends `newConversation` before the first `send`.

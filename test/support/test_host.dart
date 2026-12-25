@@ -52,6 +52,9 @@ class HostComputer {
 
   Future<String> tell(String command, [int? value]) => _tell('$command $port${value == null ? '' : ' $value'}');
 
+  /// As [tell], with the rest of the line as text.
+  Future<String> tellText(String command, String text) => _tell('$command $port $text');
+
   Future<String> get code => tell('code');
 
   /// The computer notices a closed link within a second or so.

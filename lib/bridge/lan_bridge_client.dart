@@ -320,6 +320,34 @@ class LanBridgeClient implements BridgeClient {
   Future<void> deleteConversation(String id) => _request({'type': 'delete', 'conversation': id});
 
   @override
+  Future<void> sendFile(
+    String name,
+    int size,
+    FileReader content, {
+    void Function()? onAccepted,
+    void Function(int bytes)? onProgress,
+  }) => _guarded(() => _connected.sendFile(name, size, content, onAccepted: onAccepted, onProgress: onProgress));
+
+  @override
+  Future<void> stopSending() => _guarded(() async => _session?.stopSending());
+
+  @override
+  Future<void> takeFile(int file, FileWriter target, {void Function(int bytes)? onProgress}) => _guarded(() async {
+    final session = _session;
+    if (session == null) {
+      await target.discard();
+      throw BridgeFailure.unexpected;
+    }
+    await session.takeFile(file, target, onProgress: onProgress);
+  });
+
+  @override
+  Future<void> declineFile(int file) => _guarded(() async => _session?.declineFile(file));
+
+  @override
+  Future<void> stopTaking() => _guarded(() async => _session?.stopTaking());
+
+  @override
   Future<void> forgetConversation() => _guarded(() async => _session?.forgetConversation());
 
   @override

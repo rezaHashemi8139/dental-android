@@ -1,5 +1,5 @@
 // The encrypted connection to a computer, over TCP on the clinic network: the phone's side of the desktop's crate
-// `phone-protocol` (channel.rs, channel/phone.rs, frames.rs, media.rs), bridge version 2.
+// `phone-protocol` (channel.rs, channel/phone.rs, frames.rs, media.rs, files.rs), bridge version 3.
 //
 // One-sided: the computer proves who is logged in there with the server's certificate of that colleague's X25519 key; the
 // phone proves nothing until it logs in inside the channel. Phone P, computer C, each with a fresh key e, and the
@@ -24,7 +24,7 @@ import 'link_error.dart';
 typedef Json = Map<String, dynamic>;
 
 /// The bridge protocol's version: a computer of another version is not used (FR-7, AC-59).
-const bridgeVersion = 2;
+const bridgeVersion = 3;
 
 /// The largest frame, sealed: anything bigger is a broken or hostile computer.
 const maxFrame = 1 << 20;
@@ -32,7 +32,7 @@ const maxFrame = 1 << 20;
 /// The answer to the hello.
 const maxHandshakeFrame = 4 * 1024;
 
-/// The most bytes of one piece of a photo or recording.
+/// The most bytes of one piece of a photo, recording or file.
 const pieceBytes = 256 * 1024;
 
 /// Pieces on their way at the same time: on a slow network a ping or «توقف» waits behind these only.
@@ -163,6 +163,25 @@ bool _startsWith(List<int> bytes, List<int> start) {
   return true;
 }
 
+/// What a connected computer sends.
+sealed class Incoming {
+  const Incoming();
+}
+
+class IncomingFrame extends Incoming {
+  const IncomingFrame(this.json);
+
+  final Json json;
+}
+
+/// A piece of the file that the computer offered with number [file].
+class IncomingPiece extends Incoming {
+  const IncomingPiece(this.file, this.bytes);
+
+  final int file;
+  final Uint8List bytes;
+}
+
 /// An open channel. One reader at a time; everything it sends goes out in the order of the calls.
 class Link {
   /// Takes over the two keys.
@@ -183,7 +202,7 @@ class Link {
     wipe(plain);
   }
 
-  /// Sends a piece of the attachment that request [request] announced:
+  /// Sends a piece of the attachment or file that request [request] announced:
   /// `0x00 || request (8 bytes, big-endian) || bytes`. A JSON frame never starts with 0x00.
   void sendPiece(int request, Uint8List bytes) => _sendPlain(pieceFrame(request, bytes));
 
@@ -198,8 +217,19 @@ class Link {
   Future<void> get arrival => _frames.arrival;
 
   /// The next frame, all of it within [time]. One too large, not opening or not parsing is refused.
-  Future<Json> receive(Duration time) async {
-    final plain = _opening.open(await _frames.read(maxFrame, time));
+  Future<Json> receive(Duration time) async => _parse(await _open(time));
+
+  /// The next frame or piece, as [receive].
+  Future<Incoming> receiveAny(Duration time) async {
+    final plain = await _open(time);
+    if (plain.isEmpty || plain.first != 0) return IncomingFrame(_parse(plain));
+    if (plain.length <= _pieceHead || plain.length > _pieceHead + pieceBytes) throw const LinkRefused('invalid piece');
+    return IncomingPiece(ByteData.sublistView(plain).getUint64(1), Uint8List.sublistView(plain, _pieceHead));
+  }
+
+  Future<Uint8List> _open(Duration time) async => _opening.open(await _frames.read(maxFrame, time));
+
+  static Json _parse(Uint8List plain) {
     try {
       if (jsonDecode(utf8.decode(plain)) case final Json frame) return frame;
     } on FormatException {
@@ -225,8 +255,10 @@ class Link {
   }
 }
 
-Uint8List pieceFrame(int request, Uint8List bytes) {
-  final head = ByteData(9)..setUint64(1, request);
+const _pieceHead = 9;
+
+Uint8List pieceFrame(int number, Uint8List bytes) {
+  final head = ByteData(_pieceHead)..setUint64(1, number);
   return concat([Uint8List.sublistView(head), bytes]);
 }
 

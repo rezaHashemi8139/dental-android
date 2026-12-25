@@ -11,7 +11,8 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
-    <!-- The camera plugin also declares these. The app stores nothing and Android's own pickers need no permission, so
+    <!-- The camera plugin also declares these. The app stores nothing but a file from the
+         computer where the colleague wants it, and Android's own screens for that need no permission, so
          they are taken out (AC-25: no storage or media permission). -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />

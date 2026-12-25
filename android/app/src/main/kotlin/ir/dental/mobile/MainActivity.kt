@@ -10,6 +10,7 @@ import ir.dental.mobile.media.empty
 
 class MainActivity : FlutterActivity() {
     private var media: PhoneMedia? = null
+    private var files: PhoneFiles? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // FR-29h: no screenshots and no app-switcher preview of the conversation. Set for the whole app so no
@@ -23,6 +24,13 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         media = PhoneMedia(this, flutterEngine.dartExecutor.binaryMessenger)
+        files = PhoneFiles(this, flutterEngine.dartExecutor.binaryMessenger)
+    }
+
+    override fun onDestroy() {
+        // The connection ends with the app: an unfinished file goes too.
+        files?.closeAll()
+        super.onDestroy()
     }
 
     override fun onStop() {
@@ -32,6 +40,8 @@ class MainActivity : FlutterActivity() {
 
     @Deprecated("Flutter's activity knows no other way")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (media?.onActivityResult(requestCode, resultCode, data) != true) super.onActivityResult(requestCode, resultCode, data)
+        if (media?.onActivityResult(requestCode, resultCode, data) == true) return
+        if (files?.onActivityResult(requestCode, resultCode, data) == true) return
+        super.onActivityResult(requestCode, resultCode, data)
     }
 }

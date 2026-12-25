@@ -87,6 +87,30 @@ abstract interface class BridgeClient {
   /// may have happened; the bridge never repeats it. Deleting the open one opens an empty new one.
   Future<void> deleteConversation(String id);
 
+  /// Sends a file to the computer, where the colleague is asked first where to save it: [onAccepted] says that he was.
+  /// [onProgress]: how many bytes are saved there. Completes when all of it is. Fails with [BridgeFailure.stopped] after
+  /// [stopSending]; one file at a time. While the link is down it waits a moment for it. Whoever calls it closes [content].
+  Future<void> sendFile(
+    String name,
+    int size,
+    FileReader content, {
+    void Function()? onAccepted,
+    void Function(int bytes)? onProgress,
+  });
+
+  /// The colleague stopped [sendFile].
+  Future<void> stopSending();
+
+  /// Takes the file of a [FileOffered] into [target], where the colleague wants it. Completes when all of it is there;
+  /// when it fails, [target] was discarded. [BridgeFailure.stopped] after [stopTaking]. Waits for the link as [sendFile].
+  Future<void> takeFile(int file, FileWriter target, {void Function(int bytes)? onProgress});
+
+  /// The colleague does not want the offered file.
+  Future<void> declineFile(int file);
+
+  /// The colleague stopped [takeFile].
+  Future<void> stopTaking();
+
   /// The screens dropped the conversation (FR-19): the bridge hands over nothing more of it until it has read it
   /// from the computer again, as a [ConversationOpened].
   Future<void> forgetConversation();
@@ -94,6 +118,23 @@ abstract interface class BridgeClient {
   /// «قطع اتصال» (FR-18). The computer session is not affected. Ends [session] only: nothing happens when it is
   /// already over or another one took its place.
   Future<void> disconnect(Session session);
+}
+
+/// A file of this phone, read from its start to its end.
+abstract interface class FileReader {
+  /// The next [length] bytes; fewer only at the end of the file.
+  Future<Uint8List> read(int length);
+}
+
+/// A new file at the place the colleague chose.
+abstract interface class FileWriter {
+  Future<void> write(Uint8List bytes);
+
+  /// All of it is written: it must be there when this completes.
+  Future<void> finish();
+
+  /// Deletes what is written.
+  Future<void> discard();
 }
 
 /// A verified computer with a colleague logged in and unlocked, from its signed certificate (FR-2, FR-10).
@@ -337,6 +378,25 @@ class MediaAccessChanged extends SessionEvent {
   const MediaAccessChanged(this.media);
 
   final MediaAccess media;
+}
+
+/// The computer wants to send a file. Nothing of it comes before [BridgeClient.takeFile]; one at a time.
+class FileOffered extends SessionEvent {
+  const FileOffered(this.file, {required this.name, required this.size});
+
+  final int file;
+
+  /// As the computer sent it: a name to show or to save under goes through `fileName` (lib/files/file_names.dart).
+  final String name;
+  final int size;
+}
+
+/// The offered file does not come any more, because of [reason]. Nothing comes for one that was taken or declined.
+class FileOfferEnded extends SessionEvent {
+  const FileOfferEnded(this.file, this.reason);
+
+  final int file;
+  final BridgeFailure reason;
 }
 
 /// The connection is over; the UI wipes everything and returns to the connect screen.

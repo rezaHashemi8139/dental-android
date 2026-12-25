@@ -14,6 +14,7 @@ class Question extends StatelessWidget {
     required this.confirm,
     required this.onConfirm,
     required this.onCancel,
+    this.cancel,
     this.danger = false,
     this.working = false,
   });
@@ -25,6 +26,9 @@ class Question extends StatelessWidget {
   /// Null while it cannot be done.
   final VoidCallback? onConfirm;
   final VoidCallback onCancel;
+
+  /// In place of «انصراف». Then a tap outside is no answer.
+  final String? cancel;
   final bool danger;
 
   /// The answer is being carried out.
@@ -40,7 +44,7 @@ class Question extends StatelessWidget {
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: working ? null : onCancel,
+                onTap: working || cancel != null ? null : onCancel,
                 child: const ColoredBox(color: Color(0x80000000)),
               ),
             ),
@@ -90,7 +94,7 @@ class Question extends StatelessWidget {
                                       autofocus: true,
                                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                                       onPressed: working ? null : onCancel,
-                                      child: Text(context.l.mobileQrCancel),
+                                      child: Text(cancel ?? context.l.mobileQrCancel),
                                     ),
                                   ),
                                 ],

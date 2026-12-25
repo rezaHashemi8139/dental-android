@@ -173,6 +173,8 @@ class Desk {
 
   void sendText(String text) => _frames.write(_sealing.seal(utf8.encode(text)));
 
+  void sendPiece(int file, List<int> bytes) => _frames.write(_sealing.seal(pieceFrame(file, Uint8List.fromList(bytes))));
+
   Future<Uint8List> _next() async => _opening.open(await _frames.read(maxFrame, const Duration(seconds: 5)));
 
   /// The phone's next frame.

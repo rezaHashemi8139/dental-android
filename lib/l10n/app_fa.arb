@@ -454,6 +454,14 @@
   "@assistantLogOutcomesFailed": {
     "description": "assistant.log.outcomes.failed"
   },
+  "assistantLogOutcomesFileReceived": "فایل از گوشی ذخیره شد",
+  "@assistantLogOutcomesFileReceived": {
+    "description": "assistant.log.outcomes.file_received"
+  },
+  "assistantLogOutcomesFileSent": "فایل به گوشی فرستاده شد",
+  "@assistantLogOutcomesFileSent": {
+    "description": "assistant.log.outcomes.file_sent"
+  },
   "assistantLogOutcomesNotFound": "پیدا نشد",
   "@assistantLogOutcomesNotFound": {
     "description": "assistant.log.outcomes.not_found"
@@ -958,26 +966,6 @@
   "assistantUntitled": "گفت‌وگوی بدون عنوان",
   "@assistantUntitled": {
     "description": "assistant.untitled"
-  },
-  "assistantVoiceAccessHint": "صدا جدا از بقیه روشن و خاموش می‌شود. متن بالا می‌گوید صدا کجا فرستاده می‌شود.",
-  "@assistantVoiceAccessHint": {
-    "description": "assistant.voice.access.hint"
-  },
-  "assistantVoiceAccessOff": "پیام صوتی خاموش است",
-  "@assistantVoiceAccessOff": {
-    "description": "assistant.voice.access.off"
-  },
-  "assistantVoiceAccessOn": "پیام صوتی روشن است",
-  "@assistantVoiceAccessOn": {
-    "description": "assistant.voice.access.on"
-  },
-  "assistantVoiceAccessTurnOff": "خاموش کردن پیام صوتی",
-  "@assistantVoiceAccessTurnOff": {
-    "description": "assistant.voice.access.turnOff"
-  },
-  "assistantVoiceAccessTurnOn": "روشن کردن پیام صوتی",
-  "@assistantVoiceAccessTurnOn": {
-    "description": "assistant.voice.access.turnOn"
   },
   "assistantVoiceCheck": "این متن از صدا نوشته شده است. نام‌ها و عددها را بررسی کنید و بعد بفرستید.",
   "@assistantVoiceCheck": {
@@ -1746,6 +1734,10 @@
   "@mobileDemoMediaAudioFile": {
     "description": "mobile.demo.media.audioFile"
   },
+  "mobileDemoMediaFile": "فایل از کامپیوتر",
+  "@mobileDemoMediaFile": {
+    "description": "mobile.demo.media.file"
+  },
   "mobileDemoMediaMicrophoneDenied": "میکروفون اجازه ندارد",
   "@mobileDemoMediaMicrophoneDenied": {
     "description": "mobile.demo.media.microphoneDenied"
@@ -2125,6 +2117,163 @@
   "@mobileErrorsWrongPassword": {
     "description": "mobile.errors.wrongPassword"
   },
+  "mobileFilesAsk": "فایل فقط جایی ذخیره می‌شود که خودتان انتخاب کنید.",
+  "@mobileFilesAsk": {
+    "description": "mobile.files.ask"
+  },
+  "mobileFilesAway": "گوشی الان در دسترس نیست. برنامه را روی گوشی باز کنید و دوباره بفرستید.",
+  "@mobileFilesAway": {
+    "description": "mobile.files.away"
+  },
+  "mobileFilesBroken": "ارتباط قطع شد و فایل کامل نرسید. دوباره بفرستید.",
+  "@mobileFilesBroken": {
+    "description": "mobile.files.broken"
+  },
+  "mobileFilesBusy": "یک فایل دیگر در حال ارسال است.",
+  "@mobileFilesBusy": {
+    "description": "mobile.files.busy"
+  },
+  "mobileFilesBytes": "{n} بایت",
+  "@mobileFilesBytes": {
+    "description": "mobile.files.bytes",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileFilesCancel": "لغو",
+  "@mobileFilesCancel": {
+    "description": "mobile.files.cancel"
+  },
+  "mobileFilesCancelled": "ارسال فایل لغو شد.",
+  "@mobileFilesCancelled": {
+    "description": "mobile.files.cancelled"
+  },
+  "mobileFilesClose": "بستن",
+  "@mobileFilesClose": {
+    "description": "mobile.files.close"
+  },
+  "mobileFilesDecline": "نمی‌خواهم",
+  "@mobileFilesDecline": {
+    "description": "mobile.files.decline"
+  },
+  "mobileFilesDeclined": "فایل روی کامپیوتر پذیرفته نشد.",
+  "@mobileFilesDeclined": {
+    "description": "mobile.files.declined"
+  },
+  "mobileFilesDeclinedOnPhone": "فایل روی گوشی پذیرفته نشد.",
+  "@mobileFilesDeclinedOnPhone": {
+    "description": "mobile.files.declinedOnPhone"
+  },
+  "mobileFilesFailed": "فایل ذخیره نشد. جای خالی را بررسی کنید و دوباره امتحان کنید.",
+  "@mobileFilesFailed": {
+    "description": "mobile.files.failed"
+  },
+  "mobileFilesFailedOnPhone": "فایل روی گوشی ذخیره نشد. جای خالی گوشی را بررسی کنید و دوباره بفرستید.",
+  "@mobileFilesFailedOnPhone": {
+    "description": "mobile.files.failedOnPhone"
+  },
+  "mobileFilesFromPhone": "گوشی شما می‌خواهد یک فایل بفرستد",
+  "@mobileFilesFromPhone": {
+    "description": "mobile.files.fromPhone"
+  },
+  "mobileFilesGb": "{n} گیگابایت",
+  "@mobileFilesGb": {
+    "description": "mobile.files.gb",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileFilesIncoming": "کامپیوتر {computer} یک فایل برای شما فرستاد",
+  "@mobileFilesIncoming": {
+    "description": "mobile.files.incoming",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileFilesIncomingTitle": "فایلی از کامپیوتر رسیده است",
+  "@mobileFilesIncomingTitle": {
+    "description": "mobile.files.incomingTitle"
+  },
+  "mobileFilesKb": "{n} کیلوبایت",
+  "@mobileFilesKb": {
+    "description": "mobile.files.kb",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileFilesMb": "{n} مگابایت",
+  "@mobileFilesMb": {
+    "description": "mobile.files.mb",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileFilesProgram": "فایل برنامه (مثل exe و apk) فرستاده نمی‌شود.",
+  "@mobileFilesProgram": {
+    "description": "mobile.files.program"
+  },
+  "mobileFilesProgress": "{done} از {size}",
+  "@mobileFilesProgress": {
+    "description": "mobile.files.progress",
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileFilesReceiving": "در حال دریافت",
+  "@mobileFilesReceiving": {
+    "description": "mobile.files.receiving"
+  },
+  "mobileFilesSave": "ذخیره در…",
+  "@mobileFilesSave": {
+    "description": "mobile.files.save"
+  },
+  "mobileFilesSaved": "فایل روی گوشی ذخیره شد.",
+  "@mobileFilesSaved": {
+    "description": "mobile.files.saved"
+  },
+  "mobileFilesSend": "ارسال فایل به کامپیوتر",
+  "@mobileFilesSend": {
+    "description": "mobile.files.send"
+  },
+  "mobileFilesSendToPhone": "ارسال فایل به گوشی",
+  "@mobileFilesSendToPhone": {
+    "description": "mobile.files.sendToPhone"
+  },
+  "mobileFilesSending": "در حال ارسال",
+  "@mobileFilesSending": {
+    "description": "mobile.files.sending"
+  },
+  "mobileFilesSent": "فایل روی کامپیوتر ذخیره شد.",
+  "@mobileFilesSent": {
+    "description": "mobile.files.sent"
+  },
+  "mobileFilesUnreadable": "فایل خوانده نشد.",
+  "@mobileFilesUnreadable": {
+    "description": "mobile.files.unreadable"
+  },
+  "mobileFilesWaiting": "روی کامپیوتر جای ذخیره را انتخاب کنید.",
+  "@mobileFilesWaiting": {
+    "description": "mobile.files.waiting"
+  },
+  "mobileFilesWaitingOnPhone": "روی گوشی جای ذخیره را انتخاب کنید.",
+  "@mobileFilesWaitingOnPhone": {
+    "description": "mobile.files.waitingOnPhone"
+  },
   "mobileLinkConnecting": "در حال وصل شدن به کامپیوتر {computer}...",
   "@mobileLinkConnecting": {
     "description": "mobile.link.connecting",
@@ -2441,6 +2590,10 @@
   "@paymentsMethodsPos": {
     "description": "payments.methods.pos"
   },
+  "rolesErrorsDenied": "نقش شما اجازه‌ی این کار را ندارد. از صاحب امتیاز مطب بخواهید این دسترسی را به نقش شما بدهد.",
+  "@rolesErrorsDenied": {
+    "description": "roles.errors.denied"
+  },
   "rolesPermissionsAiAppointmentsAutoCreate": "ثبت نوبت با دندان هوشمند بدون تأیید، وقتی همه‌چیز روشن است",
   "@rolesPermissionsAiAppointmentsAutoCreate": {
     "description": "roles.permissions.ai.appointments.autoCreate"
@@ -2568,6 +2721,10 @@
   "rolesPermissionsMessagesUse": "دیدن همکاران آنلاین در شبکه و پیام دادن به آن‌ها",
   "@rolesPermissionsMessagesUse": {
     "description": "roles.permissions.messages.use"
+  },
+  "rolesPermissionsMobileFiles": "ارسال فایل از کامپیوتر به گوشی",
+  "@rolesPermissionsMobileFiles": {
+    "description": "roles.permissions.mobile.files"
   },
   "rolesPermissionsMobileUse": "استفاده از دندان هوشمند در گوشی",
   "@rolesPermissionsMobileUse": {

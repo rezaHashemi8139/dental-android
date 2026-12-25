@@ -8,8 +8,10 @@ import 'assistant/chat_list.dart';
 import 'assistant/chat_state.dart';
 import 'bridge/assistant_models.dart';
 import 'bridge/bridge_client.dart';
+import 'files/file_transfers.dart';
 import 'platform/camera_access.dart';
 import 'platform/elapsed_clock.dart';
+import 'platform/phone_files.dart';
 import 'platform/phone_media.dart';
 
 /// [connecting]: a session whose conversation left the screen and is read again (FR-19). [chats]: the list (FR-32).
@@ -35,9 +37,14 @@ class Leaving {
 /// The app's whole state: which screen shows and what it holds. Everything lives in memory only and is
 /// dropped by [_wipe] (FR-20, FR-29f).
 class AppController extends ChangeNotifier with WidgetsBindingObserver {
-  AppController(this.bridge, {this.camera = const CameraAccess(), PhoneMedia? phoneMedia, ElapsedClock? clock})
-    : phoneMedia = phoneMedia ?? PhoneMedia(),
-      _clock = clock ?? elapsedClock() {
+  AppController(
+    this.bridge, {
+    this.camera = const CameraAccess(),
+    this.phoneFiles = const PhoneFiles(),
+    PhoneMedia? phoneMedia,
+    ElapsedClock? clock,
+  }) : phoneMedia = phoneMedia ?? PhoneMedia(),
+       _clock = clock ?? elapsedClock() {
     void onDiscovery(Discovery value) {
       discovery = value;
       notifyListeners();
@@ -58,6 +65,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   final BridgeClient bridge;
   final CameraAccess camera;
   final PhoneMedia phoneMedia;
+  final PhoneFiles phoneFiles;
   final ElapsedClock _clock;
   late final StreamSubscription<Discovery> _discoverySubscription;
   late final StreamSubscription<QrCloseReason> _qrSubscription;
@@ -119,6 +127,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// listens to it itself.
   late final attachments = Attachments(bridge, phoneMedia);
   bool _transcribing = false;
+
+  /// Files to and from the computer: apart from the conversation, and shown over every screen of the session.
+  late final files = FileTransfers(bridge, phoneFiles);
 
   /// The «+» sheet is open.
   bool picking = false;
@@ -709,6 +720,12 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
         computerOffline = offline;
       case MediaAccessChanged(:final media):
         attachments.allow(media);
+      case FileOffered():
+        files.offered(event);
+        return;
+      case FileOfferEnded():
+        files.offerEnded(event);
+        return;
       case SessionEnded(:final reason):
         _wipe(reason);
         return;
@@ -787,6 +804,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     picking = false;
     settingsOpen = false;
     attachments.clear();
+    files.clear();
     turnError = null;
     qrComputer = null;
     qrMessage = null;
@@ -847,6 +865,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _sessionSubscription?.cancel();
     _awayTimer?.cancel();
     attachments.dispose();
+    files.dispose();
     draft.dispose();
     super.dispose();
   }

@@ -9,9 +9,12 @@ import 'package:dental_mobile/bridge/fake_bridge_client.dart';
 import 'package:dental_mobile/demo/demo_people.dart';
 import 'package:dental_mobile/l10n/generated/app_localizations.dart';
 import 'package:dental_mobile/platform/camera_access.dart';
+import 'package:dental_mobile/platform/phone_files.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'files.dart';
 
 final fa = lookupAppLocalizations(const Locale('fa'));
 
@@ -29,6 +32,50 @@ class FakeCamera extends CameraAccess {
 
   @override
   Future<void> openPhoneSettings() async {}
+}
+
+/// Android's screens for files, answered by the test.
+class FakeFiles implements PhoneFiles {
+  /// What the colleague picks next; null: nothing.
+  FakePicked? picked;
+
+  /// Where he saves; null: he went back.
+  MemoryTarget? target;
+
+  /// Set to answer later.
+  Completer<void>? choosing;
+  final names = <String>[];
+  bool awake = false;
+  int resets = 0;
+
+  @override
+  Future<PickedFile?> pick() async => picked;
+
+  @override
+  Future<FileWriter?> create(String name) async {
+    names.add(name);
+    await choosing?.future;
+    return target;
+  }
+
+  @override
+  Future<void> keepAwake({required bool on}) async => awake = on;
+
+  @override
+  Future<void> reset() async => resets++;
+}
+
+class FakePicked extends MemoryFile implements PickedFile {
+  FakePicked(this.name, this.size) : super(Uint8List(size));
+
+  @override
+  final String name;
+  @override
+  final int size;
+  bool closed = false;
+
+  @override
+  Future<void> close() async => closed = true;
 }
 
 /// A bridge whose answers the test gives by hand.
@@ -132,6 +179,39 @@ class ManualBridge implements BridgeClient {
     return deleteAnswer.future;
   }
 
+  /// What the bridge was given for the file on its way, one per direction.
+  void Function()? fileAccepted;
+  void Function(int bytes)? fileProgress;
+  Completer<void> sendAnswer = Completer();
+  Completer<void> takeAnswer = Completer();
+
+  @override
+  Future<void> sendFile(
+    String name,
+    int size,
+    FileReader content, {
+    void Function()? onAccepted,
+    void Function(int bytes)? onProgress,
+  }) {
+    calls.add('sendFile $name $size');
+    fileAccepted = onAccepted;
+    fileProgress = onProgress;
+    return sendAnswer.future;
+  }
+
+  @override
+  Future<void> stopSending() async => calls.add('stopSending');
+  @override
+  Future<void> takeFile(int file, FileWriter target, {void Function(int bytes)? onProgress}) {
+    calls.add('takeFile $file');
+    fileProgress = onProgress;
+    return takeAnswer.future;
+  }
+
+  @override
+  Future<void> declineFile(int file) async => calls.add('declineFile $file');
+  @override
+  Future<void> stopTaking() async => calls.add('stopTaking');
   @override
   Future<void> forgetConversation() async => calls.add('forget');
   @override
@@ -143,11 +223,12 @@ class TestApp {
   TestApp({bool cameraGranted = true}) {
     fake = FakeBridgeClient(people: demoPeople(fa), step: Duration.zero, searchTime: Duration.zero);
     camera = FakeCamera(granted: cameraGranted);
-    controller = AppController(fake, camera: camera, clock: () => now);
+    controller = AppController(fake, camera: camera, phoneFiles: files, clock: () => now);
   }
 
   late final FakeBridgeClient fake;
   late final FakeCamera camera;
+  final files = FakeFiles();
   late final AppController controller;
   Duration now = Duration.zero;
 

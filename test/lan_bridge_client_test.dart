@@ -119,7 +119,7 @@ void main() {
     expect((without.status, without.computers.length), (DiscoveryStatus.found, 0));
     computer.certificate = null;
     expect((await search()).status, DiscoveryStatus.noAccount);
-    computer.version = 3;
+    computer.version = bridgeVersion + 1;
     final other = await search();
     expect((other.status, other.otherVersion), (DiscoveryStatus.otherVersion, OtherVersion.phoneOlder));
   });

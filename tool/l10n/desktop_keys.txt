@@ -25,3 +25,5 @@ mobile.photos.*
 mobile.cards.*
 mobile.errors.notArrived
 mobile.assistant.audioFile
+mobile.files.*
+roles.errors.denied

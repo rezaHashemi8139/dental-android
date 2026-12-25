@@ -26,6 +26,7 @@ enum DemoMedia {
   microphoneDenied,
   off,
   on,
+  file,
 }
 
 /// The label of a state in the demo list; null for a key that does not exist (`test/screens_test.dart`).
@@ -167,6 +168,8 @@ class _DemoSheet extends StatelessWidget {
         fake.playMedia(on: false);
       case DemoMedia.on:
         fake.playMedia(on: true);
+      case DemoMedia.file:
+        fake.playFile();
     }
   }
 

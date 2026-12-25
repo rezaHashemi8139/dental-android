@@ -50,6 +50,12 @@ class SettingsSheet extends StatelessWidget {
           l.assistantNewConversation,
           controller.canLeave && !controller.chat.isEmpty ? controller.newConversation : null,
         ),
+        choice(
+          'sendFile',
+          Icons.upload_file_outlined,
+          l.mobileFilesSend,
+          controller.reconnecting || controller.files.isSending ? null : controller.files.send,
+        ),
         choice('disconnect', Icons.power_off_outlined, l.mobileAssistantDisconnect, controller.disconnect),
         const Divider(),
         Padding(

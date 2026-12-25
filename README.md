@@ -5,7 +5,8 @@ on a computer. Flutter, Android only in v1, Persian only.
 
 **State:** text chat over the real connection, with password or QR login. The link comes back by itself, also
 after the phone was locked, and the colleague reads and deletes their own conversations on the computer. Photos, recordings and audio files go to the
-computer when its clinic takes them; camera, microphone and pickers were not yet tried on a real phone. A build has the fake client unless it names the real one (`--dart-define=BRIDGE=real`); see `docs/bridge-interface.md`.
+computer when its clinic takes them. Files of any size go both ways («ارسال فایل»), apart from the assistant; the receiver chooses where to save them,
+the only thing the app ever stores. The pickers and the file screens were not yet tried on a real phone. A build has the fake client unless it names the real one (`--dart-define=BRIDGE=real`); see `docs/bridge-interface.md`.
 
 ## Run and check
 
@@ -21,7 +22,7 @@ A release build is unsigned and cannot be installed until the real key exists; i
 refuses to start with the fake bridge.
 
 The real client is Dart (`lib/bridge/link/`), so a build needs nothing but this repository. It speaks the desktop's phone protocol,
-version 2; `test/link/crypto_test.dart` holds it to the desktop's own fixed vectors. A release also names the server's public key,
+version 3; `test/link/crypto_test.dart` holds it to the desktop's own fixed vectors. A release also names the server's public key,
 `--dart-define=DENTAL_SIGNING_PUBLIC_KEY=<base64>`; `lib/bridge/link/server_key.dart` does not compile without the right one.
 
 The first build downloads Android libraries from Google's Maven repository (dl.google.com). `flutter test` compiles the QR
@@ -105,5 +106,7 @@ flutter gen-l10n
 | `lib/screens/`, `lib/widgets/` | The screens, the cards and the message box |
 | `lib/format/` | Jalali dates |
 | `lib/build_config.dart`, `lib/bridge/create_bridge.dart` | What a build contains; the choice of the bridge client |
-| `lib/platform/` | The sleep-proof clock, the camera permission, photos and sound |
+| `lib/files/` | Files between the phone and the computer: names, and the ones on their way |
+| `lib/platform/` | The sleep-proof clock, the camera permission, photos and sound, picking and saving files |
+| `android/.../PhoneFiles.kt` | Reads a picked file and writes to a chosen place, in pieces |
 | `android/.../media/` | Picks, records, converts and plays in memory; its limits are checked by `gradle -p android :app:checkMedia`, the rest needs a phone |

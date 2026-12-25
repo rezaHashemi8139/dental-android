@@ -10,6 +10,7 @@ import '../assistant_models.dart';
 import '../bridge_client.dart';
 import '../bridge_json.dart';
 import 'computers.dart';
+import 'file_transfer.dart';
 import 'link.dart';
 import 'link_error.dart';
 
@@ -20,6 +21,9 @@ const _silenceLimit = Duration(seconds: 30);
 
 /// Back on screen, the link has this long to prove that it still works.
 const proofTime = Duration(seconds: 3);
+
+/// A file chosen while Android had cut the network waits this long for the link.
+const _linkTime = Duration(seconds: 20);
 
 /// How often a quiet link looks at the clock.
 const _poll = Duration(milliseconds: 500);
@@ -105,6 +109,11 @@ class _Connected {
       lastRequest = json['lastRequest'],
       running = {...(json['running'] as List).cast<int>()},
       status = _Status(json),
+      fileOffer = switch (json['fileOffer']) {
+        null => null,
+        final Json offer => FileOffered(offer['file'], name: offer['name'], size: offer['size']),
+        _ => throw const LinkRefused('invalid offer'),
+      },
       conversation = conversationFrom(json['conversation'], mayCreatePatients: json['canCreatePatients']);
 
   final String secret;
@@ -119,6 +128,9 @@ class _Connected {
   final int lastRequest;
   final Set<int> running;
   final _Status status;
+
+  /// The computer's file that still waits for an answer.
+  final FileOffered? fileOffer;
   final ConversationView? conversation;
 }
 
@@ -211,6 +223,14 @@ class PhoneSession {
   /// What is on its way to the computer, one at a time.
   _Upload? _upload;
 
+  /// Files on their way, one in each direction. They end with their link.
+  late final _outgoing = OutgoingFile();
+  late final _incoming = IncomingFile(_events.add);
+
+  /// Completed when the colleague stops a file that waits for the link.
+  Completer<void>? _sendWaits;
+  Completer<void>? _takeWaits;
+
   /// For the next link, and the one before it until the computer proved that it counts no more (RC-5).
   String _secret;
   String? _olderSecret;
@@ -224,6 +244,9 @@ class PhoneSession {
 
   /// Back on screen: the link must prove itself.
   bool _probe = false;
+
+  /// It was asked to, and has not answered yet.
+  bool _proving = false;
 
   /// Something changed that is worth a try at once.
   bool _woken = false;
@@ -267,6 +290,92 @@ class PhoneSession {
     _ask(null, const {'type': 'dropAttachments'});
   }
 
+  /// See [BridgeClient.sendFile].
+  Future<void> sendFile(
+    String name,
+    int size,
+    FileReader content, {
+    void Function()? onAccepted,
+    void Function(int bytes)? onProgress,
+  }) async {
+    if (_over || _outgoing.isBusy || _sendWaits != null) throw BridgeFailure.unexpected;
+    var link = _provenLink;
+    if (link == null) {
+      final stopped = _sendWaits = Completer();
+      try {
+        link = await _linkBack(stopped);
+      } finally {
+        _sendWaits = null;
+      }
+      if (link == null) throw fileBroken;
+    }
+    final asked = _Asked(onProgress);
+    final id = _number(asked, reads: true);
+    _outgoing.start(id, size, content, link, onAccepted: onAccepted, onUnreadable: () => _stopSending(fileUnreadable));
+    link.send({'id': id, 'type': 'sendFile', 'name': name, 'size': size});
+    await asked.end;
+  }
+
+  /// See [BridgeClient.stopSending].
+  void stopSending() {
+    if (_sendWaits case final waits?) return _stop(waits);
+    _stopSending(BridgeFailure.stopped);
+  }
+
+  void _stopSending(BridgeFailure why) {
+    final id = _outgoing.request;
+    if (id == null) return;
+    _link?.send({'type': 'stopFile', 'request': id});
+    _answered(id)?.asked?.fail(why);
+  }
+
+  /// See [BridgeClient.takeFile].
+  Future<void> takeFile(int file, FileWriter target, {void Function(int bytes)? onProgress}) async {
+    var link = _provenLink;
+    if (link == null) {
+      final stopped = _takeWaits = Completer();
+      try {
+        link = await _linkBack(stopped);
+      } on BridgeFailure {
+        declineFile(file);
+        await IncomingFile.discard(target);
+        rethrow;
+      } finally {
+        _takeWaits = null;
+      }
+    }
+    await _incoming.take(file, target, link, onProgress);
+  }
+
+  /// See [BridgeClient.declineFile].
+  void declineFile(int file) => _incoming.decline(file, _link);
+
+  /// See [BridgeClient.stopTaking].
+  void stopTaking() {
+    if (_takeWaits case final waits?) return _stop(waits);
+    _incoming.stop();
+  }
+
+  static void _stop(Completer<void> waits) {
+    if (!waits.isCompleted) waits.complete();
+  }
+
+  /// The link, unless Android may have cut it without a word.
+  Link? get _provenLink => _hiddenSince != null || _probe || _proving ? null : _link;
+
+  /// Android cuts the network while one of its own screens covers the app: the link after that, null when it does not come
+  /// back soon. Throws [BridgeFailure.stopped] once [stopped] completes.
+  Future<Link?> _linkBack(Completer<void> stopped) async {
+    final started = Stopwatch()..start();
+    while (_provenLink == null && !_over && !stopped.isCompleted) {
+      final left = _linkTime - started.elapsed;
+      if (left <= Duration.zero) return null;
+      await Future.any([_change.future, stopped.future]).timeout(left, onTimeout: () {});
+    }
+    if (stopped.isCompleted) throw BridgeFailure.stopped;
+    return _provenLink;
+  }
+
   /// The app went to the background or came back.
   void setVisible({required bool visible}) {
     _hiddenSince = visible ? null : _clock();
@@ -302,6 +411,8 @@ class PhoneSession {
     _pending = [];
     _settling = [];
     _upload = null;
+    _outgoing.clear();
+    _incoming.end();
     _secret = '';
     _olderSecret = null;
     final link = _link;
@@ -344,6 +455,11 @@ class PhoneSession {
 
   /// The computer has [bytes] of the attachment of request [request].
   void _received(int request, int bytes) {
+    if (_outgoing.request == request) {
+      _outgoing.received(bytes);
+      _asked(request)?.onProgress?.call(bytes);
+      return;
+    }
     final upload = _upload;
     if (upload == null || upload.id != request) return;
     upload.received = min(bytes, upload.sent);
@@ -356,6 +472,7 @@ class PhoneSession {
   /// Takes a request out that has its answer now; null when it had one.
   _Pending? _answered(int request) {
     if (_upload?.id == request) _upload = null;
+    if (_outgoing.request == request) _outgoing.clear();
     final index = _pending.indexWhere((pending) => pending.id == request);
     return index < 0 ? null : _pending.removeAt(index);
   }
@@ -427,10 +544,15 @@ class PhoneSession {
     Duration? mustAnswerBy;
     while (true) {
       if (_over) return EndReason.linkLost;
-      if (_hiddenSince case final since? when _clock() - since >= hiddenLimit) return null;
+      // A file on its way goes on, as long as Android lets it.
+      final transfers = _outgoing.isMoving || _incoming.isMoving;
+      if (_hiddenSince case final since? when !transfers && _clock() - since >= hiddenLimit) return null;
       final probe = _probe;
       _probe = false;
-      if (probe) mustAnswerBy = _clock() + proofTime;
+      if (probe) {
+        mustAnswerBy = _clock() + proofTime;
+        _proving = true;
+      }
       if (probe || _clock() - pinged >= _pingEvery) {
         _ping();
         pinged = _clock();
@@ -442,11 +564,20 @@ class PhoneSession {
           if (now - heard > _silenceLimit || (mustAnswerBy != null && now >= mustAnswerBy)) return null;
           continue;
         }
-        final frame = await link.receive(_frameTime);
+        final incoming = await link.receiveAny(_frameTime);
         if (_over) return EndReason.linkLost;
         heard = _clock();
         mustAnswerBy = null;
-        if (_take(frame) case final reason?) return reason;
+        if (_proving) {
+          _proving = false;
+          _changed();
+        }
+        switch (incoming) {
+          case IncomingPiece(:final file, :final bytes):
+            _incoming.piece(file, bytes);
+          case IncomingFrame(:final json):
+            if (_take(json) case final reason?) return reason;
+        }
       } on LinkBroken {
         return null;
       } catch (_) {
@@ -499,6 +630,13 @@ class PhoneSession {
         _tellStatus(_Status(frame));
       case 'received':
         _received(frame['request'], frame['bytes']);
+      case 'fileAccepted':
+        final int request = frame['request'];
+        if (_outgoing.request == request) _outgoing.accepted();
+      case 'fileOffer':
+        _incoming.offered(frame['file'], frame['name'], frame['size']);
+      case 'fileWithdrawn':
+        _incoming.withdrawn(frame['file'], failureFrom(frame['message']));
       case 'ended':
         return _endReason(_keyOf(frame));
       case 'pong':
@@ -532,15 +670,24 @@ class PhoneSession {
     link.destroy();
     if (_over) return;
     _link = null;
+    _proving = false;
     final reads = _pending.where((pending) => pending.reads).toList();
     _pending = _pending.where((pending) => !pending.reads).toList();
-    final uploading = _upload?.id;
+    final uploading = _upload?.id, sending = _outgoing.request;
     _upload = null;
+    _outgoing.clear();
     _events.add(const LinkChanged(reconnecting: true));
+    _incoming.linkDropped();
     _onLink(this);
     for (final read in reads) {
       // The message of an attachment was not sent yet.
-      read.asked?.fail(read.id == uploading ? notArrived : BridgeFailure.unexpected);
+      read.asked?.fail(
+        read.id == uploading
+            ? notArrived
+            : read.id == sending
+            ? fileBroken
+            : BridgeFailure.unexpected,
+      );
     }
   }
 
@@ -646,7 +793,9 @@ class PhoneSession {
     }
     _tellStatus(connected.status);
     _events.add(const LinkChanged(reconnecting: false));
+    _incoming.resumed(connected.fileOffer, link);
     _onLink(this);
+    _changed();
     // Proves that the new secret arrived: the old one counts no more.
     _ping();
   }

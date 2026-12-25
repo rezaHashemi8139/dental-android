@@ -69,8 +69,8 @@ void main() {
     final started = Stopwatch()..start();
     final addresses = [
       await saying('HTTP/1.1 200 OK\r\n\r\n'.codeUnits),
-      await saying([0, 0, 0, 6, ...'DMOB'.codeUnits, 2, 0]),
-      await saying([0, 0, 0, 6, ...'DMOB'.codeUnits, 2, 9]),
+      await saying([0, 0, 0, 6, ...'DMOB'.codeUnits, bridgeVersion, 0]),
+      await saying([0, 0, 0, 6, ...'DMOB'.codeUnits, bridgeVersion, 9]),
       // Silent, so it takes the whole time of a handshake.
       await saying([0, 0]),
     ];
@@ -130,8 +130,8 @@ void main() {
 
   test('which side is older', () async {
     final older = await start(), newer = await start();
-    older.version = 1;
-    newer.version = 3;
+    older.version = bridgeVersion - 1;
+    newer.version = bridgeVersion + 1;
     Future<OtherVersion?> of(List<TestComputer> some) async =>
         (await computers.askAll([for (final computer in some) computer.at])).otherVersion;
     expect(await of([older]), OtherVersion.computerOlder);

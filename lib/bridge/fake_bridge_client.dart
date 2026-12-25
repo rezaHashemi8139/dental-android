@@ -365,6 +365,67 @@ class FakeBridgeClient implements BridgeClient {
     _send(MediaAccessChanged(_media));
   }
 
+  int _offers = 0;
+
+  /// The computer offers a file.
+  void playFile({String name = 'radiography.jpg', int size = 3 * 1024 * 1024}) =>
+      _send(FileOffered(++_offers, name: name, size: size));
+
+  /// Completed when the colleague stops the file on its way, by its direction.
+  Completer<void>? _stopSending;
+  Completer<void>? _stopTaking;
+  static const _filePiece = 256 * 1024;
+
+  /// Moves [size] bytes, a piece per [step].
+  Future<void> _move(int size, Completer<void> stop, Future<void> Function(int length) piece) async {
+    for (var done = 0; done < size; done += _filePiece) {
+      await Future<void>.delayed(step);
+      if (stop.isCompleted) throw BridgeFailure.stopped;
+      await piece(min(_filePiece, size - done));
+    }
+  }
+
+  @override
+  Future<void> sendFile(
+    String name,
+    int size,
+    FileReader content, {
+    void Function()? onAccepted,
+    void Function(int bytes)? onProgress,
+  }) async {
+    final stop = _stopSending = Completer();
+    await Future<void>.delayed(step);
+    if (stop.isCompleted) throw BridgeFailure.stopped;
+    onAccepted?.call();
+    var sent = 0;
+    await _move(size, stop, (length) async => onProgress?.call(sent += (await content.read(length)).length));
+  }
+
+  @override
+  Future<void> stopSending() async => _stopSending?.complete();
+
+  @override
+  Future<void> takeFile(int file, FileWriter target, {void Function(int bytes)? onProgress}) async {
+    final stop = _stopTaking = Completer();
+    var written = 0;
+    try {
+      await _move(3 * 1024 * 1024, stop, (length) async {
+        await target.write(Uint8List(length));
+        onProgress?.call(written += length);
+      });
+      await target.finish();
+    } catch (_) {
+      await target.discard();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> declineFile(int file) async {}
+
+  @override
+  Future<void> stopTaking() async => _stopTaking?.complete();
+
   void _send(SessionEvent event) => _events?.add(event);
 
   /// The conversation on the phone as the computer sends it.

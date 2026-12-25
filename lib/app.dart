@@ -15,6 +15,7 @@ import 'screens/connecting_screen.dart';
 import 'screens/qr_list_screen.dart';
 import 'screens/scanner_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/file_panel.dart';
 import 'widgets/test_build_bar.dart';
 
 /// Persian only, right to left (v1). One screen at a time, chosen by the controller: no page stack, so nothing
@@ -54,9 +55,10 @@ class _DentalAppState extends State<DentalApp> {
     darkTheme: buildTheme(Brightness.dark),
     builder: (context, child) => _withBar(context, child!),
     home: ListenableBuilder(
-      listenable: _controller,
+      listenable: Listenable.merge([_controller, _controller.files]),
       builder: (context, _) => PopScope(
         canPop: switch (_controller.screen) {
+          _ when _controller.files.offer != null => false,
           AppScreen.connect || AppScreen.connecting => true,
           AppScreen.assistant => _controller.leaving == null && !_controller.picking && !_controller.settingsOpen,
           _ => false,
@@ -64,7 +66,7 @@ class _DentalAppState extends State<DentalApp> {
         onPopInvokedWithResult: (popped, _) {
           if (!popped) _back();
         },
-        child: _screen(),
+        child: FileLayer(files: _controller.files, hostname: _controller.session?.hostname, child: _screen()),
       ),
     ),
   );
@@ -92,6 +94,8 @@ class _DentalAppState extends State<DentalApp> {
   }
 
   void _back() => switch (_controller.screen) {
+    // The question needs an answer of its own: a file is not refused by accident.
+    _ when _controller.files.offer != null => null,
     AppScreen.qrList => _controller.backToConnect(),
     AppScreen.cameraDenied => _controller.openQrList(),
     AppScreen.scanner => _controller.cancelScan(),
