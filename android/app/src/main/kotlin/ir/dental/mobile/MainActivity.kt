@@ -11,6 +11,7 @@ import ir.dental.mobile.media.empty
 class MainActivity : FlutterActivity() {
     private var media: PhoneMedia? = null
     private var files: PhoneFiles? = null
+    private var keys: PhoneKeys? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // FR-29h: no screenshots and no app-switcher preview of the conversation. Set for the whole app so no
@@ -25,11 +26,14 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         media = PhoneMedia(this, flutterEngine.dartExecutor.binaryMessenger)
         files = PhoneFiles(this, flutterEngine.dartExecutor.binaryMessenger)
+        keys = PhoneKeys(this, flutterEngine.dartExecutor.binaryMessenger)
     }
 
     override fun onDestroy() {
         // The connection ends with the app: an unfinished file goes too.
         files?.closeAll()
+        // What is being written is still finished.
+        keys?.close()
         super.onDestroy()
     }
 

@@ -7,7 +7,9 @@ import 'package:cryptography/cryptography.dart' show SimpleKeyPair;
 import 'package:cryptography/dart.dart';
 import 'package:dental_mobile/bridge/link/computers.dart';
 import 'package:dental_mobile/bridge/link/crypto.dart';
+import 'package:dental_mobile/bridge/link/known_computers.dart';
 import 'package:dental_mobile/bridge/link/link.dart';
+import 'package:dental_mobile/platform/phone_keys.dart';
 
 /// Who is logged in on a [TestComputer], with invented keys and people.
 class TestCertificate {
@@ -18,6 +20,7 @@ class TestCertificate {
     this.issued = 0,
     this.secret = 5,
     this.signer = 42,
+    this.user = 10,
   });
 
   final String username;
@@ -28,6 +31,9 @@ class TestCertificate {
   /// Each byte of the colleague's key, and of the server's.
   final int secret;
   final int signer;
+
+  /// Each byte of the colleague's id.
+  final int user;
 }
 
 Uint8List _field(int number, List<int> value) {
@@ -51,7 +57,7 @@ Future<Uint8List> signedCertificate(TestCertificate of) async {
   final certificate = concat([
     _field(1, List.filled(16, 7)),
     _field(2, List.filled(16, 1)),
-    _field(3, List.filled(16, 10)),
+    _field(3, List.filled(16, of.user)),
     _field(4, utf8.encode(of.fullName)),
     _field(5, (await KeyPair.fromSecret(List.filled(32, of.secret))).public),
     if (of.issued != 0) _field(6, _time(of.issued)),
@@ -70,9 +76,30 @@ Future<SimpleKeyPair> _signingKey(int signer) => DartEd25519().newKeyPairFromSee
 /// The public key of the tests' server.
 Future<List<int>> testServerKey() async => (await (await _signingKey(42)).extractPublicKey()).bytes;
 
+/// What a phone keeps, in memory.
+class MemoryKeys implements PhoneKeys {
+  Uint8List? kept;
+
+  /// The phone's keystore fails.
+  bool broken = false;
+
+  @override
+  Future<Uint8List?> read() async => broken ? throw StateError('broken') : kept;
+
+  @override
+  Future<void> write(Uint8List bytes) async => broken ? throw StateError('broken') : kept = bytes;
+
+  @override
+  Future<String> device() async => 'Test Phone';
+}
+
 /// The network of a test: it opens loopback, and its certificates are valid at 1000.
-Future<Computers> testComputers() async =>
-    Computers(key: await testServerKey(), mayOpen: (address) => address.isLoopback, now: () => 1000);
+Future<Computers> testComputers([PhoneKeys? keys]) async => Computers(
+  key: await testServerKey(),
+  mayOpen: (address) => address.isLoopback,
+  now: () => 1000,
+  known: KnownComputers(keys ?? MemoryKeys()),
+);
 
 /// A clinic's computer on loopback: the other side of the handshake. crypto_test.dart checks the keys of both sides against
 /// the desktop's own vectors.
@@ -173,7 +200,8 @@ class Desk {
 
   void sendText(String text) => _frames.write(_sealing.seal(utf8.encode(text)));
 
-  void sendPiece(int file, List<int> bytes) => _frames.write(_sealing.seal(pieceFrame(file, Uint8List.fromList(bytes))));
+  void sendPiece(int file, List<int> bytes) =>
+      _frames.write(_sealing.seal(pieceFrame(file, Uint8List.fromList(bytes))));
 
   Future<Uint8List> _next() async => _opening.open(await _frames.read(maxFrame, const Duration(seconds: 5)));
 

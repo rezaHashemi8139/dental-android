@@ -61,8 +61,8 @@ void main() {
     final ee = await phone.agree(computerEphemeral);
     final es = await phone.agree(await publicOf(5));
     final keys = await linkKeys(ee, es, phone.public, computerEphemeral, ascii.encode('certificate'));
-    expect(hex(keys.toComputer), '62db610d827677fdf0d6f17ea281517ad21dfa52ca759bb7933292a01e08c2a6');
-    expect(hex(keys.toPhone), 'e3ff66b15690ddc4a407e01129caf81506a139d5d1aa81750780b86595d6e538');
+    expect(hex(keys.toComputer), '5ccf9b9b101bad52a7faab238e47d37cd0d02421972a96d59fbf2bb594ae5250');
+    expect(hex(keys.toPhone), '0135913f04a171e31ac9fbdf9a9f79c187a30f0fc43df3c1ee2038d66b472208');
   });
 
   test('sealed frames', () {

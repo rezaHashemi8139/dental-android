@@ -185,7 +185,13 @@ void main() {
       final last = await start(const TestCertificate(username: 'User10', issued: 900, secret: 8));
       final login = computers.login([last.at, first.at], ' uSER10 ', 'secret');
       final desk = await last.next();
-      expect(await desk.receive(), {'type': 'login', 'username': 'User10', 'password': 'secret'});
+      expect(await desk.receive(), {
+        'type': 'login',
+        'username': 'User10',
+        'password': 'secret',
+        'device': 'Test Phone',
+        'key': null,
+      });
       expect(await (await first.next()).isLeft(), isTrue);
       desk.send({'type': 'connected'});
       final loggedIn = (await login).loggedIn!;
@@ -259,6 +265,7 @@ void main() {
     late QrScanner scanner;
     late List<QrCloseReason?> closings;
     late String id, code;
+    final key = 'c3' * 32;
     setUp(() async {
       computer = await start();
       closings = [];
@@ -266,6 +273,7 @@ void main() {
       addTearDown(scanner.close);
       final found = await computers.askAll([computer.at]);
       id = found.computers.single.certificate.fingerprint;
+      await computers.known.remember(found.computers.single.certificate, key);
       found.close();
       await computer.next();
       code = 'DQR1.${'0' * 32}.$id';
@@ -279,7 +287,7 @@ void main() {
     Future<Desk> show() async {
       final asked = scanner.request([computer.at], id);
       final desk = await computer.next();
-      expect(await desk.receive(), {'type': 'qrRequest'});
+      expect(await desk.receive(), {'type': 'qrRequest', 'key': key});
       desk.send({'type': 'qrShown'});
       await asked;
       return desk;

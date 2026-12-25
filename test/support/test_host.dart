@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:dental_mobile/bridge/assistant_models.dart';
 import 'package:dental_mobile/bridge/bridge_client.dart';
 import 'package:dental_mobile/bridge/link/computers.dart';
+import 'package:dental_mobile/bridge/link/known_computers.dart';
 import 'package:dental_mobile/bridge/link/phone_session.dart';
 import 'package:dental_mobile/platform/elapsed_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,8 +23,11 @@ final Object skipWithoutHost = _control == null ? "needs the desktop's phone_tes
 const password = 'Passw0rd-user10';
 
 /// The network of the host: its server key is the tests' own, and it listens on loopback only.
-Future<Computers> hostComputers({List<int>? key}) async =>
-    Computers(key: key ?? await testServerKey(), mayOpen: (address) => address.isLoopback);
+Future<Computers> hostComputers({List<int>? key}) async => Computers(
+  key: key ?? await testServerKey(),
+  mayOpen: (address) => address.isLoopback,
+  known: KnownComputers(MemoryKeys()),
+);
 
 Future<String> _tell(String command) async {
   final link = await Socket.connect('127.0.0.1', _control!);

@@ -185,6 +185,18 @@ void main() {
     await app.close(tester);
   });
 
+  testWidgets('a computer that does not know the phone asks for the password first', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    expect(find.text(fa.mobileConnectKept), findsOneWidget);
+    await _tap(app, tester, find.byKey(const Key('qrLogin')));
+    await _tap(app, tester, find.text('RECEPTION-WORKSTATION-02'));
+    expect(app.controller.screen, AppScreen.connect);
+    expect(find.text(fa.mobileConnectLoginFirst), findsOneWidget);
+    expect(find.byKey(const Key('password')), findsOneWidget);
+    await app.close(tester);
+  });
+
   testWidgets('the scanner names the computer, refuses another code, then connects', (tester) async {
     final app = TestApp();
     await app.pump(tester);

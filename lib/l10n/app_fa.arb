@@ -1526,9 +1526,13 @@
   "@mobileConnectHidePassword": {
     "description": "mobile.connect.hidePassword"
   },
-  "mobileConnectLoginAgain": "چیزی روی گوشی ذخیره نمی‌شود؛ اگر برنامه بسته شود، دوباره وارد شوید.",
-  "@mobileConnectLoginAgain": {
-    "description": "mobile.connect.loginAgain"
+  "mobileConnectKept": "گفت‌وگوها و رمز عبور روی گوشی ذخیره نمی‌شوند. فقط کلیدی که کامپیوتر به این گوشی می‌دهد، رمزشده روی آن می‌ماند.",
+  "@mobileConnectKept": {
+    "description": "mobile.connect.kept"
+  },
+  "mobileConnectLoginFirst": "این کامپیوتر هنوز این گوشی را نمی‌شناسد. یک بار با نام کاربری و رمز عبور وارد شوید؛ دفعه‌های بعد می‌توانید کد QR بگیرید.",
+  "@mobileConnectLoginFirst": {
+    "description": "mobile.connect.loginFirst"
   },
   "mobileConnectOr": "یا",
   "@mobileConnectOr": {

@@ -11,10 +11,14 @@ final _signatureContext = ascii.encode('dental/peer-certificate/v1');
 
 const _invalid = LinkRefused('invalid certificate');
 
+/// A UUID.
+const _idLength = 16;
+
 /// Who is logged in on a computer, signed by the server.
 class PeerCertificate {
   const PeerCertificate({
     required this.publicKey,
+    this.account,
     this.fullName = '',
     this.username = '',
     this.issuedAt = 0,
@@ -23,6 +27,10 @@ class PeerCertificate {
 
   /// The colleague's X25519 key on that computer, 32 bytes.
   final Uint8List publicKey;
+
+  /// Stands for this colleague on this installation of the clinic, whatever the key of the current login is; null when the
+  /// certificate does not say.
+  final String? account;
   final String fullName;
 
   /// The login name as stored; empty in certificates from before the field existed.
@@ -62,10 +70,14 @@ Future<PeerCertificate> openCertificate(List<int> serverKey, Uint8List signed) a
   if (!await verifySignature(serverKey, concat([_signatureContext, certificate]), signature)) throw _invalid;
 
   var publicKey = Uint8List(0);
+  // The clinic, the installation and the user.
+  final ids = List.filled(3, Uint8List(0));
   var fullName = '', username = '';
   var issuedAt = 0, expiresAt = 0;
   _readFields(certificate, (field, value) {
     switch (field) {
+      case 1 || 2 || 3:
+        ids[field - 1] = _bytes(value);
       case 4:
         fullName = _text(value);
       case 5:
@@ -81,6 +93,7 @@ Future<PeerCertificate> openCertificate(List<int> serverKey, Uint8List signed) a
   if (publicKey.length != keyLength) throw _invalid;
   return PeerCertificate(
     publicKey: publicKey,
+    account: ids.every((id) => id.length == _idLength) ? ids.map(hex).join('.') : null,
     fullName: fullName,
     username: username,
     issuedAt: issuedAt,

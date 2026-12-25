@@ -185,10 +185,10 @@ class FakeBridgeClient implements BridgeClient {
   static const busyComputer = 'pc-3';
 
   late final computers = [
-    Computer(id: 'pc-1', fullName: people.colleague1, hostname: 'DESKTOP-7F3K2QJ'),
-    Computer(id: staleComputer, fullName: people.colleague1, hostname: 'DESKTOP-M2R8XKD'),
-    Computer(id: busyComputer, fullName: people.colleague2, hostname: 'DESKTOP-4HN0QWE'),
-    Computer(id: 'pc-4', fullName: people.colleague3, hostname: 'RECEPTION-WORKSTATION-02'),
+    Computer(id: 'pc-1', fullName: people.colleague1, hostname: 'DESKTOP-7F3K2QJ', known: true),
+    Computer(id: staleComputer, fullName: people.colleague1, hostname: 'DESKTOP-M2R8XKD', known: true),
+    Computer(id: busyComputer, fullName: people.colleague2, hostname: 'DESKTOP-4HN0QWE', known: true),
+    Computer(id: 'pc-4', fullName: people.colleague3, hostname: 'RECEPTION-WORKSTATION-02', known: false),
   ];
 
   late final _patient = PatientView(
@@ -501,6 +501,7 @@ class FakeBridgeClient implements BridgeClient {
   Future<QrRequestOutcome> requestQr(String computerId) async {
     await Future<void>.delayed(step);
     if (computerId == busyComputer) return QrRequestOutcome.busy;
+    if (!computers.firstWhere((computer) => computer.id == computerId).known) return QrRequestOutcome.loginFirst;
     if (computerId == staleComputer) {
       _listed = [
         for (final computer in _listed)

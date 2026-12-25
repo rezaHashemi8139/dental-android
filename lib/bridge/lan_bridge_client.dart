@@ -104,7 +104,7 @@ class LanBridgeClient implements BridgeClient {
     final search = _search;
     try {
       final found = await _computers.askAll(_computers.usable(addresses));
-      final state = _discoveryOf(found);
+      final state = await _discoveryOf(found);
       found.close();
       if (search != _search || _loggingIn || _same(state, _shown)) return;
       _shown = state;
@@ -123,18 +123,23 @@ class LanBridgeClient implements BridgeClient {
     if (a.computers.length != b.computers.length) return false;
     for (final (index, computer) in a.computers.indexed) {
       final other = b.computers[index];
-      if ((computer.id, computer.fullName, computer.hostname) != (other.id, other.fullName, other.hostname)) {
-        return false;
-      }
+      if (computer.id != other.id || computer.known != other.known) return false;
+      if ((computer.fullName, computer.hostname) != (other.fullName, other.hostname)) return false;
     }
     return true;
   }
 
   /// Names come from the certificate, except the computer's own name (MC-7).
-  static Discovery _discoveryOf(Found found) => switch (found) {
+  Future<Discovery> _discoveryOf(Found found) async => switch (found) {
     Found(computers: [_, ...]) => Discovery(DiscoveryStatus.found, [
       for (final OpenComputer(:certificate, :hostname, :mobileAllowed) in found.computers)
-        if (mobileAllowed) Computer(id: certificate.fingerprint, fullName: certificate.fullName, hostname: hostname),
+        if (mobileAllowed)
+          Computer(
+            id: certificate.fingerprint,
+            fullName: certificate.fullName,
+            hostname: hostname,
+            known: await _computers.known.keyFor(certificate) != null,
+          ),
     ]),
     Found(:final otherVersion?) => Discovery.otherVersion(otherVersion),
     Found(noAccount: true) => const Discovery(DiscoveryStatus.noAccount),
@@ -359,6 +364,10 @@ class LanBridgeClient implements BridgeClient {
       switch (reason) {
         case NoCode.busy:
           return QrRequestOutcome.busy;
+        case NoCode.unknownPhone:
+          // The list learns it first, so the next tap does not ask that computer again.
+          await _check();
+          return QrRequestOutcome.loginFirst;
         case NoCode.unavailable:
           // The list without it comes first: the screen says it was refreshed (FR-10).
           await _check();

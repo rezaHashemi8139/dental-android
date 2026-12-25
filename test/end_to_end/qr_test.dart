@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dental_mobile/bridge/bridge_client.dart' show QrCloseReason;
+import 'package:dental_mobile/bridge/link/computers.dart';
 import 'package:dental_mobile/bridge/link/qr.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,15 +10,30 @@ import '../support/test_host.dart';
 /// A scanner with what it was told of closed codes.
 class Phone {
   static Future<Phone> start() async {
-    final phone = Phone._();
-    phone.scanner = QrScanner(await hostComputers(), onClosed: phone._closed.add);
+    final phone = Phone._(await hostComputers());
     addTearDown(phone.scanner.close);
     return phone;
   }
 
-  Phone._();
+  Phone._(this._computers);
 
-  late final QrScanner scanner;
+  final Computers _computers;
+  late final scanner = QrScanner(_computers, onClosed: _closed.add);
+
+  /// The colleague logs in with the password and disconnects: [desk] knows this phone from then on.
+  Future<void> meet(HostComputer desk) async {
+    final loggedIn = (await _computers.login([desk.at], 'user10', password)).loggedIn!;
+    expect(await _computers.known.keyFor(loggedIn.computer.certificate), isNotNull);
+    await loggedIn.computer.link.closeAfter(const {'id': 0, 'type': 'disconnect'});
+  }
+
+  /// Asks with this key from now on, whatever [desk] gave.
+  Future<void> pretend(HostComputer desk, String key) async {
+    final found = await _computers.askAll([desk.at]);
+    await _computers.known.remember(found.computers.single.certificate, key);
+    found.close();
+  }
+
   final _closed = StreamController<QrCloseReason?>();
   late final _closings = StreamIterator(_closed.stream);
 
@@ -50,9 +66,34 @@ void main() => group('against the desktop', _tests, skip: skipWithoutHost);
 
 /// AC-10 to AC-17, AC-64.
 void _tests() {
+  test('only a phone that logged in before gets a code', () async {
+    final desk = await HostComputer.start();
+    final phone = await Phone.start(), stranger = await Phone.start();
+    expect(await phone.request(desk), NoCode.unknownPhone);
+    // A made-up key shows nothing, however often, and does not use up the codes of the phone it knows.
+    for (var again = 0; again < 4; again++) {
+      await stranger.pretend(desk, 'ab' * 32);
+      expect(await stranger.request(desk), NoCode.unknownPhone);
+      expect(await desk.code, isEmpty);
+    }
+    await phone.meet(desk);
+    expect(await phone.request(desk), isNull);
+    expect(await phone.submit(await desk.code), 'connected');
+
+    // The computer deleted its phones.
+    await desk.screenCloses();
+    await desk.tell('forget');
+    expect(await phone.request(desk), NoCode.unknownPhone);
+    expect(await desk.code, isEmpty);
+    await phone.meet(desk);
+    expect(await phone.request(desk), isNull);
+  });
+
   test('a scanned code connects once', () async {
     final desk = await HostComputer.start();
     final phone = await Phone.start(), other = await Phone.start();
+    await phone.meet(desk);
+    await other.meet(desk);
     expect(await phone.request(desk), isNull);
     final code = await desk.code;
 
@@ -79,6 +120,8 @@ void _tests() {
   test('a code of another computer is not sent', () async {
     final asked = await HostComputer.start(), other = await HostComputer.start();
     final phone = await Phone.start(), others = await Phone.start();
+    await phone.meet(asked);
+    await others.meet(other);
     await phone.request(asked);
     await others.request(other);
     final code = await asked.code;
@@ -101,6 +144,7 @@ void _tests() {
     // «انصراف»; then nobody gets a code for a minute.
     final phone = await Phone.start();
     var desk = await HostComputer.start();
+    await phone.meet(desk);
     await phone.request(desk);
     final code = await desk.code;
     await desk.tell('cancel');
@@ -110,6 +154,7 @@ void _tests() {
 
     // Locked while it shows, then asked again.
     desk = await HostComputer.start();
+    await phone.meet(desk);
     await phone.request(desk);
     await desk.tell('lock');
     expect(await phone.closing(), QrCloseReason.expired);
@@ -117,6 +162,7 @@ void _tests() {
 
     // `mobile.use` was taken away since it was listed.
     desk = await HostComputer.start();
+    await phone.meet(desk);
     await desk.tell('role');
     expect(await phone.request(desk), NoCode.unavailable);
     expect(await desk.code, isEmpty);
@@ -125,6 +171,7 @@ void _tests() {
   test('a wrong secret burns the code', () async {
     final desk = await HostComputer.start();
     final phone = await Phone.start();
+    await phone.meet(desk);
     await phone.request(desk);
     expect(await phone.submit('DQR1.${'0' * 32}.${desk.id}'), 'expired');
     await desk.screenCloses();
@@ -142,6 +189,7 @@ void _tests() {
     final desk = await HostComputer.start();
     final network = await Network.to(desk);
     final phone = await Phone.start();
+    await phone.meet(desk);
     await phone.scanner.request([network.at], desk.id);
     expect(await desk.code, isNotEmpty);
     network.cut();
@@ -152,6 +200,7 @@ void _tests() {
   test('a code expires after 2 minutes', () async {
     final desk = await HostComputer.start();
     final phone = await Phone.start();
+    await phone.meet(desk);
     final started = Stopwatch()..start();
     await phone.request(desk);
     expect(await phone.closing(const Duration(seconds: 140)), QrCloseReason.expired);

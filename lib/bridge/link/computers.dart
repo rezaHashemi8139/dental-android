@@ -5,6 +5,7 @@ import 'dart:io';
 
 import '../bridge_client.dart' show OtherVersion, Refused, RefusalReason;
 import 'certificate.dart';
+import 'known_computers.dart';
 import 'link.dart';
 import 'link_error.dart';
 import 'server_key.dart';
@@ -80,12 +81,16 @@ typedef LoginAnswer = ({LoggedIn? loggedIn, Refused? refused});
 
 class Computers {
   /// The arguments are for the tests, whose computers have their own server key and listen on loopback.
-  Computers({List<int>? key, this.mayOpen = isLocal, int Function()? now})
+  Computers({List<int>? key, this.mayOpen = isLocal, int Function()? now, KnownComputers? known})
     : _key = key ?? serverKey(),
+      known = known ?? KnownComputers(),
       _now = now ?? _unixNow;
 
   final List<int> _key;
   final bool Function(InternetAddress address) mayOpen;
+
+  /// Those that may be asked for a QR code.
+  final KnownComputers known;
 
   /// Unix seconds, for the certificate's expiry.
   final int Function() _now;
@@ -180,7 +185,7 @@ class Computers {
   }
 
   /// Method a: the password goes only to the computer whose certificate names this account; with two, to the one that
-  /// logged in last (FR-5).
+  /// logged in last (FR-5). It answers with the key this phone asks for a QR code with from now on, in place of the one it has.
   Future<LoginAnswer> login(List<Address> addresses, String username, String password) async {
     final found = await askAll(addresses);
     OpenComputer? chosen;
@@ -194,10 +199,19 @@ class Computers {
     }
     if (chosen == null) return (loggedIn: null, refused: _nobody(found));
     try {
-      // Exactly the username the server signed.
-      chosen.link.send({'type': 'login', 'username': chosen.certificate.username, 'password': password});
+      chosen.link.send({
+        'type': 'login',
+        // Exactly the username the server signed.
+        'username': chosen.certificate.username,
+        'password': password,
+        'device': await known.deviceName(),
+        'key': await known.keyFor(chosen.certificate),
+      });
       final answer = await chosen.link.receive(_loginTime);
       if (answer['type'] == 'connected') {
+        if (answer.remove('phoneKey') case final String key when isPhoneKey(key)) {
+          unawaited(known.remember(chosen.certificate, key));
+        }
         final loggedIn = (computer: chosen, connected: answer);
         chosen = null;
         return (loggedIn: loggedIn, refused: null);

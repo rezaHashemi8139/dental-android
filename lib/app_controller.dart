@@ -92,6 +92,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   Refused? refusal;
   EndReason? endReason;
 
+  /// «ورود با کد QR» was tapped, but the computer does not know this phone yet: the password comes first.
+  bool loginFirst = false;
+
   /// Kept in memory after a refused login (FR-3), forgotten on wipe.
   String username = '';
 
@@ -199,6 +202,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     signingIn = true;
     refusal = null;
     endReason = null;
+    loginFirst = false;
     notifyListeners();
     ConnectOutcome outcome;
     try {
@@ -222,19 +226,32 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  /// Whether a QR code is a way in now: some computer here knows this phone.
+  bool get mayUseQr => discovery.computers.any((computer) => computer.known);
+
   /// «ورود با کد QR»: with exactly one computer, straight to its code (AC-11); otherwise the list.
   Future<void> startQr() async {
-    if (signingIn) return;
+    if (signingIn || requestingQr) return;
+    if (discovery.computers.isNotEmpty && !mayUseQr) return _askPassword();
     if (discovery.computers.length == 1) return pickComputer(discovery.computers.single);
     openQrList();
   }
 
   void openQrList() {
+    loginFirst = false;
     endReason = null;
     refusal = null;
     qrMessage = null;
     screen = AppScreen.qrList;
     notifyListeners();
+  }
+
+  /// The computer shows no code to a phone it does not know: back to the username and password, which say why.
+  void _askPassword() {
+    loginFirst = true;
+    endReason = null;
+    refusal = null;
+    backToConnect();
   }
 
   void backToConnect() {
@@ -251,7 +268,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
   /// Asks [computer] for a code, after the camera permission, so no code shows for nothing (FR-11, AC-16).
   Future<void> pickComputer(Computer computer) async {
     if (requestingQr || signingIn || session != null) return;
+    if (!computer.known) return _askPassword();
     requestingQr = true;
+    loginFirst = false;
     qrMessage = null;
     endReason = null;
     refusal = null;
@@ -293,10 +312,11 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       screen = AppScreen.scanner;
       return;
     }
+    if (outcome == QrRequestOutcome.loginFirst) return _askPassword();
     screen = AppScreen.qrList;
     qrMessage = switch (outcome) {
       QrRequestOutcome.busy => QrListMessage.busy,
-      QrRequestOutcome.unavailable || QrRequestOutcome.shown => QrListMessage.stale,
+      QrRequestOutcome.unavailable || QrRequestOutcome.loginFirst || QrRequestOutcome.shown => QrListMessage.stale,
     };
   }
 
@@ -367,6 +387,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     turnError = null;
     refusal = null;
     endReason = null;
+    loginFirst = false;
     qrComputer = null;
     username = '';
     screen = AppScreen.assistant;

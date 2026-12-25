@@ -93,9 +93,13 @@ class _ConnectScreenState extends State<ConnectScreen> {
                   _EndReasonLine(reason: reason),
                   const SizedBox(height: 16),
                 ],
+                if (controller.loginFirst) ...[
+                  AlertBox(tone: AlertTone.info, icon: Icons.info_outline, title: l.mobileConnectLoginFirst),
+                  const SizedBox(height: 16),
+                ],
                 ..._discoveryLine(context),
                 if (controller.refusal case final refusal? when _showsRefusal(refusal)) ...[
-                  _RefusalBox(refusal: refusal, qrLogin: widget.qrLogin),
+                  _RefusalBox(refusal: refusal, qrLogin: widget.qrLogin && controller.mayUseQr),
                   const SizedBox(height: 14),
                 ],
                 Text(l.authFieldsUsername, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
@@ -167,7 +171,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
                 if (widget.qrLogin) ..._qrLogin(context, enabled: !busy && !blocked),
                 const SizedBox(height: 20),
                 for (final (icon, text) in [
-                  (Icons.info_outline, l.mobileConnectLoginAgain),
+                  (Icons.info_outline, l.mobileConnectKept),
                   (Icons.lock_outline, l.mobileConnectFooter),
                 ])
                   Padding(
@@ -307,6 +311,8 @@ class _RefusalBox extends StatelessWidget {
   const _RefusalBox({required this.refusal, required this.qrLogin});
 
   final Refused refusal;
+
+  /// Whether a QR code is another way in.
   final bool qrLogin;
 
   static const minutesPerHour = 60;

@@ -10,8 +10,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/support.dart';
 
-const _computer = Computer(id: 'pc-1', fullName: 'Colleague', hostname: 'PC-1');
-const _other = Computer(id: 'pc-2', fullName: 'Other', hostname: 'PC-2');
+const _computer = Computer(id: 'pc-1', fullName: 'Colleague', hostname: 'PC-1', known: true);
+const _other = Computer(id: 'pc-2', fullName: 'Other', hostname: 'PC-2', known: false);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -142,6 +142,31 @@ void main() {
       found([_computer, _other]);
       await controller.startQr();
       expect(controller.screen, AppScreen.qrList);
+    });
+
+    test('a computer that does not know the phone gets the password first', () async {
+      found([_other]);
+      expect(controller.mayUseQr, isFalse);
+      await controller.startQr();
+      expect((controller.screen, controller.loginFirst), (AppScreen.connect, true));
+      // From the list too, and nobody was asked for anything.
+      found([_computer, _other]);
+      await controller.startQr();
+      expect((controller.screen, controller.loginFirst), (AppScreen.qrList, false));
+      await controller.pickComputer(_other);
+      expect((controller.screen, controller.loginFirst), (AppScreen.connect, true));
+      expect(camera.asked, 0);
+      expect(bridge.calls, isEmpty);
+
+      // It knew the phone, and does not any more.
+      controller.openQrList();
+      bridge.qrAnswer.complete(QrRequestOutcome.loginFirst);
+      await controller.pickComputer(_computer);
+      expect((controller.screen, controller.loginFirst), (AppScreen.connect, true));
+
+      bridge.loginAnswer.complete(Connected(bridge.newSession()));
+      await controller.login('user', 'password');
+      expect(controller.loginFirst, isFalse);
     });
 
     test('without the camera no computer is asked for a code', () async {

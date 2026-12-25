@@ -21,10 +21,11 @@ abstract interface class BridgeClient {
   /// link back by itself for as long as that takes (FR-19).
   Future<void> setVisible({required bool visible});
 
-  /// Method a (FR-4..FR-9): the password goes only to the computer whose signed username matches.
+  /// Method a (FR-4..FR-9): the password goes only to the computer whose signed username matches. That computer knows this
+  /// phone from then on ([Computer.known]).
   Future<ConnectOutcome> login(String username, String password);
 
-  /// Method b (FR-11): asks the computer to show its code. Call after the camera permission is granted. The
+  /// Method b (FR-11): asks the computer to show its code, which it does only for a phone it knows. Call after the camera permission is granted. The
   /// bridge makes a new handshake with it, and answers [QrRequestOutcome.unavailable] without asking for a code
   /// when its certificate key is not the one [computerId] stands for (MC-3).
   Future<QrRequestOutcome> requestQr(String computerId);
@@ -139,7 +140,7 @@ abstract interface class FileWriter {
 
 /// A verified computer with a colleague logged in and unlocked, from its signed certificate (FR-2, FR-10).
 class Computer {
-  const Computer({required this.id, required this.fullName, required this.hostname});
+  const Computer({required this.id, required this.fullName, required this.hostname, required this.known});
 
   /// A handle the bridge makes up for one verified certificate key (MC-3): the same computer with another key
   /// gets another id. The UI only hands it back.
@@ -148,6 +149,9 @@ class Computer {
 
   /// The Windows hostname, shown in Latin as Windows shows it.
   final String hostname;
+
+  /// The colleague logged in there from this phone with the password before: it may be asked for a QR code.
+  final bool known;
 }
 
 enum DiscoveryStatus {
@@ -290,6 +294,9 @@ enum QrRequestOutcome {
   /// The computer no longer qualifies; the discovery list was refreshed without it (FR-10). Also when its
   /// colleague's role lost `mobile.use`, or its app is of another version: such a computer is never listed.
   unavailable,
+
+  /// The computer does not know this phone, or not any more: a login with the password comes first.
+  loginFirst,
 
   /// Already showing a code, asked too often, or within 60 s after «انصراف» (FR-12).
   busy,

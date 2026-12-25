@@ -31,13 +31,14 @@ void main() {
   late TestComputer computer;
   late _Finder finder;
   late LanBridgeClient bridge;
+  late MemoryKeys keys;
   late List<Object> closings;
   late List<Discovery> states;
 
   setUp(() async {
     computer = await TestComputer.start();
     finder = _Finder()..addresses = [computer.address];
-    bridge = LanBridgeClient(finder: finder, computers: await testComputers());
+    bridge = LanBridgeClient(finder: finder, computers: await testComputers(keys = MemoryKeys()));
     closings = [];
     states = [];
     bridge.qrClosed.listen(closings.add, onError: closings.add);
@@ -92,15 +93,23 @@ void main() {
     'conversation': null,
   };
 
-  Future<(Session, Desk, List<SessionEvent>)> login() async {
+  Future<(Session, Desk, List<SessionEvent>)> login({String? key, String? newKey}) async {
     final outcome = bridge.login('user10', 'secret');
     final (desk, frame) = await asking();
-    expect(frame, {'type': 'login', 'username': 'user10', 'password': 'secret'});
-    desk.send(connected);
+    expect(frame, {'type': 'login', 'username': 'user10', 'password': 'secret', 'device': 'Test Phone', 'key': key});
+    desk.send({...connected, 'phoneKey': newKey});
     final session = (await outcome as Connected).session;
     final events = <SessionEvent>[];
     session.events.listen(events.add);
     return (session, desk, events);
+  }
+
+  final firstKey = 'a1' * 32, secondKey = 'b2' * 32;
+
+  /// The colleague logs in with the password and disconnects: the computer knows the phone now.
+  Future<void> getKnown() async {
+    final (session, _, _) = await login(newKey: firstKey);
+    await bridge.disconnect(session);
   }
 
   test('the list has the computers whose colleague may use the phone', () async {
@@ -418,10 +427,11 @@ void main() {
   });
 
   test('a scanned code opens a session', () async {
+    await getKnown();
     final id = (await search()).computers.single.id;
     final requested = bridge.requestQr(id);
     final (desk, frame) = await asking();
-    expect(frame, {'type': 'qrRequest'});
+    expect(frame, {'type': 'qrRequest', 'key': firstKey});
     desk.send({'type': 'qrShown'});
     expect(await requested, QrRequestOutcome.shown);
     expect(await bridge.submitQr('foreign'), isA<QrWrongComputer>());
@@ -436,6 +446,7 @@ void main() {
   });
 
   test('the scanner hears why the computer closed the code, but not of one the colleague left', () async {
+    await getKnown();
     final id = (await search()).computers.single.id;
     Future<Desk> show() async {
       final requested = bridge.requestQr(id);
@@ -466,7 +477,45 @@ void main() {
     expect(closings, isEmpty);
   });
 
+  test('a computer shows a code only to a phone it knows', () async {
+    // Never logged in with the password there: nothing is asked of it.
+    var listed = (await search()).computers.single;
+    expect(listed.known, isFalse);
+    expect(await bridge.requestQr(listed.id), QrRequestOutcome.loginFirst);
+    expect(keys.kept, isNull);
+
+    await getKnown();
+    listed = (await search()).computers.single;
+    expect(listed.known, isTrue);
+
+    // Its own login key changes with every login, and it still is the same computer. Another colleague there is not.
+    computer.certificate = const TestCertificate(secret: 6);
+    expect((await search()).computers.single.known, isTrue);
+    computer.certificate = const TestCertificate(user: 11);
+    expect((await search()).computers.single.known, isFalse);
+    computer.certificate = const TestCertificate();
+    await search();
+
+    // The next login shows the key it has, and gets another.
+    final (session, _, _) = await login(key: firstKey, newKey: secondKey);
+    await bridge.disconnect(session);
+
+    // The computer forgot the phone: so does the phone.
+    listed = (await search()).computers.single;
+    final requested = bridge.requestQr(listed.id);
+    final (desk, frame) = await asking();
+    expect(frame, {'type': 'qrRequest', 'key': secondKey});
+    desk.send({
+      'type': 'refused',
+      'message': {'key': 'mobile.errors.phoneUnknown'},
+    });
+    expect(await requested, QrRequestOutcome.loginFirst);
+    await until(() => states.isNotEmpty && states.last.computers.any((computer) => !computer.known));
+    expect(await bridge.requestQr(listed.id), QrRequestOutcome.loginFirst);
+  });
+
   test('a computer that shows no code', () async {
+    await getKnown();
     final id = (await search()).computers.single.id;
     for (final (key, outcome) in [
       ('mobile.errors.qrBusy', completion(QrRequestOutcome.busy)),

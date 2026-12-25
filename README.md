@@ -22,7 +22,7 @@ A release build is unsigned and cannot be installed until the real key exists; i
 refuses to start with the fake bridge.
 
 The real client is Dart (`lib/bridge/link/`), so a build needs nothing but this repository. It speaks the desktop's phone protocol,
-version 3; `test/link/crypto_test.dart` holds it to the desktop's own fixed vectors. A release also names the server's public key,
+version 4; `test/link/crypto_test.dart` holds it to the desktop's own fixed vectors. A release also names the server's public key,
 `--dart-define=DENTAL_SIGNING_PUBLIC_KEY=<base64>`; `lib/bridge/link/server_key.dart` does not compile without the right one.
 
 The first build downloads Android libraries from Google's Maven repository (dl.google.com). `flutter test` compiles the QR
@@ -87,7 +87,9 @@ flutter gen-l10n
 
 ## Rules
 
-- Nothing is stored on the phone: no files, preferences, state restoration or logs with content.
+- One thing is stored on the phone: the keys it asks computers for a QR code with, sealed by Android's keystore (`PhoneKeys.kt`,
+  `lib/bridge/link/known_computers.dart`; asked for by the client on 2026-12-25). Nothing else: no password, names, preferences, state
+  restoration or logs with content.
 - Every dependency needs the client's approval and an exact version.
 - No Persian text in Dart strings. The logo files are never changed.
 - The message field has `autofillHints: null`: any other value hands its text to the phone's autofill service.

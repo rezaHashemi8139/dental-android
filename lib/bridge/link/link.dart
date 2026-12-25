@@ -1,5 +1,5 @@
 // The encrypted connection to a computer, over TCP on the clinic network: the phone's side of the desktop's crate
-// `phone-protocol` (channel.rs, channel/phone.rs, frames.rs, media.rs, files.rs), bridge version 3.
+// `phone-protocol` (channel.rs, channel/phone.rs, frames.rs, media.rs, files.rs), bridge version 4.
 //
 // One-sided: the computer proves who is logged in there with the server's certificate of that colleague's X25519 key; the
 // phone proves nothing until it logs in inside the channel. Phone P, computer C, each with a fresh key e, and the
@@ -24,7 +24,7 @@ import 'link_error.dart';
 typedef Json = Map<String, dynamic>;
 
 /// The bridge protocol's version: a computer of another version is not used (FR-7, AC-59).
-const bridgeVersion = 3;
+const bridgeVersion = 4;
 
 /// The largest frame, sealed: anything bigger is a broken or hostile computer.
 const maxFrame = 1 << 20;

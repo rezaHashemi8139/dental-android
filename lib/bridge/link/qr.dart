@@ -1,4 +1,5 @@
-// Connecting with the code on the computer's screen (FR-10..FR-13, MC-3, MC-8). The code belongs to the link that asked for
+// Connecting with the code on the computer's screen (FR-10..FR-13, MC-3, MC-8). Only a phone that logged in there with the
+// password before gets one: it shows the key it was given then (known_computers.dart). The code belongs to the link that asked for
 // it: closing the link closes the code on the computer, which also may close it at any time. The scanned text is kept
 // nowhere and never printed.
 import 'dart:async';
@@ -16,6 +17,9 @@ const _answerTime = Duration(seconds: 15);
 enum NoCode implements Exception {
   /// Gone, locked, with another certificate key, or its colleague may not use the phone.
   unavailable,
+
+  /// It does not know this phone: the colleague logs in with the password first.
+  unknownPhone,
 
   /// It shows a code already, was asked too often, or «انصراف» was pressed there just now.
   busy,
@@ -81,15 +85,21 @@ class QrScanner {
     var shows = false;
     try {
       if (!computer.mobileAllowed) throw NoCode.unavailable;
+      final key = await _computers.known.keyFor(computer.certificate);
       if (turn != _turn) throw NoCode.failed;
-      computer.link.send({'type': 'qrRequest'});
+      if (key == null) throw NoCode.unknownPhone;
+      computer.link.send({'type': 'qrRequest', 'key': key});
       final Json answer;
       try {
         answer = await computer.link.receive(_answerTime);
       } on LinkError {
         throw NoCode.unavailable;
       }
-      if (answer['type'] != 'qrShown') throw _noCode(_refusedKey(answer));
+      if (answer['type'] != 'qrShown') {
+        final reason = _noCode(_refusedKey(answer));
+        if (reason == NoCode.unknownPhone) await _computers.known.forget(computer.certificate, key);
+        throw reason;
+      }
       if (turn != _turn) throw NoCode.failed;
       shows = true;
     } finally {
@@ -100,6 +110,7 @@ class QrScanner {
 
   static NoCode _noCode(String? key) => switch (key) {
     'mobile.errors.qrBusy' => NoCode.busy,
+    'mobile.errors.phoneUnknown' => NoCode.unknownPhone,
     // The last two: it locked, or «انصراف» came, before the code was on its screen.
     'mobile.errors.notOpen' ||
     'mobile.errors.roleNotAllowed' ||

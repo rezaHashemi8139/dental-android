@@ -1,10 +1,10 @@
 # The bridge interface
 
 `lib/bridge/bridge_client.dart` is the phone's only door to the clinic computers. The UI knows nothing else about them.
-The real implementation is `LanBridgeClient` on `lib/bridge/link/`, all Dart, speaking the desktop's wire protocol, version 3
+The real implementation is `LanBridgeClient` on `lib/bridge/link/`, all Dart, speaking the desktop's wire protocol, version 4
 (`dental-desktop` `src-tauri/src/phone_channel.rs` and `phone_bridge.rs`; the company's `dev-notes-phase-a.md`, section 8).
 Every check that protects the colleague happens behind the interface: certificates, the signed username match, QR
-fingerprints, the resume secret.
+fingerprints, the resume secret, the phone's keys.
 
 ## Two kinds of streams
 
@@ -20,6 +20,7 @@ fingerprints, the resume secret.
 | handshake of another version, and no usable computer | `Discovery.otherVersion(side)`: `computerOlder`, `phoneOlder`, or `unclear` when both kinds answered or the phone cannot tell |
 | `welcome` | A `Computer` for the QR list, only with `mobileAllowed` |
 | `connected` | `Connected` / `QrConnected` with a `Session`; after a resume, `LinkChanged(reconnecting: false)` |
+| `connected.phoneKey` (after a password login) | Kept by the bridge; `Computer.known` from then on |
 | `connected.canCreatePatients` | `NotFoundCard.mayCreatePatients` of every not-found card |
 | `connected.conversation` after a resume | `ConversationOpened`, then `LinkChanged`; absent when the phone still holds it and gets only what it missed |
 | `refused` (login) | `Refused` |
@@ -27,7 +28,7 @@ fingerprints, the resume secret.
 | login: no usable computer, and one or more of another version (FR-7 b) | `Refused(otherVersion, otherVersion: side)` |
 | login: usable computers, the account open on none, and one or more left out for their version | `Refused(notOpen, otherVersion: side)`; without such a computer the side is null |
 | `refused` (resume) | `SessionEnded`: `mobile.ended.lost` linkLost, `mobile.errors.roleNotAllowed` roleRemoved (the role changed while the phone was away) |
-| `refused` (QR request) | `busy`, or `unavailable` for not open, role not allowed and another version |
+| `refused` (QR request) | `loginFirst` for `mobile.errors.phoneUnknown`: the key is deleted; `busy`; or `unavailable` for not open, role not allowed and another version |
 | `refused` while the code shows | `qrClosed`, unless `closeQr` or a scan closed the code already; as the answer to a scan: `QrRejected` |
 | `assistant` | `AssistantUpdate`, only for the conversation on screen |
 | `conversation` | `ConversationOpened`, before the call that asked for it completes; also unasked, when the one on the phone was busy on the computer, ended there or was deleted |
@@ -64,6 +65,11 @@ Rules for the implementation:
   sent again by itself. Android cuts the app's network a few seconds after its file screen covers it, so an offer without an answer outlives the link
   (`connected.fileOffer` names it again), and a file or place chosen meanwhile waits up to 20 seconds for the next link. While one is on its way, the link stays open in the background too. Programs and scripts are refused by both sides, with the same
   list (`lib/files/file_names.dart`). Files never reach the assistant.
+- **The phone's key.** A computer shows a QR code only to a phone that logged in there with the password before. `login` carries the phone's model
+  (`device`) and the key it already has (`key`, or null), which the new one replaces; `connected.phoneKey` is the new one, 32 bytes in hex; `qrRequest`
+  carries it (`key`). The computer keeps only its hash. The phone finds a key by the clinic, installation and user of the signed certificate
+  (`PeerCertificate.account`), as the certificate's own key changes with every login, so no other computer ever gets it. A phone without a
+  key asks for nothing: `requestQr` answers `loginFirst`. «قطع اتصال» leaves the key alone.
 - Events of a turn come before its call completes.
 - Quiet searches while a screen is open do not emit `searching`; only `searchAgain` does. Rows are never reordered.
 - `Session.conversation` is null for an empty new one; the bridge then sends `newConversation` before the first `send`.
@@ -91,6 +97,7 @@ MC-1 to MC-4 shaped the interface. The implementation has to keep all of them.
 | MC-7 | **Names** come from the certificate, not from mDNS and not from `connected.fullName`. The server key is fixed at build time; a release build cannot contain the development key | RC-2 |
 | MC-8 | **QR.** Length and format checked first; the fingerprint compared with the certificate of the asked link; if it differs, nothing is sent. Only the secret is sent, once. `closeQr` closes the link | RC-4 |
 | MC-9 | **Resume.** The secret stays in `phone_session.dart` and never reaches the UI. Same `public_key` required, new handshake, secret replaced each time, in memory only. The UI's 120 s use CLOCK_BOOTTIME, which counts while the phone sleeps | RC-5 |
+| MC-14 | **The phone's key** is the only thing kept between two starts: sealed with AES-256-GCM by a key that never leaves Android's keystore, in the app's no-backup folder. Never in a log, an error text or the UI. When it cannot be read, the colleague logs in with the password | - |
 | MC-10 | **After `disconnect` or an end**, no event, reconnect or answer of that session follows, and its keys and secret are erased. A new login first ends the old session | RC-5 |
 | MC-11 | **Memory and logs.** Key bytes are overwritten after use where Dart allows it. **Weaker than the Rust client was:** Dart may have copied them, and strings (password, resume secret) cannot be overwritten, only dropped. No content, name, username or code in any log or error text | RC-7, AC-49 |
 | MC-12 | **Network.** Connect only to private or link-local addresses from mDNS; limit records and parallel handshakes; frame limit 1 MiB; strict parsing; time limits everywhere. Nothing else is contacted | RC-8, AC-68 |

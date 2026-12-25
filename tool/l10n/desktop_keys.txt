@@ -15,7 +15,6 @@ dateFormat.dateTime
 mobile.chats.*
 mobile.link.*
 mobile.ended.*
-mobile.connect.loginAgain
 mobile.connect.footer
 mobile.assistant.reconnectLine
 mobile.assistant.newShort
