@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.AtomicFile
@@ -26,7 +27,7 @@ import javax.crypto.spec.GCMParameterSpec
  * code, and nothing else. They are in one file of the app's own folder, sealed with AES-256-GCM. The key that opens it never
  * leaves Android's keystore, so a copy of the file is useless on another phone. The app is never backed up (AndroidManifest.xml).
  */
-class PhoneKeys(context: Context, messenger: BinaryMessenger) {
+class PhoneKeys(private val context: Context, messenger: BinaryMessenger) {
     private val file = AtomicFile(File(context.noBackupFilesDir, FILE))
     private val main = Handler(Looper.getMainLooper())
 
@@ -49,9 +50,22 @@ class PhoneKeys(context: Context, messenger: BinaryMessenger) {
                     null
                 }
             }
-            "device" -> result.success("${Build.MANUFACTURER} ${Build.MODEL}")
+            "device" -> result.success(device())
             else -> result.notImplemented()
         }
+    }
+
+    /**
+     * What tells this phone from others. Android itself keeps the id, for this app alone: it stays the same when the app is
+     * installed again, and changes with a factory reset or another signing key. The name is the one its owner chose in Android's settings.
+     */
+    private fun device(): Map<String, String?> {
+        val settings = context.contentResolver
+        return mapOf(
+            "id" to runCatching { Settings.Secure.getString(settings, Settings.Secure.ANDROID_ID) }.getOrNull(),
+            "name" to runCatching { Settings.Global.getString(settings, Settings.Global.DEVICE_NAME) }.getOrNull(),
+            "model" to "${Build.MANUFACTURER} ${Build.MODEL}",
+        )
     }
 
     private fun inOrder(result: MethodChannel.Result, job: () -> Any?) {

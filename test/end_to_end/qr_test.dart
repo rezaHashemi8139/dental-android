@@ -5,15 +5,19 @@ import 'package:dental_mobile/bridge/link/computers.dart';
 import 'package:dental_mobile/bridge/link/qr.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/test_computer.dart' show MemoryKeys;
 import '../support/test_host.dart';
 
 /// A scanner with what it was told of closed codes.
 class Phone {
-  static Future<Phone> start() async {
-    final phone = Phone._(await hostComputers());
+  /// Another phone each time, unless [keys] say which.
+  static Future<Phone> start([MemoryKeys? keys]) async {
+    final phone = Phone._(await hostComputers(phone: keys ?? MemoryKeys('phone ${_phones++}')));
     addTearDown(phone.scanner.close);
     return phone;
   }
+
+  static var _phones = 0;
 
   Phone._(this._computers);
 
@@ -87,6 +91,26 @@ void _tests() {
     expect(await desk.code, isEmpty);
     await phone.meet(desk);
     expect(await phone.request(desk), isNull);
+  });
+
+  test('the computer knows a phone by its id', () async {
+    final desk = await HostComputer.start();
+    final keys = MemoryKeys('mine');
+    final phone = await Phone.start(keys);
+    await phone.meet(desk);
+
+    // Its kept key on another phone opens nothing there.
+    final copy = await Phone.start(MemoryKeys('theirs')..kept = keys.kept);
+    expect(await copy.request(desk), NoCode.unknownPhone);
+    expect(await desk.code, isEmpty);
+
+    // Installed again without its key, it takes its own place: the key of before is void.
+    final again = await Phone.start(MemoryKeys('mine'));
+    expect(await again.request(desk), NoCode.unknownPhone);
+    await again.meet(desk);
+    expect(await phone.request(desk), NoCode.unknownPhone);
+    expect(await again.request(desk), isNull);
+    expect(await again.submit(await desk.code), 'connected');
   });
 
   test('a scanned code connects once', () async {

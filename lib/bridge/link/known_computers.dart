@@ -6,10 +6,13 @@ import 'dart:typed_data';
 
 import '../../platform/phone_keys.dart';
 import 'certificate.dart';
+import 'crypto.dart';
+import 'link.dart';
 
 /// More than a colleague ever uses; the oldest goes first.
 const _maxKnown = 32;
-const _maxDeviceName = 64;
+const _maxName = 64;
+const _idLabel = 'dental/phone/v1/id:';
 
 class KnownComputers {
   KnownComputers([this._phone = const PhoneKeys()]);
@@ -43,13 +46,20 @@ class KnownComputers {
     if (keys[account] == key) keys.remove(account);
   });
 
-  /// What the computer calls this phone; empty when Android does not say.
-  Future<String> deviceName() async {
+  /// How this phone describes itself, so that the computer can tell whether it was here before. The id is a hash of Android's,
+  /// null when Android gives none. It proves nothing, as any app could send it: only the key does.
+  Future<Json> phone() async {
+    var facts = const <String, String?>{};
     try {
-      return String.fromCharCodes((await _phone.device()).trim().runes.take(_maxDeviceName));
-    } catch (_) {
-      return '';
-    }
+      facts = await _phone.device();
+    } catch (_) {}
+    String short(String? text) => String.fromCharCodes((text ?? '').trim().runes.take(_maxName));
+    final id = facts['id'] ?? '';
+    return {
+      'id': id.isEmpty ? null : hex(sha256(utf8.encode('$_idLabel$id'))),
+      'name': short(facts['name']),
+      'model': short(facts['model']),
+    };
   }
 
   Future<void> _change(PeerCertificate certificate, void Function(Map<String, String> keys, String account) change) {

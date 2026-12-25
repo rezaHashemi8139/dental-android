@@ -23,10 +23,10 @@ final Object skipWithoutHost = _control == null ? "needs the desktop's phone_tes
 const password = 'Passw0rd-user10';
 
 /// The network of the host: its server key is the tests' own, and it listens on loopback only.
-Future<Computers> hostComputers({List<int>? key}) async => Computers(
+Future<Computers> hostComputers({List<int>? key, MemoryKeys? phone}) async => Computers(
   key: key ?? await testServerKey(),
   mayOpen: (address) => address.isLoopback,
-  known: KnownComputers(MemoryKeys()),
+  known: KnownComputers(phone ?? MemoryKeys()),
 );
 
 Future<String> _tell(String command) async {

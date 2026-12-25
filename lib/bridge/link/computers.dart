@@ -199,12 +199,14 @@ class Computers {
     }
     if (chosen == null) return (loggedIn: null, refused: _nobody(found));
     try {
+      final phone = await known.phone();
       chosen.link.send({
         'type': 'login',
         // Exactly the username the server signed.
         'username': chosen.certificate.username,
         'password': password,
-        'device': await known.deviceName(),
+        'device': phone['model'],
+        'phone': phone,
         'key': await known.keyFor(chosen.certificate),
       });
       final answer = await chosen.link.receive(_loginTime);

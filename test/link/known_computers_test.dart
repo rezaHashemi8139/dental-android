@@ -9,6 +9,15 @@ import '../support/test_computer.dart';
 
 PeerCertificate _of(String? account) => PeerCertificate(publicKey: Uint8List(32), account: account);
 
+class _Phone extends MemoryKeys {
+  _Phone(this.facts);
+
+  final Map<String, String?> facts;
+
+  @override
+  Future<Map<String, String?>> device() async => facts;
+}
+
 void main() {
   final one = _of('one'), two = _of('two');
 
@@ -60,6 +69,19 @@ void main() {
     final known = KnownComputers(MemoryKeys()..broken = true);
     await known.remember(one, 'a');
     expect(await known.keyFor(one), 'a');
+  });
+
+  test('the phone describes itself the same way each time, without the id Android gave', () async {
+    expect(await KnownComputers(MemoryKeys()).phone(), testPhone);
+    expect(await KnownComputers(MemoryKeys()).phone(), testPhone);
+    const nothing = {'id': null, 'name': '', 'model': ''};
+    expect(await KnownComputers(MemoryKeys()..broken = true).phone(), nothing);
+    expect(await KnownComputers(_Phone({'id': '', 'name': null})).phone(), nothing);
+    expect(await KnownComputers(_Phone({'name': '  ${'گ' * 100}'})).phone(), {
+      'id': null,
+      'name': 'گ' * 64,
+      'model': '',
+    });
   });
 
   test('only 32 bytes in hex are a key', () {

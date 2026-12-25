@@ -13,6 +13,7 @@ class PhoneKeys {
   /// Replaces what is kept.
   Future<void> write(Uint8List bytes) => _channel.invokeMethod<void>('write', bytes);
 
-  /// The phone's maker and model, by which the computer lists it.
-  Future<String> device() async => await _channel.invokeMethod<String>('device') ?? '';
+  /// `id`: Android's own id of this phone for this app, the same after a new installation; `name`: what its owner called it;
+  /// `model`: its maker and model. What Android does not say is null.
+  Future<Map<String, String?>> device() async => await _channel.invokeMapMethod<String, String?>('device') ?? const {};
 }

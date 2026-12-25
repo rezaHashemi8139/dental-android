@@ -190,6 +190,7 @@ void main() {
         'username': 'User10',
         'password': 'secret',
         'device': 'Test Phone',
+        'phone': testPhone,
         'key': null,
       });
       expect(await (await first.next()).isLeft(), isTrue);
@@ -287,7 +288,7 @@ void main() {
     Future<Desk> show() async {
       final asked = scanner.request([computer.at], id);
       final desk = await computer.next();
-      expect(await desk.receive(), {'type': 'qrRequest', 'key': key});
+      expect(await desk.receive(), {'type': 'qrRequest', 'key': key, 'phone': testPhone});
       desk.send({'type': 'qrShown'});
       await asked;
       return desk;

@@ -282,6 +282,14 @@ void main() {
     expect(await phone.next(), 'ended linkLost');
   });
 
+  test('a phone removed on the computer while it was away does not come back', () async {
+    final phone = await Phone.open();
+    phone.desk.dropLink();
+    await phone.next();
+    await phone.back({'type': 'refused', 'message': message('mobile.ended.byComputer')});
+    expect(await phone.next(), 'ended byComputer');
+  });
+
   /// AC-78: another key or no open account at the computer's address, twice, means that its session is over; a computer
   /// that does not answer may come back.
   test('a closed account ends the session', () async {

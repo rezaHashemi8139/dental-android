@@ -96,7 +96,14 @@ void main() {
   Future<(Session, Desk, List<SessionEvent>)> login({String? key, String? newKey}) async {
     final outcome = bridge.login('user10', 'secret');
     final (desk, frame) = await asking();
-    expect(frame, {'type': 'login', 'username': 'user10', 'password': 'secret', 'device': 'Test Phone', 'key': key});
+    expect(frame, {
+      'type': 'login',
+      'username': 'user10',
+      'password': 'secret',
+      'device': 'Test Phone',
+      'phone': testPhone,
+      'key': key,
+    });
     desk.send({...connected, 'phoneKey': newKey});
     final session = (await outcome as Connected).session;
     final events = <SessionEvent>[];
@@ -483,7 +490,7 @@ void main() {
     final id = (await search()).computers.single.id;
     final requested = bridge.requestQr(id);
     final (desk, frame) = await asking();
-    expect(frame, {'type': 'qrRequest', 'key': firstKey});
+    expect(frame, {'type': 'qrRequest', 'key': firstKey, 'phone': testPhone});
     desk.send({'type': 'qrShown'});
     expect(await requested, QrRequestOutcome.shown);
     expect(await bridge.submitQr('foreign'), isA<QrWrongComputer>());
@@ -556,7 +563,7 @@ void main() {
     listed = (await search()).computers.single;
     final requested = bridge.requestQr(listed.id);
     final (desk, frame) = await asking();
-    expect(frame, {'type': 'qrRequest', 'key': secondKey});
+    expect(frame, {'type': 'qrRequest', 'key': secondKey, 'phone': testPhone});
     desk.send({
       'type': 'refused',
       'message': {'key': 'mobile.errors.phoneUnknown'},

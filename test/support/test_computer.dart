@@ -78,6 +78,9 @@ Future<List<int>> testServerKey() async => (await (await _signingKey(42)).extrac
 
 /// What a phone keeps, in memory.
 class MemoryKeys implements PhoneKeys {
+  MemoryKeys([this.androidId = '1f2e3d4c5b6a7988']);
+
+  final String androidId;
   Uint8List? kept;
 
   /// The phone's keystore fails.
@@ -90,8 +93,16 @@ class MemoryKeys implements PhoneKeys {
   Future<void> write(Uint8List bytes) async => broken ? throw StateError('broken') : kept = bytes;
 
   @override
-  Future<String> device() async => 'Test Phone';
+  Future<Map<String, String?>> device() async =>
+      broken ? throw StateError('broken') : {'id': androidId, 'name': 'My Phone', 'model': 'Test Phone'};
 }
+
+/// What a phone with [MemoryKeys] says of itself: the id is SHA-256 of "dental/phone/v1/id:1f2e3d4c5b6a7988".
+const testPhone = {
+  'id': 'd13e2fe3a5a4490bff1ba279d38b8bb84fe2d4ad7400991ec53d447fd9daac2c',
+  'name': 'My Phone',
+  'model': 'Test Phone',
+};
 
 /// The network of a test: it opens loopback, and its certificates are valid at 1000.
 Future<Computers> testComputers([PhoneKeys? keys]) async => Computers(

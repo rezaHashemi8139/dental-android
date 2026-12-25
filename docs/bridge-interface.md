@@ -72,6 +72,9 @@ Rules for the implementation:
   carries it (`key`). The computer keeps only its hash. The phone finds a key by the clinic, installation and user of the signed certificate
   (`PeerCertificate.account`), as the certificate's own key changes with every login, so no other computer ever gets it. A phone without a
   key asks for nothing: `requestQr` answers `loginFirst`. «قطع اتصال» leaves the key alone.
+- **Which phone it is.** `login` and `qrRequest` carry `phone`: `id` (SHA-256 of Android's own id for this app, in hex, or null), `name` (from Android's
+  settings, or "") and `model`. The id needs no permission, and nothing is stored for it. It stays when the app is installed again, and changes with a factory
+  reset, another Android user or another signing key, so each kind of build has its own. It proves nothing: only the key opens a QR code. Once the computer has an id with a key, that key counts only with the same id, and a login with the same id replaces the key of before.
 - **Suggestions** in an empty conversation come from the computer, within the colleague's permissions. The first ones it finds in its local
   database: a kind and names, of which the phone writes the sentence (`mobile.suggest.*`). Some seconds later the assistant's own sentences may come
   (`text`) in place of them, unless a finger is on the list or something is typed. The phone sends no names for it. It asks anew for each empty conversation, and drops them with it.

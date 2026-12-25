@@ -86,9 +86,10 @@ class QrScanner {
     try {
       if (!computer.mobileAllowed) throw NoCode.unavailable;
       final key = await _computers.known.keyFor(computer.certificate);
+      final phone = await _computers.known.phone();
       if (turn != _turn) throw NoCode.failed;
       if (key == null) throw NoCode.unknownPhone;
-      computer.link.send({'type': 'qrRequest', 'key': key});
+      computer.link.send({'type': 'qrRequest', 'key': key, 'phone': phone});
       final Json answer;
       try {
         answer = await computer.link.receive(_answerTime);
