@@ -191,6 +191,7 @@ class Computers {
     OpenComputer? chosen;
     for (final computer in found.computers) {
       if (!computer.certificate.mayGetPasswordOf(username, _now())) continue;
+      if (computer.certificate.isDemo && password != demoPassword) continue;
       if (chosen == null || computer.certificate.issuedAt >= chosen.certificate.issuedAt) chosen = computer;
     }
     // The other links close before the password is sent.

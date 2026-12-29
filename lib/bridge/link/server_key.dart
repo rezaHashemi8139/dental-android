@@ -15,6 +15,16 @@ const _development = 'Uiy7cmF7oPw2nz1EKN5Hyk1lKZyxniSRF6UBkGiOuAA=';
 /// The public key of the trial server: a trial build takes only this one, and a normal build never.
 const _trialServer = 'N72j5NFNAyeScUyDkL51DSRPP6zCgK9LWuTGfTUR74U=';
 
+/// Signs what a computer in demo mode says of itself, and is public on purpose: it proves nothing but "this is a demo"
+/// (demo.rs of the desktop's crate `phone-protocol`). It opens certificates of [demoUsername] only.
+const _demo = 'EDDlSehzhQ7zpPyRctBlZaOGSKTW/tUQ4s2ztsQW36g=';
+const demoUsername = 'demo';
+
+/// The only password a computer in demo mode is sent.
+const demoPassword = 'demo';
+
+Uint8List demoKey() => base64.decode(_demo);
+
 const _trial = bool.fromEnvironment('TRIAL_BUILD');
 const _personal = bool.fromEnvironment('PERSONAL_BUILD');
 

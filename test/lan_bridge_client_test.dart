@@ -140,6 +140,15 @@ void main() {
     expect((other.status, other.otherVersion), (DiscoveryStatus.otherVersion, OtherVersion.phoneOlder));
   });
 
+  test('a session says whether its computer is in demo mode', () async {
+    expect((await login()).$1.isDemo, isFalse);
+    computer.certificate = const TestCertificate(demo: true, username: 'demo');
+    final outcome = bridge.login('demo', 'demo');
+    final (desk, _) = await asking();
+    desk.send(connected);
+    expect((await outcome as Connected).session.isDemo, isTrue);
+  });
+
   test('a login opens a session, and the search stops until it ends', () async {
     final (session, desk, events) = await login();
     expect((session.fullName, session.hostname, session.conversation), ('Test User', 'DESKTOP-TEST', null));

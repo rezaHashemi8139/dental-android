@@ -15,6 +15,7 @@ import 'screens/connecting_screen.dart';
 import 'screens/qr_list_screen.dart';
 import 'screens/scanner_screen.dart';
 import 'theme/app_theme.dart';
+import 'widgets/demo_mode_bar.dart';
 import 'widgets/file_panel.dart';
 import 'widgets/test_build_bar.dart';
 
@@ -53,7 +54,8 @@ class _DentalAppState extends State<DentalApp> {
     localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
     theme: buildTheme(Brightness.light),
     darkTheme: buildTheme(Brightness.dark),
-    builder: (context, child) => _withBar(context, child!),
+    builder: (context, child) =>
+        ListenableBuilder(listenable: _controller, builder: (context, _) => _withBar(context, child!)),
     home: ListenableBuilder(
       listenable: Listenable.merge([_controller, _controller.files]),
       builder: (context, _) => PopScope(
@@ -81,18 +83,19 @@ class _DentalAppState extends State<DentalApp> {
     final bar = switch (bridge) {
       // The condition leaves the demo bar out of a release build.
       FakeBridgeClient() when !kReleaseMode => DemoBar(controller: _controller, fake: bridge, navigator: _navigator),
+      _ when _controller.session?.isDemo ?? false => const DemoModeBar(),
       _ when widget.testBuild => const TestBuildBar(),
       _ => null,
     };
-    if (bar == null) return child;
+    // Also without a bar: the pages keep their place when it comes and goes with a session.
     return Column(
       // Painted last, though on top: a page hides from screen readers what is painted before it.
       verticalDirection: VerticalDirection.up,
       children: [
         Expanded(
-          child: MediaQuery.removePadding(context: context, removeTop: true, child: child),
+          child: MediaQuery.removePadding(context: context, removeTop: bar != null, child: child),
         ),
-        bar,
+        ?bar,
       ],
     );
   }

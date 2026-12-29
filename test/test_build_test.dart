@@ -6,6 +6,7 @@ import 'package:dental_mobile/bridge/bridge_client.dart';
 import 'package:dental_mobile/bridge/create_bridge.dart';
 import 'package:dental_mobile/bridge/fake_bridge_client.dart';
 import 'package:dental_mobile/demo/demo_bar.dart';
+import 'package:dental_mobile/widgets/demo_mode_bar.dart';
 import 'package:dental_mobile/widgets/test_build_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,5 +63,27 @@ void main() {
     await tester.pump();
     expect(controller.screen, AppScreen.assistant);
     expect(find.text(fa.mobileTestBuildBanner), findsOneWidget);
+    expect(find.byType(DemoModeBar), findsNothing);
+  });
+
+  testWidgets('a session with a computer in demo mode says so on top, until it ends', (tester) async {
+    final bridge = ManualBridge();
+    final controller = AppController(bridge, camera: FakeCamera());
+    await tester.pumpWidget(DentalApp(controller: controller));
+    expect(find.byType(DemoModeBar), findsNothing);
+    unawaited(controller.login('demo', 'demo'));
+    bridge.loginAnswer.complete(Connected(bridge.newSession(isDemo: true)));
+    await tester.pump();
+    await tester.pump();
+    expect(controller.screen, AppScreen.assistant);
+    expect(find.bySemanticsLabel(fa.mobileDemoModeBanner), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(DemoModeBar)), Offset.zero);
+    expect(find.text(fa.mobileDemoModeAssistantOff), findsOneWidget);
+    expect(find.textContaining('اینترنت', findRichText: true), findsNothing);
+    unawaited(bridge.sessionEvents.close());
+    await tester.pump();
+    await tester.pump();
+    expect(controller.session, isNull);
+    expect(find.byType(DemoModeBar), findsNothing);
   });
 }

@@ -192,6 +192,7 @@ class PhoneSession {
       media: connected.status.media,
       conversation: connected.conversation,
       computerOffline: connected.status.offline,
+      isDemo: computer.certificate.isDemo,
     );
     unawaited(_serve(computer.link));
   }

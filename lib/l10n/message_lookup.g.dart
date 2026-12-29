@@ -463,6 +463,8 @@ String? lookupMessage(AppLocalizations l, String key, [Map<String, String> value
     'mobile.demo.turn.title' => l.mobileDemoTurnTitle,
     'mobile.demo.turn.tooMany' => l.mobileDemoTurnTooMany,
     'mobile.demo.turn.unknownCard' => l.mobileDemoTurnUnknownCard,
+    'mobile.demoMode.assistantOff' => l.mobileDemoModeAssistantOff,
+    'mobile.demoMode.banner' => l.mobileDemoModeBanner,
     'mobile.ended.byComputer' => l.mobileEndedByComputer,
     'mobile.ended.locked' => l.mobileEndedLocked,
     'mobile.ended.lost' => l.mobileEndedLost,

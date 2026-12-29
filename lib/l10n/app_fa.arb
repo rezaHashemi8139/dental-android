@@ -2030,6 +2030,14 @@
   "@mobileDemoTurnUnknownCard": {
     "description": "mobile.demo.turn.unknownCard"
   },
+  "mobileDemoModeAssistantOff": "دندان هوشمند در نسخه‌ی دمو پاسخ نمی‌دهد.",
+  "@mobileDemoModeAssistantOff": {
+    "description": "mobile.demoMode.assistantOff"
+  },
+  "mobileDemoModeBanner": "دمو",
+  "@mobileDemoModeBanner": {
+    "description": "mobile.demoMode.banner"
+  },
   "mobileEndedByComputer": "اتصال گوشی از روی کامپیوتر قطع شد.",
   "@mobileEndedByComputer": {
     "description": "mobile.ended.byComputer"

@@ -258,6 +258,7 @@ class Session {
     this.media = const MediaAccess(),
     this.conversation,
     this.computerOffline = false,
+    this.isDemo = false,
   });
 
   /// Everything that happens to this session, and to no other (MC-1): assistant events, link changes, the computer
@@ -273,6 +274,9 @@ class Session {
   /// one, which the first message starts.
   final ConversationView? conversation;
   final bool computerOffline;
+
+  /// The computer is in demo mode: its clinic is invented.
+  final bool isDemo;
 }
 
 sealed class ConnectOutcome {

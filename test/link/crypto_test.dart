@@ -6,6 +6,7 @@ import 'package:dental_mobile/bridge/link/certificate.dart';
 import 'package:dental_mobile/bridge/link/crypto.dart';
 import 'package:dental_mobile/bridge/link/link.dart';
 import 'package:dental_mobile/bridge/link/link_error.dart';
+import 'package:dental_mobile/bridge/link/server_key.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/test_computer.dart';
@@ -113,6 +114,24 @@ void main() {
       expect(certificate.publicKey, await publicOf(5));
       // The computer of the tests signs the same one.
       expect(await signedCertificate(const TestCertificate(fullName: 'User 10')), signed);
+    });
+
+    // Made by the desktop (demo.rs of the crate `phone-protocol`).
+    test('of a computer in demo mode opens for the demo account only', () async {
+      final certificate = await openCertificate(
+        await testServerKey(),
+        unhex(
+          '0a282a200505050505050505050505050505050505050505050505050505050505050505420464656d6f'
+          '124019fa512ce0a44c43793477b5d3b3057ff23143bfbdc610738f98b607fde1b34dcc4f989702706cacfeec61da53c6e0fad1ea20'
+          '2e3b8817c2aa4908d9ed220603',
+        ),
+      );
+      expect((certificate.username, certificate.isDemo), (demoUsername, true));
+      expect((await openCertificate(await testServerKey(), signed)).isDemo, false);
+      for (final username in ['user10', '']) {
+        final other = await signedCertificate(TestCertificate(demo: true, username: username));
+        await expectLater(openCertificate(await testServerKey(), other), refused, reason: username);
+      }
     });
 
     test('of another server, or changed, is refused', () async {

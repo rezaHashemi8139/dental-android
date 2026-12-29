@@ -40,6 +40,9 @@ class MessageBox extends StatelessWidget {
           children: [
             if (controller.reconnecting)
               StatusLine(tone: AlertTone.warn, icon: Icons.wifi_off, child: Text(l.mobileAssistantReconnectLine))
+            else if (controller.computerOffline && controller.session!.isDemo)
+              // It never reaches the server, whatever its internet does.
+              StatusLine(icon: Icons.science_outlined, child: Text(l.mobileDemoModeAssistantOff))
             else if (controller.computerOffline)
               StatusLine(
                 icon: Icons.wifi_off,

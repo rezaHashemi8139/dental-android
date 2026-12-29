@@ -200,6 +200,18 @@ void main() {
       loggedIn.computer.link.destroy();
     });
 
+    /// Anyone can sign as a demo: it never gets the password of a real account called "demo".
+    test('of the demo is the only one a computer in demo mode gets', () async {
+      final demo = await start(const TestCertificate(demo: true, username: 'demo'));
+      expect((await refusal([demo], 'demo')).reason, RefusalReason.notOpen);
+      expect(await (await demo.next()).isLeft(), isTrue);
+      final login = computers.login([demo.at], 'demo', 'demo');
+      final desk = await demo.next();
+      expect((await desk.receive())['password'], 'demo');
+      desk.send({'type': 'connected'});
+      (await login).loggedIn!.computer.link.destroy();
+    });
+
     test('is refused with a reason', () async {
       final computer = await start();
       for (final (answer, reason, minutes) in [

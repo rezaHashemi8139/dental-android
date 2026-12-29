@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'crypto.dart';
 import 'link_error.dart';
+import 'server_key.dart';
 
 /// Prefix of what the server signs for a certificate, so its signature never passes for one of something else.
 final _signatureContext = ascii.encode('dental/peer-certificate/v1');
@@ -14,7 +15,7 @@ const _invalid = LinkRefused('invalid certificate');
 /// A UUID.
 const _idLength = 16;
 
-/// Who is logged in on a computer, signed by the server.
+/// Who is logged in on a computer, signed by the server, or by a computer in demo mode for itself.
 class PeerCertificate {
   const PeerCertificate({
     required this.publicKey,
@@ -23,6 +24,7 @@ class PeerCertificate {
     this.username = '',
     this.issuedAt = 0,
     this.expiresAt = 0,
+    this.isDemo = false,
   });
 
   /// The colleague's X25519 key on that computer, 32 bytes.
@@ -39,6 +41,9 @@ class PeerCertificate {
   /// Unix seconds; 0 when missing.
   final int issuedAt;
   final int expiresAt;
+
+  /// Anyone can make such a certificate: the computer gets no password but the demo's.
+  final bool isDemo;
 
   /// Stands for [publicKey]: the id of a computer in the list, and what a QR code carries.
   String get fingerprint => keyFingerprint(publicKey);
@@ -60,14 +65,16 @@ String _asciiLower(String text) =>
 /// The first 16 bytes of the SHA-256 of a certificate's key, in hex.
 String keyFingerprint(List<int> publicKey) => hex(sha256(publicKey).sublist(0, 16));
 
-/// The certificate in [signed], a serialized SignedPeerCertificate, if the server signed it.
+/// The certificate in [signed], a serialized SignedPeerCertificate, if the server signed it, or if it is the demo's.
 Future<PeerCertificate> openCertificate(List<int> serverKey, Uint8List signed) async {
   var certificate = Uint8List(0), signature = Uint8List(0);
   _readFields(signed, (field, value) {
     if (field == 1) certificate = _bytes(value);
     if (field == 2) signature = _bytes(value);
   });
-  if (!await verifySignature(serverKey, concat([_signatureContext, certificate]), signature)) throw _invalid;
+  final message = concat([_signatureContext, certificate]);
+  final isDemo = !await verifySignature(serverKey, message, signature);
+  if (isDemo && !await verifySignature(demoKey(), message, signature)) throw _invalid;
 
   var publicKey = Uint8List(0);
   // The clinic, the installation and the user.
@@ -90,7 +97,7 @@ Future<PeerCertificate> openCertificate(List<int> serverKey, Uint8List signed) a
         username = _text(value);
     }
   });
-  if (publicKey.length != keyLength) throw _invalid;
+  if (publicKey.length != keyLength || (isDemo && username != demoUsername)) throw _invalid;
   return PeerCertificate(
     publicKey: publicKey,
     account: ids.every((id) => id.length == _idLength) ? ids.map(hex).join('.') : null,
@@ -98,6 +105,7 @@ Future<PeerCertificate> openCertificate(List<int> serverKey, Uint8List signed) a
     username: username,
     issuedAt: issuedAt,
     expiresAt: expiresAt,
+    isDemo: isDemo,
   );
 }
 

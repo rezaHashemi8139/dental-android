@@ -103,9 +103,17 @@ class ManualBridge implements BridgeClient {
   @override
   Stream<QrCloseReason> get qrClosed => qrCloses.stream;
 
-  Session newSession({ConversationView? conversation}) {
+  Session newSession({ConversationView? conversation, bool isDemo = false}) {
     sessionEvents = StreamController(sync: true);
-    return Session(events: sessionEvents.stream, fullName: 'Colleague', hostname: 'PC-1', conversation: conversation);
+    return Session(
+      events: sessionEvents.stream,
+      fullName: 'Colleague',
+      hostname: 'PC-1',
+      conversation: conversation,
+      // A computer in demo mode always says so.
+      computerOffline: isDemo,
+      isDemo: isDemo,
+    );
   }
 
   @override

@@ -21,6 +21,7 @@ class TestCertificate {
     this.secret = 5,
     this.signer = 42,
     this.user = 10,
+    this.demo = false,
   });
 
   final String username;
@@ -34,6 +35,9 @@ class TestCertificate {
 
   /// Each byte of the colleague's id.
   final int user;
+
+  /// Signed as a computer in demo mode does, not by the server.
+  final bool demo;
 }
 
 Uint8List _field(int number, List<int> value) {
@@ -66,7 +70,9 @@ Future<Uint8List> signedCertificate(TestCertificate of) async {
   ]);
   final signature = await DartEd25519().sign(
     concat([ascii.encode('dental/peer-certificate/v1'), certificate]),
-    keyPair: await _signingKey(of.signer),
+    keyPair: of.demo
+        ? await DartEd25519().newKeyPairFromSeed(ascii.encode('dental/demo-mode/signing-key/v1!'))
+        : await _signingKey(of.signer),
   );
   return concat([_field(1, certificate), _field(2, signature.bytes)]);
 }
