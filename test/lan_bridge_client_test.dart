@@ -197,6 +197,7 @@ void main() {
       (() => bridge.undo('t'), {'type': 'undo', 'token': 't'}),
       (() => bridge.recheck('t'), {'type': 'recheck', 'token': 't'}),
       (() => bridge.retryTurn(), {'type': 'retry'}),
+      (() => bridge.installSpeechModel(), {'type': 'installSpeechModel'}),
       (() => bridge.openConversation('a'), {'type': 'open', 'conversation': 'a'}),
       (() => bridge.deleteConversation('a'), {'type': 'delete', 'conversation': 'a'}),
     ]) {
@@ -266,7 +267,29 @@ void main() {
     desk.send({'type': 'connectivity', 'offline': false, 'canCreatePatients': true, 'photos': 3, 'voice': true});
     await until(() => events.length == 2);
     final media = (events.last as MediaAccessChanged).media;
-    expect((media.photos, media.voice), (3, true));
+    expect((media.photos, media.voice, media.speech), (3, true, null));
+
+    // What the computer lacks for speech, and how far its download is.
+    for (final (offer, downloading) in [
+      ({'version': '1.0.0', 'size': 5}, 40),
+      (null, null),
+    ]) {
+      final before = events.length;
+      desk.send({
+        'type': 'connectivity',
+        'offline': false,
+        'canCreatePatients': true,
+        'photos': 3,
+        'voice': offer == null,
+        'speechModel': {'installed': offer == null, 'offer': offer, 'downloading': downloading},
+      });
+      await until(() => events.length == before + 2);
+      final speech = (events.last as MediaAccessChanged).media.speech!;
+      expect(
+        (speech.installed, speech.offer?.version, speech.offer?.size, speech.downloading),
+        (offer == null, offer == null ? null : '1.0.0', offer == null ? null : 5, downloading),
+      );
+    }
   });
 
   /// The computer takes the attachment of request [id], [size] bytes long.

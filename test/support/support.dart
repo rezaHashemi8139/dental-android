@@ -149,6 +149,13 @@ class ManualBridge implements BridgeClient {
     return 'spoken';
   }
 
+  Completer<void> speechAnswer = Completer();
+  @override
+  Future<void> installSpeechModel() {
+    calls.add('installSpeech');
+    return speechAnswer.future;
+  }
+
   @override
   Future<void> discardTranscript() async => calls.add('discard');
   @override

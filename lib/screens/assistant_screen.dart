@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/message_box.dart';
 import '../widgets/question.dart';
 import '../widgets/settings_sheet.dart';
+import '../widgets/speech_question.dart';
 
 /// «دندان هوشمند» on the phone: one conversation in the colleague's session on the computer (FR-21). Camera,
 /// gallery and microphone are absent while the clinic's assistant does not take them (D-088).
@@ -75,7 +76,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
     final session = _controller.session;
     if (session == null) return const SizedBox.shrink();
     final chat = _controller.chat;
-    final asking = _controller.leaving != null || _controller.picking || _controller.settingsOpen;
+    final asking =
+        _controller.leaving != null || _controller.picking || _controller.settingsOpen || _controller.offeringSpeech;
     return Stack(
       children: [
         ExcludeFocus(
@@ -120,7 +122,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
         else if (_controller.picking)
           PickerSheet(controller: _controller)
         else if (_controller.settingsOpen)
-          SettingsSheet(controller: _controller),
+          SettingsSheet(controller: _controller)
+        else if (_controller.offeringSpeech)
+          SpeechQuestion(controller: _controller),
       ],
     );
   }

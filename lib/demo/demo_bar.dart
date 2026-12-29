@@ -26,6 +26,7 @@ enum DemoMedia {
   microphoneDenied,
   off,
   on,
+  noSpeech,
   file,
 }
 
@@ -168,6 +169,8 @@ class _DemoSheet extends StatelessWidget {
         fake.playMedia(on: false);
       case DemoMedia.on:
         fake.playMedia(on: true);
+      case DemoMedia.noSpeech:
+        fake.playNoSpeech();
       case DemoMedia.file:
         fake.playFile();
     }

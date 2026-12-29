@@ -60,7 +60,11 @@ class _DentalAppState extends State<DentalApp> {
         canPop: switch (_controller.screen) {
           _ when _controller.files.offer != null => false,
           AppScreen.connect || AppScreen.connecting => true,
-          AppScreen.assistant => _controller.leaving == null && !_controller.picking && !_controller.settingsOpen,
+          AppScreen.assistant =>
+            _controller.leaving == null &&
+                !_controller.picking &&
+                !_controller.settingsOpen &&
+                !_controller.offeringSpeech,
           _ => false,
         },
         onPopInvokedWithResult: (popped, _) {
@@ -101,6 +105,7 @@ class _DentalAppState extends State<DentalApp> {
     AppScreen.scanner => _controller.cancelScan(),
     AppScreen.assistant when _controller.picking => _controller.closePicker(),
     AppScreen.assistant when _controller.settingsOpen => _controller.closeSettings(),
+    AppScreen.assistant when _controller.offeringSpeech => _controller.closeSpeechOffer(),
     AppScreen.assistant => _controller.stay(),
     AppScreen.camera => _controller.closeCamera(),
     AppScreen.chats when _controller.deleting != null => _controller.keepChat(),

@@ -139,6 +139,19 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
 
   /// The «تنظیمات» sheet is open.
   bool settingsOpen = false;
+
+  /// The question whether the computer may download its speech model is open.
+  bool offeringSpeech = false;
+
+  /// This phone asked for the download, which has not ended yet. Nothing waits for it.
+  bool _installingSpeech = false;
+
+  /// Why the last download did not end well.
+  BridgeFailure? speechFailure;
+
+  /// The newer version that was put off: the computer goes on with the one it has. In memory only, so it is offered
+  /// again when the app was closed.
+  String? _speechPutOff;
   BridgeFailure? turnError;
 
   /// The card button on its way, until the computer answered (FR-121).
@@ -495,6 +508,66 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  /// The microphone button is there: recordings are taken, or will be after a download.
+  bool get hasMicrophone => media.voice || media.speech?.offer != null || (media.speech?.installed ?? false);
+
+  bool get canUseMicrophone => canSend && (media.voice || _offersSpeech);
+
+  /// The download comes before a recording: always while the computer has no model, once for each newer version.
+  bool get _offersSpeech => switch (media.speech) {
+    SpeechModel(:final installed, :final offer?) => !installed || offer.version != _speechPutOff,
+    _ => false,
+  };
+
+  /// How far the download is, in percent, whoever started it; null when there is none.
+  int? get speechDownload => media.speech?.downloading ?? (_installingSpeech ? 0 : null);
+
+  bool get canInstallSpeech => speechDownload == null && !reconnecting && !computerOffline;
+
+  Future<void> useMicrophone() async {
+    if (screen != AppScreen.assistant || !canUseMicrophone) return;
+    if (!_offersSpeech) return attachments.record();
+    offeringSpeech = true;
+    notifyListeners();
+  }
+
+  /// A download goes on without the question.
+  void closeSpeechOffer() {
+    _speechPutOff = media.speech?.offer?.version;
+    offeringSpeech = false;
+    notifyListeners();
+  }
+
+  Future<void> installSpeech() async {
+    if (!offeringSpeech || !canInstallSpeech) return;
+    final generation = _generation;
+    _installingSpeech = true;
+    speechFailure = null;
+    notifyListeners();
+    BridgeFailure? failed;
+    try {
+      await bridge.installSpeechModel();
+    } catch (error) {
+      failed = _failure(error);
+    }
+    if (generation != _generation) return;
+    _installingSpeech = false;
+    if (failed == null) {
+      offeringSpeech = false;
+    } else if (media.speech?.downloading == null) {
+      speechFailure = failed;
+    }
+    // Otherwise it was started at the computer at the same moment, and that download shows.
+    notifyListeners();
+  }
+
+  void _allowMedia(MediaAccess value) {
+    attachments.allow(value);
+    if (value.speech?.downloading != null) speechFailure = null;
+    // Downloaded, or not on offer any more.
+    if (value.speech?.offer == null) offeringSpeech = false;
+  }
+
   void openSettings() {
     if (screen != AppScreen.assistant) return;
     settingsOpen = true;
@@ -799,7 +872,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
       case ComputerOfflineChanged(:final offline):
         computerOffline = offline;
       case MediaAccessChanged(:final media):
-        attachments.allow(media);
+        _allowMedia(media);
       case FileOffered():
         files.offered(event);
         return;
@@ -857,6 +930,7 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     _dropChats();
     picking = false;
     settingsOpen = false;
+    offeringSpeech = false;
     screen = AppScreen.connecting;
     _clearImages();
     unawaited(_quietly(bridge.forgetConversation));
@@ -890,6 +964,9 @@ class AppController extends ChangeNotifier with WidgetsBindingObserver {
     computerOffline = false;
     picking = false;
     settingsOpen = false;
+    offeringSpeech = false;
+    _installingSpeech = false;
+    speechFailure = null;
     attachments.clear();
     files.clear();
     turnError = null;

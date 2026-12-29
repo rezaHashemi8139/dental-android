@@ -36,6 +36,8 @@ fingerprints, the resume secret, the phone's keys.
 | `suggestions`, once or twice, then `done` | `onRead` of `suggestions`. Asked only of a computer whose `connected` has `suggestions: true`, so version 4 needs no other number |
 | `done` / `failed` | The call with that `request` completes / throws `BridgeFailure(key, params)`. More than 8 requests at once: `assistant.errors.busy`, and that one did not run |
 | `connected`, `connectivity`: `photos`, `voice` | `Session.media`, `MediaAccessChanged`: how many photos a message may have (0: none), and whether recordings and audio files are taken |
+| `connected`, `connectivity`: `speechModel` | `MediaAccess.speech`: `installed`, `offer` (`version`, `size` in bytes) and `downloading` in percent. Missing on an older computer, which must not get `installSpeechModel`: it closes the link on a frame it does not know. So version 4 needs no other number. Progress comes without `seq`, start and end with one |
+| `done` / `failed` of `installSpeechModel` | `installSpeechModel` completes / throws. The request stays open for the whole download, also over a dropped link; `voice: true` comes before its `done` |
 | `connectivity` | `ComputerOfflineChanged` |
 | `received` | `onProgress` of the `sendTurn` or `transcribe` whose photo or sound is on its way |
 | `fileAccepted`, then `received` | `onAccepted`, then `onProgress` of `sendFile`; its `done` or `failed` ends it |

@@ -276,7 +276,7 @@ class _TextBox extends StatelessWidget {
     final l = context.l;
     final MediaAccess(:photos, :voice) = _attachments.access;
     final enabled = controller.canSend;
-    Widget tool(String key, IconData icon, String label, VoidCallback onPressed) => IconButton(
+    Widget tool(String key, IconData icon, String label, VoidCallback? onPressed) => IconButton(
       key: Key(key),
       constraints: const BoxConstraints(minWidth: touchTarget, minHeight: touchTarget),
       onPressed: enabled ? onPressed : null,
@@ -289,7 +289,13 @@ class _TextBox extends StatelessWidget {
       else if (photos > 0)
         tool('gallery', Icons.image_outlined, l.mobileAssistantGallery, _attachments.pickPhotos),
       if (photos > 0) tool('camera', Icons.photo_camera_outlined, l.mobileAssistantCamera, controller.openCamera),
-      if (voice) tool('microphone', Icons.mic_none, l.mobileAssistantMicrophone, _attachments.record),
+      if (controller.hasMicrophone)
+        tool(
+          'microphone',
+          Icons.mic_none,
+          l.mobileAssistantMicrophone,
+          controller.canUseMicrophone ? controller.useMicrophone : null,
+        ),
     ];
   }
 }

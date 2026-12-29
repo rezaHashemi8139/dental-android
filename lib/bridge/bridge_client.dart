@@ -49,6 +49,10 @@ abstract interface class BridgeClient {
   /// [BridgeFailure.stopped] after [stopTurn].
   Future<String> transcribe(AttachmentKind kind, Uint8List sound, {void Function(double sent)? onProgress});
 
+  /// Has the computer download the speech model it offers ([SpeechModel.offer]), which it does itself: it goes on when the
+  /// link drops. Completes when the model is there and recordings are taken; how far it is comes as [MediaAccessChanged].
+  Future<void> installSpeechModel();
+
   /// The text of the last [transcribe] is not wanted.
   Future<void> discardTranscript();
 
@@ -211,13 +215,38 @@ enum AttachmentKind {
 
 /// What the computer's assistant takes besides text now.
 class MediaAccess {
-  const MediaAccess({this.photos = 0, this.voice = false});
+  const MediaAccess({this.photos = 0, this.voice = false, this.speech});
 
   /// How many photos a message may have; 0: none (FR-25).
   final int photos;
 
   /// Recordings and audio files.
   final bool voice;
+
+  /// Null: a computer from before it could download one for a phone; it is not asked to, as it would close the link.
+  final SpeechModel? speech;
+}
+
+/// What turns Persian speech into text on the computer. It is not part of the computer's app and is downloaded once.
+class SpeechModel {
+  const SpeechModel({required this.installed, this.offer, this.downloading});
+
+  final bool installed;
+
+  /// The first version, or a newer one than the computer has; null: nothing to download.
+  final SpeechOffer? offer;
+
+  /// How much of the offer is there while the computer downloads it, in percent.
+  final int? downloading;
+}
+
+class SpeechOffer {
+  const SpeechOffer({required this.version, required this.size});
+
+  final String version;
+
+  /// In bytes.
+  final int size;
 }
 
 /// The connected session (FR-6, FR-22).

@@ -241,6 +241,9 @@ class LanBridgeClient implements BridgeClient {
       });
 
   @override
+  Future<void> installSpeechModel() => _request(const {'type': 'installSpeechModel'});
+
+  @override
   Future<void> discardTranscript() => _request(const {'type': 'discardTranscript'});
 
   /// Photos or sound are on their way to [_session].

@@ -94,10 +94,11 @@ class Attachments extends ChangeNotifier {
   bool get transcribing => voice is Transcribing;
 
   void allow(MediaAccess value) {
+    final wasOn = access.voice;
     access = value;
     if (photos.length > value.photos) photos.removeRange(value.photos, photos.length);
     // A text that is already there can still be sent.
-    if (!value.voice && voice is! TranscriptReady) return drop();
+    if (wasOn && !value.voice && voice is! TranscriptReady) return drop();
     notifyListeners();
   }
 

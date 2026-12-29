@@ -1758,6 +1758,10 @@
   "@mobileDemoMediaMicrophoneDenied": {
     "description": "mobile.demo.media.microphoneDenied"
   },
+  "mobileDemoMediaNoSpeech": "کامپیوتر بدون تبدیل صدا به متن",
+  "@mobileDemoMediaNoSpeech": {
+    "description": "mobile.demo.media.noSpeech"
+  },
   "mobileDemoMediaOff": "عکس و صدا خاموش",
   "@mobileDemoMediaOff": {
     "description": "mobile.demo.media.off"
@@ -2510,6 +2514,30 @@
       }
     }
   },
+  "mobileSpeechDescription": "برای اینکه کامپیوتر {computer} صدای فارسی را به متن تبدیل کند، یک بخش جدا باید روی آن دانلود شود ({size}). دانلود روی همان کامپیوتر انجام می‌شود، نه با اینترنت گوشی، و فقط یک بار لازم است.",
+  "@mobileSpeechDescription": {
+    "description": "mobile.speech.description",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "mobileSpeechUpdateDescription": "نسخه‌ی تازه‌ای از بخش تبدیل صوت به متن برای کامپیوتر {computer} آماده است ({size}). دانلود روی همان کامپیوتر انجام می‌شود، نه با اینترنت گوشی. تا پایان دانلود، نسخه‌ی فعلی کار می‌کند.",
+  "@mobileSpeechUpdateDescription": {
+    "description": "mobile.speech.updateDescription",
+    "placeholders": {
+      "computer": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "mobileSuggestBook": "برای {patient} نوبت بذار",
   "@mobileSuggestBook": {
     "description": "mobile.suggest.book",
@@ -2890,6 +2918,70 @@
   "rolesPermissionsWorkHoursViewAll": "دیدن ساعات کاری و گزارش همه‌ی همکاران",
   "@rolesPermissionsWorkHoursViewAll": {
     "description": "roles.permissions.workHours.viewAll"
+  },
+  "speechModelBackground": "می‌توانید این پنجره را ببندید و به کارتان ادامه دهید؛ دانلود ادامه پیدا می‌کند.",
+  "@speechModelBackground": {
+    "description": "speechModel.background"
+  },
+  "speechModelClose": "بستن",
+  "@speechModelClose": {
+    "description": "speechModel.close"
+  },
+  "speechModelDescription": "برای اینکه صدای فارسی روی همین کامپیوتر به متن تبدیل شود، یک بخش جدا باید دانلود شود ({size}). این کار یک بار انجام می‌شود و بعد از آن خود صدا به اینترنت فرستاده نمی‌شود.",
+  "@speechModelDescription": {
+    "description": "speechModel.description",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "speechModelDownload": "دانلود",
+  "@speechModelDownload": {
+    "description": "speechModel.download"
+  },
+  "speechModelDownloading": "در حال دانلود... {percent}٪",
+  "@speechModelDownloading": {
+    "description": "speechModel.downloading",
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "speechModelErrorsFailed": "دانلود کامل نشد. دوباره امتحان کنید؛ از همان‌جا ادامه پیدا می‌کند. ({details})",
+  "@speechModelErrorsFailed": {
+    "description": "speechModel.errors.failed",
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "speechModelLater": "بعداً",
+  "@speechModelLater": {
+    "description": "speechModel.later"
+  },
+  "speechModelTitle": "دانلود بخش تبدیل صوت به متن",
+  "@speechModelTitle": {
+    "description": "speechModel.title"
+  },
+  "speechModelUpdateDescription": "نسخه‌ی تازه‌ای از بخش تبدیل صوت به متن آماده است ({size}). تا پایان دانلود، نسخه‌ی فعلی کار می‌کند.",
+  "@speechModelUpdateDescription": {
+    "description": "speechModel.updateDescription",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "speechModelUpdateTitle": "نسخه‌ی تازه‌ی تبدیل صوت به متن",
+  "@speechModelUpdateTitle": {
+    "description": "speechModel.updateTitle"
+  },
+  "updateErrorsNoUpdate": "به‌روزرسانی‌ای برای نصب پیدا نشد. دوباره بررسی کنید.",
+  "@updateErrorsNoUpdate": {
+    "description": "update.errors.noUpdate"
   },
   "visitCloseoutBillCredit": "بستانکاری بیمار پس از ثبت",
   "@visitCloseoutBillCredit": {

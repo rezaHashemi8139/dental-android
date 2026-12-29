@@ -230,6 +230,38 @@ void main() {
     expect(await phone.desk.isQuiet(), isTrue, reason: 'nothing was sent again');
   });
 
+  test('a download on the computer outlives the link of the phone that asked for it', () async {
+    final phone = await Phone.open();
+    for (final (id, end) in [
+      (1, {'type': 'done'}),
+      (
+        2,
+        {
+          'type': 'failed',
+          'message': {
+            'key': 'speechModel.errors.failed',
+            'params': {'details': 'x'},
+          },
+        },
+      ),
+    ]) {
+      final installing = failure(phone.session.request({'type': 'installSpeechModel'}));
+      expect((await phone.desk.receive())['type'], 'installSpeechModel');
+      phone.desk.dropLink();
+      expect(await phone.next(), 'down');
+      await phone.back({
+        ...connected('s${id + 1}', id - 1),
+        'lastRequest': id,
+        'running': [id],
+      });
+      expect((await phone.take(3)).last, 'up');
+      expect((await phone.desk.receive())['type'], 'ping');
+      phone.desk.send({'type': 'pong'});
+      phone.desk.send({...end, 'request': id, 'seq': id});
+      expect(await installing, id == 1 ? null : 'speechModel.errors.failed');
+    }
+  });
+
   /// FR-19, AC-74: once the screens dropped their content, no event passes before the conversation came anew, on the same
   /// link or on the next one.
   test('a dropped conversation comes anew', () async {

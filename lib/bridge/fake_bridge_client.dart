@@ -370,6 +370,25 @@ class FakeBridgeClient implements BridgeClient {
     _send(MediaAccessChanged(_media));
   }
 
+  static const _speechOffer = SpeechOffer(version: '1.0.0', size: 230 * 1024 * 1024);
+
+  /// The computer cannot turn speech into text before it has downloaded what does.
+  void playNoSpeech() => _setSpeech(const SpeechModel(installed: false, offer: _speechOffer));
+
+  void _setSpeech(SpeechModel speech) {
+    _media = MediaAccess(photos: 3, voice: speech.installed, speech: speech);
+    _send(MediaAccessChanged(_media));
+  }
+
+  @override
+  Future<void> installSpeechModel() async {
+    for (var percent = 0; percent < 100; percent += 20) {
+      _setSpeech(SpeechModel(installed: false, offer: _speechOffer, downloading: percent));
+      await Future<void>.delayed(step);
+    }
+    _setSpeech(const SpeechModel(installed: true));
+  }
+
   int _offers = 0;
 
   /// The computer offers a file.

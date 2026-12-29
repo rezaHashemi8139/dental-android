@@ -9,7 +9,14 @@ BridgeFailure failureFrom(Json json) => BridgeFailure(json['key'], {
   for (final MapEntry(:key, :value) in ((json['params'] ?? const {}) as Map).entries) key as String: '$value',
 });
 
-MediaAccess mediaFrom(Json json) => MediaAccess(photos: json['photos'], voice: json['voice']);
+MediaAccess mediaFrom(Json json) =>
+    MediaAccess(photos: json['photos'], voice: json['voice'], speech: _maybe(json['speechModel'], _speech));
+
+SpeechModel _speech(Json json) => SpeechModel(
+  installed: json['installed'],
+  offer: _maybe(json['offer'], (Json offer) => SpeechOffer(version: offer['version'], size: offer['size'])),
+  downloading: json['downloading'],
+);
 
 HistoryItem historyFrom(Json json) => switch (json['kind']) {
   'card' => HistoryCard(tool: json['tool'], outcome: json['outcome']),

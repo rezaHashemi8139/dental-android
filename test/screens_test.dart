@@ -256,6 +256,28 @@ void main() {
     await app.close(tester);
   });
 
+  testWidgets('the microphone asks to download what turns speech into text on the computer', (tester) async {
+    final app = TestApp();
+    await app.pump(tester);
+    await app.connect(tester);
+    app.fake.playNoSpeech();
+    await app.settle(tester);
+    expect(find.byKey(const Key('pick')), findsNothing);
+    await _tap(app, tester, find.byKey(const Key('microphone')));
+    expect(find.text(fa.speechModelTitle), findsOneWidget);
+    expect(find.textContaining('DESKTOP-7F3K2QJ', findRichText: true), findsWidgets);
+    await tester.binding.handlePopRoute();
+    await app.settle(tester);
+    expect((app.controller.offeringSpeech, app.controller.screen), (false, AppScreen.assistant));
+
+    await _tap(app, tester, find.byKey(const Key('microphone')));
+    await _tap(app, tester, find.byKey(const Key('confirmQuestion')));
+    expect(find.text(fa.speechModelTitle), findsNothing);
+    expect(app.controller.media.voice, isTrue);
+    expect(find.byKey(const Key('pick')), findsOneWidget);
+    await app.close(tester);
+  });
+
   testWidgets('a sent photo shows small in its message, a photo of an earlier conversation as a number', (
     tester,
   ) async {

@@ -4,6 +4,7 @@ import 'package:dental_mobile/app_controller.dart';
 import 'package:dental_mobile/assistant/chat_state.dart';
 import 'package:dental_mobile/bridge/assistant_models.dart';
 import 'package:dental_mobile/bridge/bridge_client.dart';
+import 'package:dental_mobile/platform/phone_media.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,16 @@ import 'support/support.dart';
 
 const _computer = Computer(id: 'pc-1', fullName: 'Colleague', hostname: 'PC-1', known: true);
 const _other = Computer(id: 'pc-2', fullName: 'Other', hostname: 'PC-2', known: false);
+
+class _Microphone extends PhoneMedia {
+  int recordings = 0;
+
+  @override
+  Future<MicrophoneAccess> startRecording() async {
+    recordings++;
+    return MicrophoneAccess.granted;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -58,6 +69,95 @@ void main() {
     bridge.turnAnswer.completeError(BridgeFailure.stopped);
     await sending;
     expect((controller.running, controller.turnError, controller.attachments.photos.length), (false, null, 1));
+  });
+
+  group('the speech model of the computer', () {
+    const first = SpeechOffer(version: '1.0.0', size: 5), newer = SpeechOffer(version: '1.1.0', size: 5);
+    late _Microphone microphone;
+
+    void media({bool voice = false, bool installed = false, SpeechOffer? offer, int? downloading}) =>
+        bridge.sessionEvents.add(
+          MediaAccessChanged(
+            MediaAccess(
+              voice: voice,
+              speech: SpeechModel(installed: installed, offer: offer, downloading: downloading),
+            ),
+          ),
+        );
+
+    setUp(() {
+      microphone = _Microphone();
+      controller.dispose();
+      controller = AppController(bridge, phoneMedia: microphone);
+    });
+
+    test('the microphone offers it, and the download locks nothing', () async {
+      await connect();
+      expect((controller.hasMicrophone, controller.canUseMicrophone), (false, false));
+      // Also when the server takes recordings.
+      for (final voice in [true, false]) {
+        media(voice: voice, offer: first);
+        await controller.useMicrophone();
+        expect((controller.offeringSpeech, microphone.recordings), (true, 0));
+        controller.closeSpeechOffer();
+      }
+      // «بعداً» puts nothing off without a model.
+      await controller.useMicrophone();
+      final installing = controller.installSpeech();
+      await controller.installSpeech();
+      expect(bridge.calls.where((call) => call == 'installSpeech').length, 1);
+      expect((controller.speechDownload, controller.canSend, controller.canLeave), (0, true, true));
+      media(offer: first, downloading: 40);
+      expect(controller.speechDownload, 40);
+      media(voice: true, installed: true);
+      bridge.speechAnswer.complete();
+      await installing;
+      expect((controller.offeringSpeech, controller.speechDownload, microphone.recordings), (false, null, 0));
+      await controller.useMicrophone();
+      expect((controller.offeringSpeech, microphone.recordings), (false, 1));
+    });
+
+    test('a failed download says why, until the next one', () async {
+      await connect();
+      media(offer: first);
+      await controller.useMicrophone();
+      final installing = controller.installSpeech();
+      bridge.speechAnswer.completeError(const BridgeFailure('speechModel.errors.failed', {'details': 'x'}));
+      await installing;
+      expect((controller.offeringSpeech, controller.speechDownload), (true, null));
+      expect(controller.speechFailure?.key, 'speechModel.errors.failed');
+
+      // Meanwhile it was started at the computer: that one shows, not that this one was refused.
+      bridge.speechAnswer = Completer();
+      final again = controller.installSpeech();
+      media(offer: first, downloading: 5);
+      bridge.speechAnswer.completeError(const BridgeFailure('assistant.errors.busy'));
+      await again;
+      expect((controller.speechFailure, controller.speechDownload, controller.canInstallSpeech), (null, 5, false));
+    });
+
+    test('a newer one is offered once, and the one that is there goes on', () async {
+      await connect();
+      media(voice: true, installed: true, offer: first);
+      await controller.useMicrophone();
+      expect(controller.offeringSpeech, isTrue);
+      controller.closeSpeechOffer();
+      await controller.useMicrophone();
+      expect((controller.offeringSpeech, microphone.recordings), (false, 1));
+      media(voice: true, installed: true, offer: newer);
+      await controller.useMicrophone();
+      expect((controller.offeringSpeech, microphone.recordings), (true, 1));
+      bridge.sessionEvents.add(const SessionEnded(EndReason.linkLost));
+      expect(controller.offeringSpeech, isFalse);
+    });
+
+    test('its progress does not close a message about photos', () async {
+      await connect();
+      media(offer: first);
+      controller.attachments.tell(const BridgeFailure('mobile.photos.cameraFailed'));
+      media(offer: first, downloading: 5);
+      expect(controller.attachments.failure, isNotNull);
+    });
   });
 
   test('sent photos leave the box for their message, and go when the conversation is read again', () async {

@@ -26,3 +26,5 @@ mobile.errors.notArrived
 mobile.assistant.audioFile
 mobile.files.*
 roles.errors.denied
+speechModel.*
+update.errors.noUpdate
