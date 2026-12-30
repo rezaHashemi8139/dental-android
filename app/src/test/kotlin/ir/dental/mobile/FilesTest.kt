@@ -5,6 +5,7 @@ import ir.dental.mobile.async.async
 import ir.dental.mobile.bridge.*
 import ir.dental.mobile.files.*
 import ir.dental.mobile.support.*
+import ir.dental.mobile.update.Updates
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -40,7 +41,7 @@ class FilesTest {
     private fun scene(work: suspend Scene.() -> Unit) = test {
         val bridge = ManualBridge()
         val phone = FakeFiles()
-        val app = AppController(bridge, FakeCamera(), phone, FakeMedia(), clock = { 0 })
+        val app = AppController(bridge, FakeCamera(), phone, FakeMedia(), Updates(null) { 0 }, clock = { 0 })
         bridge.loginAnswer.complete(Connected(bridge.newSession()))
         app.login("a", "b").await()
         bridge.calls.clear()

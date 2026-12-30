@@ -14,20 +14,31 @@ JDK 17 or later (Android Studio's `jbr` will do) and the Android SDK, named in `
 ```
 gradlew :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk, beside the real app
 gradlew :app:testDebugUnitTest
-gradlew :app:assemblePersonal     # build/dental-android-personal.apk
-gradlew :app:assembleRelease -PserverKey=<the server's public key, base64>
+gradlew :app:assembleRelease      # build/dental-android-<version>.apk
 ```
 
-In VS Code: Ctrl+Shift+B, the task `build: android`, makes the personal build.
+In VS Code: Ctrl+Shift+B, the task `build: android`, makes the release.
 
-- **Personal:** the client's own signed build for his phone and the local server on his computer (SEC-060), with its own id
-  (`ir.dental.mobile.personal`). It is the only release that trusts the development server's key, and the only build signed with the key in
-  `.local/signing-key` (or the folder in `DENTAL_PERSONAL_KEY_DIR`): `key.properties` with `storeFile`, `storePassword` and `keyAlias`, outside of Git.
-  Never publish it, and never sign a published app with its key.
-- **Release:** unsigned, and cannot be installed until the real signing key exists; it never falls back to another key. It stops without a
-  server key and with the development one.
+Every build for a phone is a release, with a version of its own: it takes the next number, and writes it to `version.properties` when it
+succeeds. Commit that file. `-PappVersion=1.1.0` names another, higher one.
+
+- **Settings,** as `-P<name>=...` or lines in `local.properties`: `serverUrl`, where the app looks for new versions of itself
+  (`https://...`, or `http://192.168.1.10:8080` for a server on the local network; without it, it looks for none), and `serverKey`, the
+  server's public key in base64. Without `serverKey` the app trusts the development server; a release with an https address refuses that.
+- **Signing:** with the key in `.local/signing-key` (or the folder in `DENTAL_SIGNING_KEY_DIR`): `key.properties` with `storeFile`,
+  `storePassword` and `keyAlias`, outside of Git. A phone takes an update only with the same key and the same id
+  (`ir.dental.mobile.personal`): when the key is lost, nobody can be updated any more.
 - **Debug on an emulator:** it finds no computers by itself, so name the test host below: `-PtypedAddress=10.0.2.2:47616`. Only such a build
   allows screenshots, and it believes the test host only (`DENTAL_PHONE_TEST_PORT=47616`).
+
+## Updates
+
+The app asks the dental server (`phone.json`, described in dental-server's README) when it opens, and once an hour while it is on screen.
+A new version is offered once each time the app starts, and stays in the settings; a required one ends the session and stands in the
+place of every screen until it is installed. After the colleague agreed, the app downloads the file, checks its SHA-256 and hands it to
+Android's installer. Nothing of this is stored, so an old version goes on working where the server cannot be reached.
+
+`-PserverUrl=http://10.0.2.2:<port>` tries it on an emulator.
 
 ## Against the desktop's real bridge
 
@@ -76,6 +87,7 @@ Under `app/src/main/kotlin/ir/dental/mobile`:
 | `link/` | The connection: keys, certificates, frames, sessions, QR, files |
 | `bridge/` | The interface to the computers (`docs/bridge-interface.md`), its models, and the client |
 | `assistant/`, `files/` | The conversation built from the computer's events; files on their way |
-| `platform/`, `media/` | What Android gives: network discovery, keystore, clock, files, photos, sound |
+| `platform/`, `media/` | What Android gives: network discovery, keystore, clock, files, photos, sound, the installer |
+| `update/` | New versions of this app: asking the server, offering, requiring |
 | `format/` | Texts and Jalali dates |
 | `ui/` | `Ui.kt` turns functions into views and keeps those that stay; the rest are the screens |

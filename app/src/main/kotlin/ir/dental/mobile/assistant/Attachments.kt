@@ -69,6 +69,8 @@ class Attachments(private val bridge: BridgeClient, private val media: Media) : 
 
     val transcribing get() = voice is Transcribing
 
+    val isEmpty get() = photos.isEmpty() && !readingPhotos && voice == null
+
     init {
         media.events.listen(::onMedia)
     }

@@ -47,6 +47,9 @@ class FileTransfers(private val bridge: BridgeClient, private val files: Files) 
 
     val isSending get() = picking || isMoving(outgoing)
 
+    /** Nothing is on its way or asked. */
+    val isIdle get() = !isSending && !isMoving(incoming) && offer == null
+
     private fun isMoving(transfer: Transfer?) = transfer != null && !transfer.isOver
 
     private fun failed(name: String, size: Long, why: String) =

@@ -53,6 +53,10 @@ fun Ui.settingsSheet(app: AppController, insets: Pad) {
             null,
             if (here && !app.files.isSending) then { ir.dental.mobile.async.launch(app.files::send) } else null,
         )
+        // Put off before, or not offered yet because the colleague was busy.
+        app.updates.available?.let {
+            choice(Icons.DOWNLOAD, t("mobile.update.title"), t("update.available", "version" to it.name), then(app.updates::ask))
+        }
         choice(Icons.POWER_OFF, t("mobile.assistant.disconnect"), null, then(app::disconnect))
         divider().at(FILL, 1, top = 8, bottom = 8)
         column("about", gap = 6, pad = Pad(8, 4)) {

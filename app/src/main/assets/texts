@@ -454,6 +454,12 @@ mobile.suggest.doctorTomorrow	نوبت‌های فردای {{doctor}} رو نش�
 mobile.suggest.nextAppointment	{{patient}} کی نوبت داره؟
 mobile.suggest.today	نوبت‌های امروز رو نشون بده
 mobile.suggest.tomorrow	نوبت‌های فردا رو نشون بده
+mobile.update.closes	برای نصب، برنامه بسته می‌شود؛ بعد دوباره بازش کنید و وارد شوید. اگر اندروید اجازه‌ی نصب خواست، آن را بدهید.
+mobile.update.description	نسخه‌ی فعلی شما {{current}} است. برای نصب، برنامه بسته می‌شود؛ بعد دوباره بازش کنید و وارد شوید. اگر اندروید اجازه‌ی نصب خواست، آن را بدهید.
+mobile.update.downloadFailed	نسخه‌ی جدید دانلود نشد. اینترنت گوشی را بررسی کنید و دوباره امتحان کنید.
+mobile.update.installFailed	اندروید نسخه‌ی جدید را نصب نکرد. دوباره امتحان کنید؛ اگر باز هم نشد، به پشتیبانی خبر دهید.
+mobile.update.required	این نسخه از برنامه ({{current}}) دیگر قابل استفاده نیست. برای ادامه، نسخه‌ی {{version}} را نصب کنید.
+mobile.update.title	به‌روزرسانی برنامه
 mobile.voice.askAgain	بدون اجازه‌ی میکروفون نمی‌شود ضبط کرد. دکمه‌ی میکروفون را دوباره بزنید و اجازه بدهید. نوشتن و عکس بدون این اجازه هم کار می‌کنند.
 mobile.voice.denied	برای ضبط پیام صوتی، در تنظیمات گوشی برای «دندان هوشمند» اجازه‌ی میکروفون را بدهید. نوشتن و عکس بدون این اجازه هم کار می‌کنند.
 mobile.voice.discard	دور انداختن ضبط
@@ -498,7 +504,9 @@ roles.permissions.colleaguePayments.record	ثبت، ویرایش و حذف پر�
 roles.permissions.colleaguePayments.viewAll	دیدن پرداخت‌های همه‌ی همکاران (حقوق، مساعده، پاداش و...)
 roles.permissions.database.backup	گرفتن نسخه‌ی پشتیبان
 roles.permissions.database.clear	پاک کردن همه‌ی اطلاعات این کامپیوتر
+roles.permissions.database.conflicts	دیدن و حل تعارض‌های همسان‌سازی (شامل اطلاعات مالی)
 roles.permissions.database.restore	بازیابی نسخه‌ی پشتیبان
+roles.permissions.database.share	همسان‌سازی اطلاعات با کامپیوترهای دیگر مطب
 roles.permissions.employees.add	افزودن همکار به مطب
 roles.permissions.employees.edit	ویرایش مشخصات همکارانی که هنوز ثبت‌نام نکرده‌اند (پزشک بودن همکاران ثبت‌نام‌کرده: فقط صاحب امتیاز مطب)
 roles.permissions.employees.employment	پایان دادن و از سرگیری همکاری همکاران (فقط صاحب امتیاز مطب)
@@ -540,7 +548,13 @@ speechModel.later	بعداً
 speechModel.title	دانلود بخش تبدیل صوت به متن
 speechModel.updateDescription	نسخه‌ی تازه‌ای از بخش تبدیل صوت به متن آماده است ({{size}}). تا پایان دانلود، نسخه‌ی فعلی کار می‌کند.
 speechModel.updateTitle	نسخه‌ی تازه‌ی تبدیل صوت به متن
+update.available	نسخه‌ی {{version}} آماده است
+update.downloadingPercent	در حال دانلود... {{percent}}٪
 update.errors.noUpdate	به‌روزرسانی‌ای برای نصب پیدا نشد. دوباره بررسی کنید.
+update.install	نصب به‌روزرسانی
+update.installing	در حال نصب...
+update.later	بعداً
+update.required.title	به‌روزرسانی لازم است
 visitCloseout.bill.credit	بستانکاری بیمار پس از ثبت
 visitCloseout.bill.creditBefore	بستانکاری قبلی
 visitCloseout.bill.debtBefore	بدهی قبلی

@@ -12,10 +12,10 @@
     "tasks": [
         {
             "label": "build: android",
-            "detail": "The signed personal app, into build/dental-android-personal.apk",
+            "detail": "The signed app with the next version, into build/dental-android-<version>.apk",
             "type": "shell",
             "command": ".\\gradlew.bat",
-            "args": [":app:assemblePersonal", "--no-daemon", "--console=plain"],
+            "args": [":app:assembleRelease", "--no-daemon", "--console=plain"],
             "options": {
                 // Android Studio's own Java: Gradle needs one, and it need not be installed separately.
                 "env": {

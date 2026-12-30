@@ -20,6 +20,7 @@ import ir.dental.mobile.link.Computers
 import ir.dental.mobile.link.KnownComputers
 import ir.dental.mobile.media.PhoneMedia
 import ir.dental.mobile.media.empty
+import ir.dental.mobile.platform.AppInstaller
 import ir.dental.mobile.platform.PhoneFiles
 import ir.dental.mobile.platform.PresenceFinder
 import ir.dental.mobile.platform.Screens
@@ -27,6 +28,8 @@ import ir.dental.mobile.platform.SealedKeys
 import ir.dental.mobile.ui.Fonts
 import ir.dental.mobile.ui.Root
 import ir.dental.mobile.ui.useConfiguration
+import ir.dental.mobile.update.UpdateServer
+import ir.dental.mobile.update.Updates
 
 private object MainLoop : Loop {
     private val handler = Handler(Looper.getMainLooper())
@@ -60,6 +63,7 @@ class MainActivity : Activity() {
     private lateinit var screens: Screens
     private lateinit var media: PhoneMedia
     private lateinit var app: AppController
+    private var installer: AppInstaller? = null
     private lateinit var root: Root
     private var backCallback: OnBackInvokedCallback? = null
 
@@ -82,7 +86,8 @@ class MainActivity : Activity() {
         val finder = if (typed.isEmpty()) PresenceFinder(applicationContext) else TypedAddress(typed)
         val clock = SystemClock::elapsedRealtime
         val bridge = LanBridge(finder, Computers(KnownComputers(SealedKeys(applicationContext))), clock)
-        app = AppController(bridge, screens, PhoneFiles(this, screens), media, clock)
+        if (BuildConfig.UPDATE_ADDRESS.isNotEmpty()) installer = AppInstaller(this, UpdateServer(BuildConfig.UPDATE_ADDRESS))
+        app = AppController(bridge, screens, PhoneFiles(this, screens), media, Updates(installer, clock), clock)
         root = Root(this, app)
         root.onShown = ::watchBack
         setContentView(root)
@@ -111,6 +116,7 @@ class MainActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        installer?.onVisible()
         app.onVisible()
         // A conversation that had to go is not in the first picture (AC-45).
         root.show()
@@ -118,11 +124,13 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        installer?.onHidden()
         app.onHidden()
         media.onStop()
     }
 
     override fun onDestroy() {
+        installer?.onClosed()
         app.onClosed()
         app.phoneFiles.reset()
         super.onDestroy()

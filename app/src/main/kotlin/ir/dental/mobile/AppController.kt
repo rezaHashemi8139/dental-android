@@ -7,6 +7,7 @@ import ir.dental.mobile.files.FileTransfers
 import ir.dental.mobile.platform.CameraAccess
 import ir.dental.mobile.platform.Files
 import ir.dental.mobile.platform.Media
+import ir.dental.mobile.update.Updates
 
 /**
  * [CONNECTING]: a session whose conversation left the screen and is read again (FR-19). [CHATS]: the list (FR-32).
@@ -37,6 +38,8 @@ class AppController(
     val camera: CameraAccess,
     val phoneFiles: Files,
     val phoneMedia: Media,
+    /** New versions of this app. A required one ends the session and stands in the place of every screen. */
+    val updates: Updates,
     /** Time that goes on while the phone sleeps, in ms. */
     private val clock: () -> Long,
 ) : Notifier() {
@@ -200,7 +203,24 @@ class AppController(
     var deletingNow = false
         private set
 
+    /** Whether the offer of a new version would interrupt nothing. */
+    val isQuiet
+        get() = when (screen) {
+            AppScreen.CONNECT -> !signingIn && !requestingQr
+            AppScreen.ASSISTANT, AppScreen.CHATS -> canDecide && !chat.cardWaits
+            else -> false
+        } && draft.text.isEmpty() && attachments.isEmpty && files.isIdle &&
+            leaving == null && !picking && !settingsOpen && !offeringSpeech && deleting == null
+
+    /** The connection was ended for a required version. */
+    private var stoppedForUpdate = false
+
     init {
+        updates.listen {
+            if (updates.required && !stoppedForUpdate) onClosed()
+            stoppedForUpdate = updates.required
+            changed()
+        }
         bridge.discovery.listen {
             discovery = it
             changed()
@@ -956,6 +976,7 @@ class AppController(
 
     /** The app left the screen. */
     fun onHidden() {
+        updates.onHidden()
         if (hiddenAt != null) return
         hiddenAt = clock()
         quietly { bridge.setVisible(false) }
@@ -963,6 +984,7 @@ class AppController(
 
     /** The app comes back, before anything of it is drawn: a conversation that has to go is gone by then (AC-45). */
     fun onVisible() {
+        updates.onVisible()
         val since = hiddenAt ?: return
         hiddenAt = null
         if (clock() - since > AWAY_LIMIT) {

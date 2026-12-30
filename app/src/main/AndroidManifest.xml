@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- The connection to the clinic's computers, and to nothing else. -->
+    <!-- The connection to the clinic's computers, and to the server for new versions of the app; to nothing else. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Installing a new version of this app itself, after the colleague agreed (AppInstaller.kt). Since version 12, Android may leave
+         out its own question then. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Finding them (NSD). -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
 
@@ -27,7 +31,7 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/App"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="${cleartext}">
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|keyboardHidden|keyboard|navigation|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|fontWeightAdjustment|screenLayout|density|uiMode"
@@ -41,5 +45,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".platform.InstallReceiver"
+            android:exported="false" />
     </application>
 </manifest>

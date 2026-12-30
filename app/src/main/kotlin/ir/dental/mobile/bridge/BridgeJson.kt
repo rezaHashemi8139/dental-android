@@ -15,7 +15,10 @@ private fun <E : Enum<E>> known(values: List<E>, name: String): E = named(values
 /** A locale key with its values, which may be numbers. */
 fun failureFrom(json: Json): BridgeFailure {
     val params = json.jsonOrNull("params")
-    return BridgeFailure(json.text("key"), params?.keys.orEmpty().associateWith { params!![it].toString() })
+    val key = json.text("key")
+    // The computer's own words are about "this" app, which would be the phone's here.
+    if (key == "update.errors.required") return BridgeFailure("mobile.errors.updateComputer")
+    return BridgeFailure(key, params?.keys.orEmpty().associateWith { params!![it].toString() })
 }
 
 fun mediaFrom(json: Json) = MediaAccess(

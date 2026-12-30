@@ -82,7 +82,7 @@ class FormatTest {
             .map { it.groupValues[1] }.filter { it.substringBefore('.') in groups }.toSet()
         assertTrue("${asked.size}", asked.size > 150)
         // Only compared with, never shown.
-        val compared = setOf("mobile.errors.notOpen", "mobile.errors.phoneUnknown")
+        val compared = setOf("mobile.errors.notOpen", "mobile.errors.phoneUnknown", "update.errors.required")
         assertEquals(emptyList<String>(), (asked - keys - compared).sorted())
     }
 }

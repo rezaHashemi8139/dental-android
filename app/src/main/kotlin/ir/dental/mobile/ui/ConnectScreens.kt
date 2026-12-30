@@ -22,6 +22,7 @@ class ConnectState(private val app: AppController) {
     val username = Draft().apply { text = app.username }
     val password = Draft()
     var showsPassword = false
+    val isEmpty get() = username.text.isEmpty() && password.text.isEmpty()
     private var longAbsences = app.longAbsences
 
     init {
@@ -216,7 +217,12 @@ private fun Ui.discoveryProblem(app: AppController) {
                 searchAgain(app::searchAgain)
             }
         DiscoveryStatus.OTHER_VERSION ->
-            alertBox(Tone.WARN, Icons.INFO, versionText(app.discovery.otherVersion)) { searchAgain(app::searchAgain) }
+            alertBox(Tone.WARN, Icons.INFO, versionText(app.discovery.otherVersion)) {
+                if (app.updates.available != null) {
+                    button(t("update.install"), app.updates::ask, icon = Icons.DOWNLOAD, key = "update").at(WRAP)
+                }
+                searchAgain(app::searchAgain)
+            }
         else ->
             alertBox(Tone.WARN, Icons.COMPUTER, t("mobile.errors.noAccount"), listOf(t("mobile.errors.signInFirst"))) {
                 searchAgain(app::searchAgain)

@@ -52,6 +52,12 @@ class Root(private val activity: Activity, private val app: AppController) : Fra
         return now
     }
 
+    /** A new version may have waited for somebody to see the question. */
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == VISIBLE) later()
+    }
+
     fun show() {
         isWaiting = false
         setBackgroundColor(colors.background)
@@ -59,6 +65,8 @@ class Root(private val activity: Activity, private val app: AppController) : Fra
         if (app.screen != AppScreen.CONNECT) connect = null
         val isDark = app.screen == AppScreen.SCANNER || app.screen == AppScreen.CAMERA
         val isDemo = session?.isDemo == true
+        val updates = app.updates
+        if (updates.waitsToAsk && windowVisibility == VISIBLE && app.isQuiet && connect?.isEmpty != false) updates.ask()
         val hasTransfers = app.files.outgoing != null || app.files.incoming != null
         Ui(this).run {
             box("app") {
@@ -67,8 +75,12 @@ class Root(private val activity: Activity, private val app: AppController) : Fra
                     val under = if (isDemo) insets.copy(top = 0) else insets
                     transferBars(app.files, under)
                     // The screen starts under whatever is over it.
-                    box("screen") { screen(if (hasTransfers) under.copy(top = 0) else under) }.at(height = 0, weight = 1f)
-                }.at(FILL, FILL).covered(app.files.offer != null)
+                    box("screen") {
+                        if (updates.required) updateRequiredScreen(updates, insets)
+                        else screen(if (hasTransfers) under.copy(top = 0) else under)
+                    }.at(height = 0, weight = 1f)
+                }.at(FILL, FILL).covered(updates.asking || app.files.offer != null)
+                if (updates.asking) updateQuestion(updates, insets)
                 offerQuestion(app, insets)
             }.at(FILL, FILL)
             end()
@@ -104,8 +116,10 @@ class Root(private val activity: Activity, private val app: AppController) : Fra
     /** What the back button does; null: Android leaves the app. */
     val back: (() -> Unit)?
         get() = when {
+            app.updates.required -> null
             // The question needs an answer of its own: a file is not refused by accident.
             app.files.offer != null -> ({})
+            app.updates.asking -> app.updates::later
             app.screen == AppScreen.QR_LIST -> app::backToConnect
             app.screen == AppScreen.CAMERA_DENIED -> app::openQrList
             app.screen == AppScreen.SCANNER -> app::cancelScan

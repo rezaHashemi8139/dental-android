@@ -6,6 +6,7 @@ import ir.dental.mobile.async.async
 import ir.dental.mobile.bridge.*
 import ir.dental.mobile.platform.*
 import ir.dental.mobile.support.*
+import ir.dental.mobile.update.Updates
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -19,7 +20,15 @@ private class AppScene {
     val files = FakeFiles()
     val media = FakeMedia()
     var now = 60 * MINUTE
-    val app = AppController(bridge, camera, files, media, clock = { now })
+    val updater = FakeUpdater()
+    val app = AppController(bridge, camera, files, media, Updates(updater) { now }, clock = { now })
+
+    /** The app comes on screen, and the server offers [version]. */
+    suspend fun offers(version: String, required: Boolean = false) {
+        updater.found = done(newVersion(version, required))
+        app.onVisible()
+        settle()
+    }
 
     val chat get() = app.chat
     val items get() = chat.items
@@ -97,6 +106,43 @@ private fun appScene(work: suspend AppScene.() -> Unit) = test { AppScene().work
 private val card = ConfirmCard("t", CardAction.CREATE, PatientView("p", "a", "b"))
 
 class AppControllerTest {
+    // New versions of the app.
+
+    @Test
+    fun `a required version ends the session at once and lets nobody in`() = appScene {
+        connect()
+        app.draft.text = "text"
+        offers("1.1.0", required = true)
+        assertWiped(null)
+        assertEquals(1, asked.count { it == "disconnect" })
+        assertTrue(app.updates.required)
+    }
+
+    @Test
+    fun `a login that a required version overtakes is ended on the computer`() = appScene {
+        val login = app.login("user", "password")
+        offers("1.1.0", required = true)
+        bridge.loginAnswer.complete(Connected(bridge.newSession()))
+        login.await()
+        assertNull(app.session)
+        assertEquals("disconnect", bridge.calls.last())
+    }
+
+    @Test
+    fun `an optional version leaves the session alone and waits until nothing is being done`() = appScene {
+        connect()
+        assertTrue(app.isQuiet)
+        app.draft.text = "text"
+        offers("1.1.0")
+        assertNotNull(app.session)
+        assertTrue(app.updates.waitsToAsk)
+        assertFalse(app.isQuiet)
+        app.draft.text = ""
+        assertTrue(app.isQuiet)
+        app.openSettings()
+        assertFalse(app.isQuiet)
+    }
+
     // Photos and sound.
 
     @Test

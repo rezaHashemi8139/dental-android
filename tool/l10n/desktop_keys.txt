@@ -28,3 +28,9 @@ mobile.files.*
 roles.errors.denied
 speechModel.*
 update.errors.noUpdate
+update.available
+update.install
+update.later
+update.installing
+update.downloadingPercent
+update.required.title
