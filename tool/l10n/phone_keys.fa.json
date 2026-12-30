@@ -1,5 +1,5 @@
 {
-  "_comment": "Phone texts. They belong in dental-desktop/src/locales/fa.json (mobile.* group, spec: Languages and text); once a key exists in the desktop file, its copy here can be removed; until then both texts must be equal, or sync_locale.dart stops. Keys shared with the desktop bridge keep the desktop's names. mobile.demo.* goes away with the fake bridge client.",
+  "_comment": "Phone texts. They belong in dental-desktop/src/locales/fa.json (mobile.* group, spec: Languages and text); once a key exists in the desktop file, its copy here can be removed; until then both texts must be equal, or sync_locale.js stops. Keys shared with the desktop bridge keep the desktop's names.",
   "mobile": {
     "suggest": {
       "today": "نوبت‌های امروز رو نشون بده",
@@ -113,145 +113,9 @@
       "weekday6": "شنبه",
       "weekday7": "یکشنبه"
     },
-    "demo": {
-      "banner": "نسخه‌ی نمایشی: به هیچ کامپیوتری وصل نیست و همه‌چیز ساختگی است.",
-      "open": "حالت‌ها",
-      "title": "حالت‌های نسخه‌ی نمایشی",
-      "hint": "برای ورود: نام کاربری {{username}} و هر رمزی جز {{password}}.",
-      "search": {
-        "title": "پیدا کردن کامپیوترها",
-        "found": "چند کامپیوتر پیدا شود",
-        "single": "فقط یک کامپیوتر پیدا شود",
-        "noComputer": "هیچ کامپیوتری پیدا نشود",
-        "noAccount": "روی هیچ کامپیوتری حساب باز نباشد",
-        "computerOlder": "فقط کامپیوتر با برنامه‌ی قدیمی",
-        "phoneOlder": "فقط کامپیوتر با برنامه‌ی جدیدتر",
-        "versionUnclear": "کامپیوترهای قدیمی‌تر و جدیدتر"
-      },
-      "login": {
-        "title": "نتیجه‌ی ورود",
-        "ok": "ورود موفق",
-        "notOpen": "حساب جایی باز نیست",
-        "wrongPassword": "رمز اشتباه",
-        "locked": "تلاش زیاد",
-        "role": "نقش اجازه ندارد",
-        "withHistory": "ورود به گفت‌وگوی قبلی",
-        "withLongHistory": "ورود به گفت‌وگوی بلند",
-        "noSignedUsername": "کامپیوتر فقط کد QR می‌پذیرد",
-        "computerOlder": "برنامه‌ی کامپیوتر قدیمی است",
-        "phoneOlder": "برنامه‌ی گوشی قدیمی است",
-        "versionUnclear": "معلوم نیست کدام قدیمی است",
-        "notOpenComputerOlder": "حساب باز نیست و یک کامپیوتر قدیمی است"
-      },
-      "scan": {
-        "title": "نتیجه‌ی اسکن",
-        "right": "کد درست",
-        "wrongComputer": "کد کامپیوتر دیگر",
-        "expired": "کد منقضی",
-        "cancelled": "انصراف روی کامپیوتر"
-      },
-      "turn": {
-        "title": "درخواست نمونه",
-        "book": "ثبت نوبت با کارت تأیید",
-        "move": "جابه‌جا کردن نوبت",
-        "cancel": "لغو نوبت",
-        "clash": "نوبت هم‌زمان",
-        "notChecked": "کامپیوترهای دیگر بررسی نشدند",
-        "chooser": "دو بیمار هم‌نام",
-        "meantPatient": "بیمار با نام مشابه",
-        "meantDoctor": "پزشک با نام مشابه",
-        "dayList": "نوبت‌های یک روز",
-        "patient": "کارت بیمار با هشدار",
-        "notFound": "بیمار پیدا نشد",
-        "tooMany": "نتیجه‌ی زیاد",
-        "unknownCard": "کارت ناشناخته",
-        "denied": "بدون دسترسی",
-        "automatic": "ثبت خودکار",
-        "dateChoice": "انتخاب روز",
-        "timeChoice": "انتخاب ساعت",
-        "retry": "خطا با تلاش دوباره",
-        "conversationEnd": "پایان گفت‌وگو",
-        "notFoundNoCreate": "بیمار پیدا نشد، بدون اجازه‌ی ثبت",
-        "busy": "درخواست هم‌زمان زیاد",
-        "payment": "ثبت دریافتی",
-        "paymentNoMethod": "دریافتی بدون روش پرداخت",
-        "paymentOver": "دریافتی بیشتر از بدهی، تکراری",
-        "paymentAmount": "دریافتی با مبلغ نامشخص",
-        "paymentPhoto": "دریافتی از روی عکس",
-        "paymentRefund": "بازگشت وجه"
-      },
-      "link": {
-        "title": "وضعیت اتصال",
-        "offline": "کامپیوتر بی‌اینترنت (۱۵ ثانیه)",
-        "drop": "قطع و وصل کوتاه (۵ ثانیه)",
-        "lost": "قطع اتصال و وصل نشدن دوباره",
-        "locked": "قفل شدن کامپیوتر",
-        "replaced": "وصل شدن گوشی دیگر",
-        "roleRemoved": "برداشتن اجازه‌ی گوشی",
-        "dropWithReload": "قطع کوتاه و بارگیری دوباره",
-        "appClosed": "بسته شدن برنامه‌ی کامپیوتر",
-        "roleRemovedWhileAway": "برداشتن اجازه هنگام قطعی",
-        "longDrop": "قطع بیش از ۲ دقیقه",
-        "byComputer": "«قطع اتصال گوشی» روی کامپیوتر",
-        "busy": "گفت‌وگو روی کامپیوتر در جریان است (۱۵ ثانیه)",
-        "gone": "گفت‌وگو روی کامپیوتر حذف شد",
-        "dropDuringTap": "قطع هنگام پاسخ به کارت (کارت بعدی)"
-      },
-      "chats": {
-        "title": "فهرست گفت‌وگوها",
-        "failed": "خواندن بعدی خطا بدهد",
-        "empty": "فهرست خالی"
-      },
-      "people": {
-        "colleague1": "نرگس توکلی",
-        "colleague2": "دکتر سارا محمدی",
-        "colleague3": "دکتر امیرحسین شریعتمداری‌نژاد اصفهانی",
-        "patientFirst": "رضا",
-        "patientLast": "احمدی",
-        "father1": "علی",
-        "father2": "حسن",
-        "other": "مریم صادقی",
-        "missingFirst": "مینا",
-        "missingLast": "کریمی",
-        "alert1": "حساسیت به پنی‌سیلین",
-        "alert2": "دیابت"
-      },
-      "reply": "انجام شد. کارت بالا نتیجه را نشان می‌دهد.",
-      "media": {
-        "title": "عکس و صدا (ساختگی، بدون دوربین و میکروفون)",
-        "photo": "افزودن عکس نمونه",
-        "photosUnreadable": "دو عکس باز نشود",
-        "recording": "در حال ضبط",
-        "recorded": "ضبط تمام شده",
-        "preparing": "در حال آماده کردن فایل",
-        "audioFile": "فایل صوتی انتخاب‌شده",
-        "tooLong": "فایل طولانی",
-        "transcript": "متن پیام صوتی",
-        "microphoneDenied": "میکروفون اجازه ندارد",
-        "off": "عکس و صدا خاموش",
-        "on": "عکس و صدا روشن",
-        "noSpeech": "کامپیوتر بدون تبدیل صدا به متن",
-        "file": "فایل از کامپیوتر"
-      },
-      "spoken": "خانم صادقی سه‌شنبه نمی‌تونه بیاد، نوبتش رو ببر به چهارشنبه همون ساعت",
-      "amounts": {
-        "main": "۲٬۰۰۰٬۰۰۰ تومان",
-        "words": "دو میلیون تومان",
-        "other": "۲۰٬۰۰۰٬۰۰۰ ریال",
-        "debt": "۵٬۰۰۰٬۰۰۰ تومان",
-        "remainder": "۳٬۰۰۰٬۰۰۰ تومان",
-        "small": "۵۰۰٬۰۰۰ تومان",
-        "smallWords": "پانصد هزار تومان",
-        "smallOther": "۵٬۰۰۰٬۰۰۰ ریال"
-      }
-    },
     "demoMode": {
       "banner": "دمو",
       "assistantOff": "دندان هوشمند در نسخه‌ی دمو پاسخ نمی‌دهد."
-    },
-    "testBuild": {
-      "appName": "دندان آزمایشی",
-      "banner": "نسخه‌ی آزمایشی: فقط با بیمار و اطلاعات ساختگی امتحان کنید."
     },
     "payment": {
       "onComputer": "این مورد از گوشی ثبت نمی‌شود. روی کامپیوتر، در «پرونده مالی» بیمار ثبت کنید.",

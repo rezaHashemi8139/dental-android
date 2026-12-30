@@ -12,10 +12,16 @@
     "tasks": [
         {
             "label": "build: android",
-            "detail": "The signed personal app, into build/dental-mobile-personal-release-arm64.apk (tool/build_personal.dart)",
+            "detail": "The signed personal app, into build/dental-android-personal.apk",
             "type": "shell",
-            "command": "dart",
-            "args": ["run", "tool/build_personal.dart", "--signing-key", ".local/signing-key"],
+            "command": ".\\gradlew.bat",
+            "args": [":app:assemblePersonal", "--no-daemon", "--console=plain"],
+            "options": {
+                // Android Studio's own Java: Gradle needs one, and it need not be installed separately.
+                "env": {
+                    "JAVA_HOME": "C:\\Program Files\\Android\\Android Studio\\jbr"
+                }
+            },
             "group": {
                 "kind": "build",
                 "isDefault": true

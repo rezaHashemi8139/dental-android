@@ -1,9 +1,0 @@
-arb-dir: lib/l10n
-template-arb-file: app_fa.arb
-output-dir: lib/l10n/generated
-output-localization-file: app_localizations.dart
-output-class: AppLocalizations
-nullable-getter: false
-preferred-supported-locales: [fa]
-# Placeholders are sorted by name, so positional arguments would swap silently.
-use-named-parameters: true

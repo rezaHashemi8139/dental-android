@@ -1,0 +1,550 @@
+appointments.noDoctor	بدون پزشک مشخص
+assistant.access.accept	موافقم؛ روشن شود
+assistant.access.askOwner	دندان هوشمند برای این مطب خاموش است. فقط صاحب امتیاز مطب می‌تواند آن را روشن کند.
+assistant.access.balance	موجودی: {{amount}}
+assistant.access.cancel	انصراف
+assistant.access.close	بستن
+assistant.access.needsServer	وضعیت دندان هوشمند معلوم نیست. برای دیدن، روشن کردن یا خاموش کردن آن باید به سرور وصل باشید.
+assistant.access.notYet	دندان هوشمند هنوز برای این مطب در دسترس نیست.
+assistant.access.off	دندان هوشمند برای این مطب خاموش است.
+assistant.access.offHint	پیش از روشن کردن، بخوانید چه اطلاعاتی از مطب بیرون می‌رود.
+assistant.access.offNotSure	سرور پاسخ نداد؛ شاید هنوز روشن باشد. دوباره «خاموش کردن» را بزنید.
+assistant.access.on	برای این مطب روشن است
+assistant.access.paused	فعلاً از طرف ما متوقف شده است و نمی‌شود از آن استفاده کرد.
+assistant.access.read	خواندن متن
+assistant.access.readAndTurnOn	خواندن متن و روشن کردن
+assistant.access.topUp	شارژ حساب
+assistant.access.turnOff	خاموش کردن
+assistant.access.turnedOff	خاموش شد. دیگر درخواست تازه‌ای فرستاده نمی‌شود.
+assistant.access.turnedOn	دندان هوشمند برای این مطب روشن شد.
+assistant.cards.appointments.empty	نوبتی پیدا نشد.
+assistant.cards.cancelled.cancel	نوبت لغو نشد
+assistant.cards.cancelled.create	نوبت ثبت نشد
+assistant.cards.cancelled.move	نوبت جابه‌جا نشد
+assistant.cards.cancelled.undo	نوبت برگردانده شد
+assistant.cards.chooser.book	ثبت نوبت برای این بیمار
+assistant.cards.chooser.choose	همین بیمار
+assistant.cards.chooser.chooseDoctor	همین پزشک
+assistant.cards.chooser.meantDoctor	پزشکی دقیقاً با این نام پیدا نشد. منظورتان این است؟
+assistant.cards.chooser.meantPatient	بیماری دقیقاً با این نام پیدا نشد. منظورتان این است؟
+assistant.cards.chooser.none	هیچ‌کدام
+assistant.cards.chooser.title	کدام بیمار؟
+assistant.cards.clash.doctor	پزشک همین ساعت نوبت دیگری دارد: {{patient}}
+assistant.cards.clash.patient	این بیمار همین ساعت نوبت دیگری دارد:
+assistant.cards.clash.taken	ساعت‌های گرفته‌شده‌ی پزشک در این روز: {{times}}
+assistant.cards.confirm.after	بعد از تأیید
+assistant.cards.confirm.back	بازگشت
+assistant.cards.confirm.book	ثبت نوبت
+assistant.cards.confirm.bookAnyway	با وجود هم‌زمانی ثبت شود
+assistant.cards.confirm.cancelAppointment	لغو نوبت
+assistant.cards.confirm.changed	اطلاعات این نوبت در این فاصله تغییر کرد. دوباره بررسی کنید.
+assistant.cards.confirm.default	تا روی دکمه نزنید، چیزی ثبت نمی‌شود.
+assistant.cards.confirm.dismiss	انصراف
+assistant.cards.confirm.move	تأیید جابه‌جایی
+assistant.cards.confirm.now	الان
+assistant.cards.confirm.recheck	بررسی دوباره
+assistant.cards.confirm.title.cancel	این نوبت لغو شود؟
+assistant.cards.confirm.title.create	این نوبت ثبت شود؟
+assistant.cards.confirm.title.move	این نوبت جابه‌جا شود؟
+assistant.cards.dateChoice	کدام روز؟
+assistant.cards.denied	دسترسی ندارید: «{{permission}}»
+assistant.cards.done.already	این کار قبلاً انجام شده بود.
+assistant.cards.done.automatic	خودکار، بدون کارت تأیید
+assistant.cards.done.cancel	نوبت لغو شد
+assistant.cards.done.create	نوبت ثبت شد
+assistant.cards.done.move	نوبت جابه‌جا شد
+assistant.cards.lastSync	آخرین همگام‌سازی: {{when}}
+assistant.cards.neverSynced	هنوز همگام‌سازی نشده است.
+assistant.cards.notChecked	نوبت‌های کامپیوترهای دیگر مطب بررسی نشد، چون آخرین اطلاعات آن‌ها به‌موقع دریافت نشد. فقط نوبت‌های همین کامپیوتر بررسی شد.
+assistant.cards.notFound.create	ثبت بیمار جدید
+assistant.cards.notFound.title	بیماری با این نام پیدا نشد
+assistant.cards.openFile	پرونده‌ی بیمار
+assistant.cards.patient.father	فرزند {{name}}
+assistant.cards.patient.fileNumber	پرونده {{number}}
+assistant.cards.patient.next	نوبت بعدی: {{when}}
+assistant.cards.patient.phone	تلفن {{phone}}
+assistant.cards.timeChoice	کدام ساعت؟
+assistant.cards.tooMany	تعداد نتیجه‌ها زیاد است. نام کامل‌تر یا شماره‌ی پرونده را بنویسید.
+assistant.cards.undo	برگرداندن
+assistant.cards.undoExpired	زمان برگرداندن گذشت. برای لغو این نوبت، از صفحه‌ی نوبت‌ها اقدام کنید.
+assistant.cards.undoUntil	تا ساعت {{time}} ({{minutes}} دقیقه‌ی دیگر)
+assistant.conversations	گفتگوها
+assistant.deleteConversation	حذف گفت‌وگو
+assistant.deleteDialog.description	گفت‌وگوی «{{title}}» از کامپیوتر مطب پاک می‌شود و دیگر برنمی‌گردد. نوبت‌ها و دریافتی‌هایی که از این گفت‌وگو ثبت شده‌اند سر جایشان می‌مانند. نسخه‌های پشتیبانی که قبلاً گرفته شده‌اند ممکن است هنوز آن را داشته باشند.
+assistant.deleteDialog.waitingCard	کارتی که منتظر جواب شماست هم بسته می‌شود و چیزی ثبت نمی‌شود.
+assistant.ended	این گفت‌وگو تمام شده است
+assistant.errors.appointmentGone	این نوبت دیگر وجود ندارد.
+assistant.errors.badText	پیام خالی است یا بیش از حد طولانی است.
+assistant.errors.beyondHorizon	نوبت فقط تا ۹۰ روز آینده داده می‌شود.
+assistant.errors.busy	صبر کنید تا درخواست قبلی تمام شود.
+assistant.errors.cardExpired	منقضی شد
+assistant.errors.changed	این نوبت در این فاصله تغییر کرده است.
+assistant.errors.conversationNotFound	این گفتگو پیدا نشد.
+assistant.errors.deleteWhileRunning	دندان هوشمند هنوز در این گفت‌وگو مشغول است. صبر کنید یا «توقف» را بزنید، بعد حذف کنید.
+assistant.errors.notAllowed	نقش شما به هیچ کاری از دندان هوشمند دسترسی ندارد.
+assistant.errors.oneChangePerMessage	هر پیام فقط یک تغییر. برای تغییر بعدی، پیام جدیدی بفرستید.
+assistant.errors.ownerOnly	فقط صاحب امتیاز مطب می‌تواند دندان هوشمند را روشن یا خاموش کند.
+assistant.errors.patientGone	این بیمار دیگر وجود ندارد.
+assistant.log.automatic	خودکار
+assistant.log.confirmed	با تأیید همکار
+assistant.log.empty	هنوز کاری ثبت نشده است.
+assistant.log.outcomes.cancelled	انصراف
+assistant.log.outcomes.chosen	انتخاب شد
+assistant.log.outcomes.connected_password	گوشی وصل شد (رمز عبور)
+assistant.log.outcomes.connected_qr	گوشی وصل شد (کد QR)
+assistant.log.outcomes.denied	بدون دسترسی
+assistant.log.outcomes.disconnected_computer	اتصال گوشی تمام شد (قطع از روی کامپیوتر)
+assistant.log.outcomes.disconnected_lost	اتصال گوشی تمام شد (ارتباط قطع شد)
+assistant.log.outcomes.disconnected_phone	اتصال گوشی تمام شد (قطع از گوشی)
+assistant.log.outcomes.disconnected_role	اتصال گوشی تمام شد (نقش اجازه نداشت)
+assistant.log.outcomes.disconnected_session	اتصال گوشی تمام شد (قفل یا خروج روی کامپیوتر)
+assistant.log.outcomes.expired	منقضی شد
+assistant.log.outcomes.failed	انجام نشد
+assistant.log.outcomes.file_received	فایل از گوشی ذخیره شد
+assistant.log.outcomes.file_sent	فایل به گوشی فرستاده شد
+assistant.log.outcomes.not_found	پیدا نشد
+assistant.log.outcomes.password_locked	ورود از گوشی موقتاً بسته شد
+assistant.log.outcomes.qr_issued	کد QR ساخته شد
+assistant.log.outcomes.replaced	گوشی دیگری جای آن وصل شد
+assistant.log.outcomes.shown	نمایش داده شد
+assistant.log.outcomes.succeeded	انجام شد
+assistant.log.tools.cancel_appointment	لغو نوبت
+assistant.log.tools.check_time	بررسی یک ساعت
+assistant.log.tools.choose_patient	انتخاب بیمار
+assistant.log.tools.create_appointment	ثبت نوبت
+assistant.log.tools.get_patient_details	دیدن پرونده‌ی بیمار
+assistant.log.tools.list_day_appointments	دیدن نوبت‌های یک روز
+assistant.log.tools.list_doctors	دیدن پزشکان
+assistant.log.tools.list_patient_appointments	دیدن نوبت‌های بیمار
+assistant.log.tools.open_member_form	باز کردن فرم همکار جدید
+assistant.log.tools.record_payment	ثبت دریافتی
+assistant.log.tools.search_patients	جست‌وجوی بیمار
+assistant.log.tools.undo	برگرداندن نوبت
+assistant.log.tools.undo_payment	برگرداندن دریافتی
+assistant.log.tools.update_appointment	جابه‌جایی نوبت
+assistant.memberForm.ready	فرم همکار جدید آماده است. کد ملی را وارد کنید و پس از بررسی، خودتان ثبت کنید.
+assistant.newConversation	گفت‌وگوی جدید
+assistant.noConversations	هنوز گفت‌وگویی ندارید.
+assistant.notice	پاسخ‌های دندان هوشمند ممکن است اشتباه باشد و نظر پزشکی نیست.
+assistant.offTopic	من در مورد این موضوعات اطلاعی ندارم.
+assistant.offline	دندان هوشمند به اینترنت و سرور نیاز دارد. گفتگوهای قبلی را می‌توانید بخوانید و بقیه‌ی برنامه کار می‌کند.
+assistant.payment.changed	حساب این بیمار در این فاصله تغییر کرد. دوباره بررسی کنید.
+assistant.payment.editInForm	تغییر در فرم
+assistant.payment.equals	برابر با {{amount}}
+assistant.payment.formOnly	این مورد را در فرم بررسی و ثبت کنید.
+assistant.payment.formOnlyPhoto	پیام پیوست داشت. مبلغ را در فرم بررسی و ثبت کنید.
+assistant.payment.methodMissing	روش پرداخت را انتخاب کنید.
+assistant.payment.notRecorded	دریافتی ثبت نشد
+assistant.payment.openForm	باز کردن فرم
+assistant.payment.record	ثبت دریافتی
+assistant.payment.recordAnyway	با این حال ثبت شود
+assistant.payment.recorded	دریافتی ثبت شد
+assistant.payment.refundRecorded	بازگشت وجه ثبت شد
+assistant.payment.repeated	امروز ساعت {{time}} همین مبلغ برای این بیمار ثبت شده است (ثبت‌کننده: {{name}}).
+assistant.payment.thisComputer	فقط بر اساس ثبت‌های همین کامپیوتر
+assistant.payment.title	این دریافتی ثبت شود؟
+assistant.payment.todayAt	امروز، ساعت {{time}}
+assistant.payment.undoChanged	این دریافتی در این فاصله تغییر کرده یا حذف شده است و برگردانده نشد.
+assistant.payment.undoOver	زمان برگرداندن گذشت. برای اصلاح، از «پرونده مالی» بیمار اقدام کنید.
+assistant.payment.undone	دریافتی برگردانده شد
+assistant.payment.whichAmount	کدام مبلغ؟
+assistant.photo.attach	پیوست تصویر یا فایل صوتی
+assistant.photo.count	{{number}} تصویر
+assistant.photo.errors.format	این تصویر خوانده نمی‌شود. تصویر JPEG، PNG یا WebP دیگری انتخاب کنید.
+assistant.photo.errors.limit	در هر پیام حداکثر {{max}} تصویر می‌شود فرستاد.
+assistant.photo.errors.onlyAudio	فایل «{{name}}» پذیرفته نشد. فقط فایل صوتی WebM، MP3 یا WAV می‌شود فرستاد.
+assistant.photo.errors.onlyPhotos	فایل «{{name}}» پذیرفته نشد. فقط تصویر JPEG، PNG یا WebP می‌شود فرستاد.
+assistant.photo.errors.photoOrAudio	فایل «{{name}}» پذیرفته نشد. فقط تصویر JPEG، PNG یا WebP و فایل صوتی WebM، MP3 یا WAV می‌شود فرستاد.
+assistant.photo.errors.tooLarge	این تصویر خیلی بزرگ است. تصویر کوچک‌تری انتخاب کنید.
+assistant.photo.errors.tooMany	تعداد تصویرها زیاد است. چند تصویر را بردارید.
+assistant.photo.item	تصویر {{number}}
+assistant.photo.pick	پیوست تصویر
+assistant.photo.preparing	در حال آماده کردن تصویر...
+assistant.photo.remove	برداشتن تصویر {{number}}
+assistant.placeholder	پیامتان را بنویسید…
+assistant.reasons.ai_attachment_too_large	فایل پیوست بیش از حد بزرگ یا طولانی است.
+assistant.reasons.ai_audio_format_unsupported	سرویس هوش مصنوعی این نوع صدا را نمی‌پذیرد.
+assistant.reasons.ai_balance_empty	موجودی دندان هوشمند تمام شده است. صاحب مطب باید حساب را شارژ کند.
+assistant.reasons.ai_budget_reached	سقف هزینه‌ی دندان هوشمند در این ماه پر شده است.
+assistant.reasons.ai_clinic_not_covered	این مطب در اشتراک فعلی نیست.
+assistant.reasons.ai_clinic_not_enabled	دندان هوشمند برای این مطب فعال نشده است.
+assistant.reasons.ai_content_rejected	سرویس هوش مصنوعی این درخواست را نپذیرفت. آن را جور دیگری بنویسید.
+assistant.reasons.ai_context_too_large	این گفت‌وگو بیش از حد طولانی شده است. گفتگوی جدیدی شروع کنید.
+assistant.reasons.ai_conversation_expired	این گفت‌وگو تمام شده است. گفتگوی جدیدی شروع کنید.
+assistant.reasons.ai_conversation_mismatch	این گفت‌وگو را نمی‌شود ادامه داد. گفتگوی جدیدی شروع کنید.
+assistant.reasons.ai_daily_cap_reached	سقف استفاده‌ی امروز پر شده است. فردا دوباره امتحان کنید.
+assistant.reasons.ai_disabled	دندان هوشمند خاموش است.
+assistant.reasons.ai_disclosure_outdated	متن آگاهی‌نامه عوض شده است. متن جدید را بخوانید و دوباره تأیید کنید.
+assistant.reasons.ai_invalid_model_output	دندان هوشمند پاسخ درستی نداد. درخواست را جور دیگری بنویسید.
+assistant.reasons.ai_invalid_tool_result	این درخواست کامل نشد. دوباره بنویسید.
+assistant.reasons.ai_no_model	سرویس هوش مصنوعی الان در دسترس نیست.
+assistant.reasons.ai_no_subscription	اشتراکی که دندان هوشمند را پوشش دهد فعال نیست.
+assistant.reasons.ai_payment_overdue	پرداخت اشتراک عقب افتاده است.
+assistant.reasons.ai_rate_limited	درخواست‌ها زیاد بود. چند لحظه بعد دوباره امتحان کنید.
+assistant.reasons.ai_step_mismatch	این درخواست کامل نشد. دوباره بنویسید.
+assistant.reasons.ai_too_many_attachments	تعداد پیوست‌ها زیاد است. چند پیوست را بردارید.
+assistant.reasons.ai_tool_catalog_outdated	برای استفاده از دندان هوشمند، برنامه را به‌روز کنید.
+assistant.reasons.ai_tool_results_mismatch	این درخواست کامل نشد. دوباره بنویسید.
+assistant.reasons.ai_turn_expired	زمان این درخواست تمام شد. دوباره بنویسید.
+assistant.reasons.ai_turn_id_conflict	این درخواست کامل نشد. دوباره بنویسید.
+assistant.reasons.ai_turn_limit	این درخواست بیش از حد طول کشید یا کار زیادی خواست و متوقف شد. آن را ساده‌تر بنویسید.
+assistant.reasons.ai_turn_not_found	زمان این درخواست تمام شد. دوباره بنویسید.
+assistant.reasons.ai_unavailable	سرویس هوش مصنوعی الان پاسخ نمی‌دهد. چند دقیقه‌ی دیگر دوباره امتحان کنید.
+assistant.reasons.ai_unknown_tool	برای استفاده از دندان هوشمند، برنامه را به‌روز کنید.
+assistant.reasons.ai_unsupported_media_type	این نوع فایل پذیرفته نمی‌شود.
+assistant.reasons.ai_voice_not_enabled	پیام صوتی برای این مطب فعال نشده است.
+assistant.reasons.attachment	پیام پیوست داشت.
+assistant.reasons.autoLimit	در این گفتگو بیش از این ثبت خودکار انجام نمی‌شود.
+assistant.reasons.clash	با نوبت دیگری هم‌زمان است.
+assistant.reasons.closedDay	این روز جمعه یا تعطیل رسمی است.
+assistant.reasons.doctorNotCertain	نام پزشک دقیقاً همان نبود که نوشتید.
+assistant.reasons.handleLimit	این گفتگو بیمارهای زیادی دارد. گفتگوی جدیدی شروع کنید.
+assistant.reasons.noAutoPermission	ثبت خودکار برای نقش شما فعال نیست.
+assistant.reasons.notChecked	کامپیوترهای دیگر مطب بررسی نشد.
+assistant.reasons.patientNotCertain	بیمار با اطمینان کامل پیدا نشد.
+assistant.reasons.replyLostAfterChange	پاسخ دستیار دریافت نشد؛ تغییر ثبت شده است.
+assistant.reasons.sameDay	این بیمار همان روز نوبت دیگری دارد.
+assistant.reasons.unavailable	دندان هوشمند الان در دسترس نیست.
+assistant.reasons.unreachable	سرور پاسخ نداد. اتصال را بررسی کنید و دوباره امتحان کنید.
+assistant.retry	تلاش دوباره
+assistant.send	ارسال
+assistant.startNew	شروع گفت‌وگوی جدید
+assistant.status.stopped	متوقف شد. کاری که انجام شده بود سر جایش می‌ماند.
+assistant.stop	توقف
+assistant.suggestions	پیشنهاد برای شروع:
+assistant.tabs.chat	گفتگو
+assistant.tabs.log	گزارش کارها
+assistant.thinking	در حال فکر کردن...
+assistant.title	دندان هوشمند
+assistant.untitled	گفت‌وگوی بدون عنوان
+assistant.voice.check	این متن از صدا نوشته شده است. نام‌ها و عددها را بررسی کنید و بعد بفرستید.
+assistant.voice.discard	دور انداختن
+assistant.voice.errors.empty	صدایی ضبط نشد. دوباره امتحان کنید.
+assistant.voice.errors.format	این فایل پذیرفته نمی‌شود. فایل WebM، MP3 یا WAV (تک‌کاناله، ۱۶ بیتی، ۱۶ کیلوهرتز) انتخاب کنید.
+assistant.voice.errors.microphone	میکروفن کار نمی‌کند. شاید برنامه‌ی دیگری از آن استفاده می‌کند.
+assistant.voice.errors.noMicrophone	میکروفنی پیدا نشد. میکروفن را وصل کنید و دوباره امتحان کنید.
+assistant.voice.errors.notAllowed	برنامه اجازه‌ی استفاده از میکروفن را ندارد. در تنظیمات ویندوز، بخش حریم خصوصی، دسترسی برنامه‌ها به میکروفن را روشن کنید.
+assistant.voice.errors.nothingHeard	حرفی در این صدا شنیده نشد. به آن گوش دهید یا دوباره ضبط کنید.
+assistant.voice.errors.stopped	متوقف شد.
+assistant.voice.errors.tooLarge	فایل صوتی بیش از ۶ مگابایت است. فایل کوتاه‌تری انتخاب کنید.
+assistant.voice.finish	پایان ضبط
+assistant.voice.listen	گوش دادن
+assistant.voice.pick	انتخاب فایل صوتی
+assistant.voice.readyHint	اول فقط متن آن نوشته می‌شود. متن را می‌بینید، اصلاح می‌کنید و خودتان می‌فرستید.
+assistant.voice.record	ضبط پیام صوتی
+assistant.voice.recording	در حال ضبط
+assistant.voice.recordingHint	ضبط در ۲ دقیقه (حداکثر ۶ مگابایت) خودبه‌خود تمام می‌شود. پس از پایان، پیش از فرستادن می‌توانید آن را گوش دهید.
+assistant.voice.shorten	این متن از صدا نوشته شده و بیش از ۲٬۰۰۰ نویسه است. آن را کوتاه کنید تا فرستاده شود.
+assistant.voice.starting	در حال آماده کردن میکروفن...
+assistant.voice.time	{{time}} از {{limit}}
+assistant.voice.transcribe	تبدیل به متن
+assistant.voice.transcribing	در حال تبدیل به متن...
+assistant.working.cancel_appointment	در حال آماده کردن لغو...
+assistant.working.check_time	در حال بررسی ساعت...
+assistant.working.choose_patient	در حال آماده کردن فهرست بیماران...
+assistant.working.create_appointment	در حال آماده کردن نوبت...
+assistant.working.get_patient_details	در حال خواندن پرونده‌ی بیمار...
+assistant.working.list_day_appointments	در حال دیدن نوبت‌های روز...
+assistant.working.list_doctors	در حال دیدن فهرست پزشکان...
+assistant.working.list_patient_appointments	در حال دیدن نوبت‌های بیمار...
+assistant.working.open_member_form	در حال آماده کردن فرم...
+assistant.working.record_payment	در حال آماده کردن دریافتی...
+assistant.working.search_patients	در حال جست‌وجوی بیمار...
+assistant.working.update_appointment	در حال آماده کردن جابه‌جایی...
+auth.fields.password	رمز عبور
+auth.fields.username	نام کاربری
+auth.login.submit	ورود
+auth.login.working	در حال ورود...
+dateField.today	امروز
+dateFormat.dateTime	{{date}}، {{time}}
+dateFormat.dayMonthYear	{{day}} {{month}} {{year}}
+dateFormat.weekdayDayMonthYear	{{weekday}}، {{day}} {{month}} {{year}}
+mobile.assistant.audioFile	فایل صوتی
+mobile.assistant.busyPlaceholder	دندان هوشمند مشغول است؛ صبر کنید یا «توقف» را بزنید.
+mobile.assistant.camera	دوربین
+mobile.assistant.cardNote	نوشتن «بله» در پیام، نوبت را ثبت نمی‌کند؛ فقط دکمه‌ی همین کارت.
+mobile.assistant.closeMessage	بستن پیام
+mobile.assistant.connectedTo	وصل به {{computer}}
+mobile.assistant.disconnect	قطع اتصال
+mobile.assistant.doctor	پزشک
+mobile.assistant.example1	رضا احمدی رو برای فردا ساعت ۱۰ صبح نوبت بده
+mobile.assistant.examplesLabel	برای شروع، یکی را بزنید یا بنویسید:
+mobile.assistant.fromPhone	انتخاب از گوشی
+mobile.assistant.gallery	گالری
+mobile.assistant.galleryLimit	حداکثر {{number}} عکس در هر پیام
+mobile.assistant.messageLabel	پیام به دندان هوشمند
+mobile.assistant.microphone	ضبط پیام صوتی
+mobile.assistant.newShort	جدید
+mobile.assistant.notFoundOnComputer	بیمار جدید را روی کامپیوتر ثبت کنید.
+mobile.assistant.offline	کامپیوتر {{computer}} الان به اینترنت وصل نیست و دندان هوشمند بدون اینترنت کار نمی‌کند. گوشی وصل می‌ماند و گفت‌وگو را می‌بینید.
+mobile.assistant.patient	بیمار
+mobile.assistant.reconnectLine	ارتباط با کامپیوتر لحظه‌ای قطع شد. خودبه‌خود دوباره وصل می‌شود.
+mobile.assistant.reconnecting	در حال وصل شدن دوباره...
+mobile.assistant.settings	تنظیمات
+mobile.assistant.time	زمان
+mobile.assistant.welcomeMedia	می‌توانید بنویسید، از یک یادداشت یا برگه‌ی ارجاع عکس بفرستید یا پیام صوتی ضبط کنید.
+mobile.assistant.welcomeText	بیمار پیدا می‌کنم، نوبت‌ها را نشان می‌دهم و نوبت ثبت، جابه‌جا یا لغو می‌کنم. پیش از جابه‌جایی و لغو همیشه از شما تأیید می‌گیرم؛ نوبت جدید را اگر نقش شما اجازه بدهد و همه‌چیز روشن باشد، بدون تأیید ثبت می‌کنم.
+mobile.assistant.welcomeTitle	چه کاری برایتان انجام دهم؟
+mobile.assistant.welcomeWhere	کار روی کامپیوتر {{computer}} و با دسترسی‌های خود شما انجام می‌شود.
+mobile.assistant.you	شما:
+mobile.audio.hint	گوش دهید و بفرستید. اول متن آن را می‌بینید و تأیید می‌کنید.
+mobile.audio.limit	حداکثر ۳ دقیقه و ۱۰ مگابایت
+mobile.audio.preparing	در حال آماده کردن فایل صوتی...
+mobile.audio.remove	برداشتن فایل صوتی
+mobile.audio.send	فرستادن فایل صوتی
+mobile.audio.tooLarge	حجم این فایل بیشتر از ۱۰ مگابایت است. فایل کوچک‌تری انتخاب کنید.
+mobile.audio.tooLong	این فایل بیشتر از ۳ دقیقه است. فایل کوتاه‌تری انتخاب کنید.
+mobile.audio.transcript	متن پیام صوتی
+mobile.audio.transcriptHint	اگر لازم است درستش کنید. تا نفرستید، دندان هوشمند کاری نمی‌کند.
+mobile.audio.unreadable	این فایل باز نشد یا فایل صوتی نیست. فایل صوتی دیگری انتخاب کنید یا همین‌جا صدا ضبط کنید.
+mobile.calendar.month1	فروردین
+mobile.calendar.month10	دی
+mobile.calendar.month11	بهمن
+mobile.calendar.month12	اسفند
+mobile.calendar.month2	اردیبهشت
+mobile.calendar.month3	خرداد
+mobile.calendar.month4	تیر
+mobile.calendar.month5	مرداد
+mobile.calendar.month6	شهریور
+mobile.calendar.month7	مهر
+mobile.calendar.month8	آبان
+mobile.calendar.month9	آذر
+mobile.calendar.weekday1	دوشنبه
+mobile.calendar.weekday2	سه‌شنبه
+mobile.calendar.weekday3	چهارشنبه
+mobile.calendar.weekday4	پنجشنبه
+mobile.calendar.weekday5	جمعه
+mobile.calendar.weekday6	شنبه
+mobile.calendar.weekday7	یکشنبه
+mobile.cards.unknown	این نسخه‌ی برنامه‌ی گوشی نمی‌تواند این کارت را نشان دهد. آن را روی کامپیوتر ببینید.
+mobile.chats.busyOnComputer	این گفت‌وگو الان روی کامپیوتر در جریان است. کار آنجا که تمام شد، می‌توانید اینجا ادامه دهید.
+mobile.chats.cardCloses	کارتی که منتظر جواب شماست بسته می‌شود و چیزی ثبت نمی‌شود.
+mobile.chats.cardOnComputer	این کارت روی کامپیوتر جواب داده می‌شود.
+mobile.chats.current	باز است
+mobile.chats.dayMonth	{{day}} {{month}}
+mobile.chats.deleteUnknown	ارتباط قطع شد و معلوم نیست گفت‌وگو حذف شده باشد. بعد از وصل شدن، فهرست تازه می‌شود.
+mobile.chats.gone	این گفت‌وگو دیگر روی کامپیوتر نیست.
+mobile.chats.leaveCard	باز کردن گفت‌وگو
+mobile.chats.loadFailed	گفت‌وگوها خوانده نشد.
+mobile.chats.open	گفت‌وگوها
+mobile.chats.photos	{{number}} عکس
+mobile.chats.reading	در حال خواندن...
+mobile.chats.title	گفت‌وگوهای من
+mobile.chats.waitForTurn	تا پایان کار دندان هوشمند صبر کنید یا «توقف» را بزنید.
+mobile.chats.where	گفت‌وگوها روی کامپیوتر {{computer}} می‌مانند تا خودتان حذفشان کنید؛ روی گوشی ذخیره نمی‌شوند.
+mobile.chats.yesterday	دیروز
+mobile.connect.footer	گوشی فقط به کامپیوتری وصل می‌شود که حساب شما همین حالا روی آن باز است.
+mobile.connect.hidePassword	پنهان کردن رمز عبور
+mobile.connect.kept	گفت‌وگوها و رمز عبور روی گوشی ذخیره نمی‌شوند. فقط کلیدی که کامپیوتر به این گوشی می‌دهد، رمزشده روی آن می‌ماند.
+mobile.connect.loginFirst	این کامپیوتر هنوز این گوشی را نمی‌شناسد. یک بار با نام کاربری و رمز عبور وارد شوید؛ دفعه‌های بعد می‌توانید کد QR بگیرید.
+mobile.connect.or	یا
+mobile.connect.passwordLogin	ورود با نام کاربری و رمز عبور
+mobile.connect.qrLogin	ورود با کد QR
+mobile.connect.searchAgain	دوباره جست‌وجو
+mobile.connect.searching	در حال پیدا کردن کامپیوترهای مطب...
+mobile.connect.showPassword	نمایش رمز عبور
+mobile.connect.subtitle	اتصال به کامپیوتر مطب
+mobile.demoMode.assistantOff	دندان هوشمند در نسخه‌ی دمو پاسخ نمی‌دهد.
+mobile.demoMode.banner	دمو
+mobile.ended.byComputer	اتصال گوشی از روی کامپیوتر قطع شد.
+mobile.ended.locked	روی کامپیوتر قفل شد یا از حساب خارج شدید؛ اتصال تمام شد.
+mobile.ended.lost	اتصال به کامپیوتر قطع شد.
+mobile.ended.replaced	از گوشی دیگری به این حساب وصل شدید.
+mobile.errors.lockedHint	حساب شما روی کامپیوتر باز می‌ماند. می‌توانید با کد QR هم وارد شوید.
+mobile.errors.lockedHours	چند بار پشت سر هم رمز اشتباه وارد شد. {{hours}} ساعت دیگر دوباره امتحان کنید.
+mobile.errors.noAccount	کامپیوترهای مطب پیدا شدند، اما روی هیچ‌کدام حسابی باز نیست.
+mobile.errors.noComputer	هیچ کامپیوتری از مطب پیدا نشد.
+mobile.errors.noComputerHint	گوشی باید به Wi-Fi مطب وصل باشد و برنامه روی کامپیوتر باز باشد.
+mobile.errors.notArrived	ارتباط قطع شد. درخواست شما به کامپیوتر نرسید و انجام نشد. دوباره امتحان کنید.
+mobile.errors.notOpenHint	اول روی کامپیوتر وارد شوید، بعد دوباره «ورود» را بزنید.
+mobile.errors.notOpenTitle	این حساب الان روی هیچ کامپیوتری از مطب باز نیست.
+mobile.errors.qrBusy	این کامپیوتر الان کدی را نشان می‌دهد یا چند بار پشت سر هم درخواست شده است. کمی بعد دوباره امتحان کنید.
+mobile.errors.qrCancelled	کد روی کامپیوتر لغو شد. کمی بعد دوباره درخواست کنید.
+mobile.errors.qrInvalid	این کد دیگر معتبر نیست. دوباره درخواست کنید.
+mobile.errors.roleHint	مدیر مطب می‌تواند این اجازه را روی همان کامپیوتر، در «نقش‌ها و دسترسی‌ها» بدهد.
+mobile.errors.roleNotAllowed	نقش شما اجازه‌ی «{{permission}}» را ندارد.
+mobile.errors.signInFirst	اول روی کامپیوتر وارد شوید.
+mobile.errors.tooManyAttempts	چند بار پشت سر هم رمز اشتباه وارد شد. {{minutes}} دقیقه‌ی دیگر دوباره امتحان کنید.
+mobile.errors.unexpected	کار انجام نشد. دوباره امتحان کنید.
+mobile.errors.updateBoth	برنامه را هم روی کامپیوتر و هم روی گوشی به‌روز کنید.
+mobile.errors.updateComputer	برنامه‌ی کامپیوتر را به‌روز کنید.
+mobile.errors.updateHint	تا آن موقع می‌توانید با کد QR وارد شوید.
+mobile.errors.updatePhone	برنامه‌ی گوشی را به‌روز کنید.
+mobile.errors.wrongPassword	رمز عبور اشتباه است.
+mobile.files.ask	فایل فقط جایی ذخیره می‌شود که خودتان انتخاب کنید.
+mobile.files.away	گوشی الان در دسترس نیست. برنامه را روی گوشی باز کنید و دوباره بفرستید.
+mobile.files.broken	ارتباط قطع شد و فایل کامل نرسید. دوباره بفرستید.
+mobile.files.busy	یک فایل دیگر در حال ارسال است.
+mobile.files.bytes	{{n}} بایت
+mobile.files.cancel	لغو
+mobile.files.cancelled	ارسال فایل لغو شد.
+mobile.files.close	بستن
+mobile.files.decline	نمی‌خواهم
+mobile.files.declined	فایل روی کامپیوتر پذیرفته نشد.
+mobile.files.declinedOnPhone	فایل روی گوشی پذیرفته نشد.
+mobile.files.failed	فایل ذخیره نشد. جای خالی را بررسی کنید و دوباره امتحان کنید.
+mobile.files.failedOnPhone	فایل روی گوشی ذخیره نشد. جای خالی گوشی را بررسی کنید و دوباره بفرستید.
+mobile.files.fromPhone	گوشی شما می‌خواهد یک فایل بفرستد
+mobile.files.gb	{{n}} گیگابایت
+mobile.files.incoming	کامپیوتر {{computer}} یک فایل برای شما فرستاد
+mobile.files.incomingTitle	فایلی از کامپیوتر رسیده است
+mobile.files.kb	{{n}} کیلوبایت
+mobile.files.mb	{{n}} مگابایت
+mobile.files.program	فایل برنامه (مثل exe و apk) فرستاده نمی‌شود.
+mobile.files.progress	{{done}} از {{size}}
+mobile.files.receiving	در حال دریافت
+mobile.files.save	ذخیره در…
+mobile.files.saved	فایل روی گوشی ذخیره شد.
+mobile.files.send	ارسال فایل به کامپیوتر
+mobile.files.sendToPhone	ارسال فایل به گوشی
+mobile.files.sending	در حال ارسال
+mobile.files.sent	فایل روی کامپیوتر ذخیره شد.
+mobile.files.unreadable	فایل خوانده نشد.
+mobile.files.waiting	روی کامپیوتر جای ذخیره را انتخاب کنید.
+mobile.files.waitingOnPhone	روی گوشی جای ذخیره را انتخاب کنید.
+mobile.link.connecting	در حال وصل شدن به کامپیوتر {{computer}}...
+mobile.link.unreachable	کامپیوتر {{computer}} پیدا نشد. گوشی باید به Wi-Fi مطب وصل باشد و برنامه روی کامپیوتر باز باشد. تا این صفحه باز است، خودش دوباره امتحان می‌کند.
+mobile.payment.changeMethod	تغییر
+mobile.payment.connectedComputer	فقط بر اساس ثبت‌های کامپیوتر وصل‌شده
+mobile.payment.noAmount	چیزی ثبت نشد. مبلغ را کامل و به تومان بنویسید، یا روی کامپیوتر در «پرونده مالی» بیمار ثبت کنید.
+mobile.payment.notArrived	ارتباط قطع شده بود و چیزی ثبت نشد. اگر درست است، دوباره «ثبت دریافتی» را بزنید.
+mobile.payment.onComputer	این مورد از گوشی ثبت نمی‌شود. روی کامپیوتر، در «پرونده مالی» بیمار ثبت کنید.
+mobile.payment.photo	پیام عکس داشت. نام بیمار و مبلغ را بدون عکس بنویسید، یا روی کامپیوتر در «پرونده مالی» بیمار ثبت کنید.
+mobile.payment.undoOver	زمان برگرداندن گذشت. برای اصلاح، روی کامپیوتر به «پرونده مالی» بیمار بروید.
+mobile.payment.undoTitle	برگرداندن دریافتی
+mobile.payment.unknown	نتیجه هنوز معلوم نیست. پس از وصل شدن دوباره نشان داده می‌شود.
+mobile.photos.again	عکس دوباره
+mobile.photos.cameraDenied	برای عکس گرفتن، در تنظیمات گوشی برای «دندان هوشمند» اجازه‌ی دوربین را بدهید. نوشتن و «گالری» بدون این اجازه هم کار می‌کنند.
+mobile.photos.cameraFailed	دوربین باز نشد. دوباره امتحان کنید یا عکس را از «گالری» بردارید.
+mobile.photos.cameraHint	گوشی را راست نگه دارید تا همه‌ی نوشته‌ها در تصویر جا شوند و خوانا باشند.
+mobile.photos.check	نوشته‌ها خوانا هستند؟
+mobile.photos.count	{{count}} از {{number}} عکس
+mobile.photos.item	عکس {{number}}
+mobile.photos.max	حداکثر {{number}} عکس در هر پیام. برای افزودن عکس دیگر، یکی را بردارید.
+mobile.photos.reading	در حال آماده کردن عکس...
+mobile.photos.remove	برداشتن عکس {{number}}
+mobile.photos.take	گرفتن عکس
+mobile.photos.unreadable	{{number}} عکس اضافه نشد، چون باز نشد یا خیلی بزرگ است. عکس دیگری انتخاب کنید یا با «دوربین» عکس بگیرید.
+mobile.photos.use	همین عکس
+mobile.qr.back	بازگشت
+mobile.qr.cameraAlternative	بدون دوربین هم می‌توانید با نام کاربری و رمز عبور وارد شوید.
+mobile.qr.cameraFailed	دوربین باز نشد. دوباره امتحان کنید یا با نام کاربری و رمز عبور وارد شوید.
+mobile.qr.cameraText	برای اسکن کد، در تنظیمات گوشی برای «دندان هوشمند» اجازه‌ی دوربین را بدهید.
+mobile.qr.cameraTitle	دوربین اجازه ندارد
+mobile.qr.cancel	انصراف
+mobile.qr.choose	کامپیوتر خود را انتخاب کنید
+mobile.qr.listHint	نام همکاری که روی هر کامپیوتر وارد شده، و نام کامپیوتر زیر آن. کد روی همان کامپیوتر نشان داده می‌شود.
+mobile.qr.phoneSettings	تنظیمات گوشی
+mobile.qr.pickAgain	کامپیوتر را دوباره از فهرست انتخاب کنید.
+mobile.qr.read	کد خوانده شد. در حال اتصال...
+mobile.qr.scanHint	گوشی را طوری بگیرید که کد در کادر جا شود.
+mobile.qr.scanTitle	کد روی صفحه‌ی کامپیوتر را اسکن کنید
+mobile.qr.shownOn	کد روی صفحه‌ی کامپیوتر {{computer}} نمایش داده شد
+mobile.qr.stale	این کامپیوتر الان در دسترس نیست. فهرست تازه شد.
+mobile.qr.viewfinder	کادر اسکن دوربین
+mobile.qr.wrongComputer	این کد مال کامپیوتر {{computer}} نیست. کد روی صفحه‌ی همان کامپیوتر را اسکن کنید.
+mobile.speech.description	برای اینکه کامپیوتر {{computer}} صدای فارسی را به متن تبدیل کند، یک بخش جدا باید روی آن دانلود شود ({{size}}). دانلود روی همان کامپیوتر انجام می‌شود، نه با اینترنت گوشی، و فقط یک بار لازم است.
+mobile.speech.updateDescription	نسخه‌ی تازه‌ای از بخش تبدیل صوت به متن برای کامپیوتر {{computer}} آماده است ({{size}}). دانلود روی همان کامپیوتر انجام می‌شود، نه با اینترنت گوشی. تا پایان دانلود، نسخه‌ی فعلی کار می‌کند.
+mobile.suggest.book	برای {{patient}} نوبت بذار
+mobile.suggest.bookAny	یک نوبت جدید ثبت کن
+mobile.suggest.bookWith	برای {{patient}} پیش {{doctor}} نوبت بذار
+mobile.suggest.doctorName	دکتر {{name}}
+mobile.suggest.doctorToday	نوبت‌های امروز {{doctor}} رو نشون بده
+mobile.suggest.doctorTomorrow	نوبت‌های فردای {{doctor}} رو نشون بده
+mobile.suggest.nextAppointment	{{patient}} کی نوبت داره؟
+mobile.suggest.today	نوبت‌های امروز رو نشون بده
+mobile.suggest.tomorrow	نوبت‌های فردا رو نشون بده
+mobile.voice.askAgain	بدون اجازه‌ی میکروفون نمی‌شود ضبط کرد. دکمه‌ی میکروفون را دوباره بزنید و اجازه بدهید. نوشتن و عکس بدون این اجازه هم کار می‌کنند.
+mobile.voice.denied	برای ضبط پیام صوتی، در تنظیمات گوشی برای «دندان هوشمند» اجازه‌ی میکروفون را بدهید. نوشتن و عکس بدون این اجازه هم کار می‌کنند.
+mobile.voice.discard	دور انداختن ضبط
+mobile.voice.hint	در ۲ دقیقه خودبه‌خود تمام می‌شود. اگر از برنامه بیرون بروید، ضبط پاک می‌شود.
+mobile.voice.readyHint	گوش دهید و بفرستید. پیامی که فرستاده نشود، پاک می‌شود.
+mobile.voice.send	فرستادن پیام صوتی
+mobile.voice.stopListening	توقف پخش
+patients.alerts.severities.critical	بحرانی
+patients.alerts.severities.info	اطلاع
+patients.alerts.severities.warning	هشدار
+payments.deleteDialog.confirm	حذف
+payments.dialog.addTitle	ثبت دریافتی
+payments.dialog.refundTitle	ثبت بازگشت وجه
+payments.fields.method	روش پرداخت
+payments.fields.paidOn	تاریخ دریافت
+payments.fields.refundAmount	مبلغ بازگشتی
+payments.methods.accountTransfer	انتقال حساب
+payments.methods.bankTransfer	انتقال بانکی (پایا / ساتنا)
+payments.methods.cardToCard	کارت به کارت
+payments.methods.cash	نقدی
+payments.methods.cheque	چک
+payments.methods.online	درگاه پرداخت اینترنتی
+payments.methods.other	سایر
+payments.methods.pos	کارت‌خوان
+roles.errors.denied	نقش شما اجازه‌ی این کار را ندارد. از صاحب امتیاز مطب بخواهید این دسترسی را به نقش شما بدهد.
+roles.permissions.ai.appointments.autoCreate	ثبت نوبت با دندان هوشمند بدون تأیید، وقتی همه‌چیز روشن است
+roles.permissions.ai.appointments.cancel	لغو نوبت با دندان هوشمند
+roles.permissions.ai.appointments.create	ثبت نوبت با دندان هوشمند (با تأیید)
+roles.permissions.ai.appointments.edit	جابه‌جایی نوبت با دندان هوشمند
+roles.permissions.ai.appointments.view	دیدن نوبت‌ها با دندان هوشمند
+roles.permissions.ai.audit	دیدن گزارش کارهای دندان هوشمند
+roles.permissions.ai.employees.add	باز کردن فرم همکار جدید با دندان هوشمند
+roles.permissions.ai.patients.search	پیدا کردن بیمار با دندان هوشمند
+roles.permissions.ai.payments.record	ثبت دریافتی از بیمار با دندان هوشمند (با تأیید)
+roles.permissions.ai.use	استفاده از دندان هوشمند
+roles.permissions.appointments.cancel	لغو نوبت
+roles.permissions.appointments.create	ثبت نوبت
+roles.permissions.appointments.edit	تغییر نوبت
+roles.permissions.appointments.view	دیدن نوبت‌ها
+roles.permissions.colleaguePayments.own	دیدن پرداخت‌های مطب به خود
+roles.permissions.colleaguePayments.record	ثبت، ویرایش و حذف پرداخت به همکاران
+roles.permissions.colleaguePayments.viewAll	دیدن پرداخت‌های همه‌ی همکاران (حقوق، مساعده، پاداش و...)
+roles.permissions.database.backup	گرفتن نسخه‌ی پشتیبان
+roles.permissions.database.clear	پاک کردن همه‌ی اطلاعات این کامپیوتر
+roles.permissions.database.restore	بازیابی نسخه‌ی پشتیبان
+roles.permissions.employees.add	افزودن همکار به مطب
+roles.permissions.employees.edit	ویرایش مشخصات همکارانی که هنوز ثبت‌نام نکرده‌اند (پزشک بودن همکاران ثبت‌نام‌کرده: فقط صاحب امتیاز مطب)
+roles.permissions.employees.employment	پایان دادن و از سرگیری همکاری همکاران (فقط صاحب امتیاز مطب)
+roles.permissions.employees.roles	مدیریت نقش‌ها و تعیین نقش همکاران
+roles.permissions.employees.view	دیدن همکاران و سابقه همکاری آن‌ها
+roles.permissions.expenses.manageAll	ویرایش و حذف هزینه‌ها و فاکتورهایی که دیگران ثبت کرده‌اند
+roles.permissions.expenses.record	ثبت هزینه، فاکتور و پرداخت فاکتور
+roles.permissions.expenses.view	دیدن هزینه‌های مطب، فاکتورها و بدهی به تأمین‌کنندگان
+roles.permissions.finance.manageAll	ویرایش و حذف پرداخت‌هایی که دیگران ثبت کرده‌اند
+roles.permissions.finance.record	ثبت هزینه‌ی درمان، پرداخت و تخفیف
+roles.permissions.finance.view	دیدن هزینه‌ها، پرداخت‌ها و بدهی‌ها
+roles.permissions.messages.use	دیدن همکاران آنلاین در شبکه و پیام دادن به آن‌ها
+roles.permissions.mobile.files	ارسال فایل از کامپیوتر به گوشی
+roles.permissions.mobile.use	استفاده از دندان هوشمند در گوشی
+roles.permissions.patients.alerts	ثبت و حذف هشدارهای پزشکی
+roles.permissions.patients.create	ثبت بیمار جدید
+roles.permissions.patients.edit	ویرایش مشخصات بیمار
+roles.permissions.patients.history	دیدن سابقه‌ی درمان بیمار در مطب‌های دیگر
+roles.permissions.patients.view	دیدن فهرست و پرونده‌ی بیماران
+roles.permissions.reports.treatments	دیدن گزارش درمان‌ها در یک بازه‌ی تاریخ: بیمار، هزینه، دریافتی و مانده‌ی هر درمان
+roles.permissions.reports.view	دیدن خلاصه مالی: درآمد، هزینه‌ها، سود، طلب از بیماران و آمار درمان‌ها و نوبت‌ها
+roles.permissions.settings.clinic	تغییر تنظیمات مطب، مانند واحد پول
+roles.permissions.suppliers.manage	افزودن، ویرایش و بایگانی تأمین‌کنندگان
+roles.permissions.suppliers.view	دیدن تأمین‌کنندگان
+roles.permissions.treatments.create	ثبت درمان
+roles.permissions.treatments.delete	حذف درمان
+roles.permissions.treatments.edit	ویرایش درمان
+roles.permissions.treatments.view	دیدن درمان‌های بیمار
+roles.permissions.workHours.manageAll	ثبت، ویرایش و حذف ساعات کاری دیگران
+roles.permissions.workHours.own	ثبت ورود و خروج خود
+roles.permissions.workHours.viewAll	دیدن ساعات کاری و گزارش همه‌ی همکاران
+speechModel.background	می‌توانید این پنجره را ببندید و به کارتان ادامه دهید؛ دانلود ادامه پیدا می‌کند.
+speechModel.close	بستن
+speechModel.description	برای اینکه صدای فارسی روی همین کامپیوتر به متن تبدیل شود، یک بخش جدا باید دانلود شود ({{size}}). این کار یک بار انجام می‌شود و بعد از آن خود صدا به اینترنت فرستاده نمی‌شود.
+speechModel.download	دانلود
+speechModel.downloading	در حال دانلود... {{percent}}٪
+speechModel.errors.failed	دانلود کامل نشد. دوباره امتحان کنید؛ از همان‌جا ادامه پیدا می‌کند. ({{details}})
+speechModel.later	بعداً
+speechModel.title	دانلود بخش تبدیل صوت به متن
+speechModel.updateDescription	نسخه‌ی تازه‌ای از بخش تبدیل صوت به متن آماده است ({{size}}). تا پایان دانلود، نسخه‌ی فعلی کار می‌کند.
+speechModel.updateTitle	نسخه‌ی تازه‌ی تبدیل صوت به متن
+update.errors.noUpdate	به‌روزرسانی‌ای برای نصب پیدا نشد. دوباره بررسی کنید.
+visitCloseout.bill.credit	بستانکاری بیمار پس از ثبت
+visitCloseout.bill.creditBefore	بستانکاری قبلی
+visitCloseout.bill.debtBefore	بدهی قبلی
+visitCloseout.bill.remaining	مانده‌ی بدهی پس از ثبت
+visitCloseout.pay.advance	مازاد به‌عنوان پیش‌پرداخت ثبت شود
+visitCloseout.pay.advanceRequired	برای ثبت این مبلغ، این گزینه را بزنید یا مبلغ را کم کنید.
+visitCloseout.pay.over	این مبلغ {{extra}} بیشتر از کل بدهی است.

@@ -1,8 +1,0 @@
-# Copied next to pubspec.yaml by build.dart, only in the test build: empty stand-ins for the packages that need the camera.
-dependency_overrides:
-  flutter_zxing:
-    path: tool/test_build/stubs/flutter_zxing
-  permission_handler:
-    path: tool/test_build/stubs/permission_handler
-  camera:
-    path: tool/test_build/stubs/camera
