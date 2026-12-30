@@ -39,13 +39,11 @@ val signingKey = Properties().apply {
 }
 
 /**
- * Every release gets a version of its own: version.properties names the last one, and is written when a new one is built. A phone
- * takes a higher number only. `-PappVersion=1.1.0`: this one in place of the next.
+ * Every release gets a version of its own, for which tool/build.js asks (`-PappVersion=1.1.0`): version.properties names the last
+ * one, and is written when a new one is built. A phone takes a higher number only.
  */
 val lastVersion = properties("version.properties")
-val appVersion = setting("appVersion").ifEmpty {
-    lastVersion.getProperty("name").split('.').map(String::toInt).let { (major, minor, patch) -> "$major.$minor.${patch + 1}" }
-}
+val appVersion: String = providers.gradleProperty("appVersion").orNull ?: lastVersion.getProperty("name")
 val appCode = lastVersion.getProperty("code").toInt() + 1
 
 /** The question of dental-server/internal/releases/phone.go. Android refuses the file of a build with another id. */
@@ -149,7 +147,7 @@ checkBefore("Release") {
     val length = runCatching { Base64.getDecoder().decode(serverKey).size }.getOrNull()
     when {
         signingKey.isEmpty -> "No key.properties in the folder of the signing key: $signingFolder"
-        last == null || next == null || next <= last -> "The version $appVersion must be three numbers, higher than those in version.properties"
+        last == null || next == null || next <= last -> "A release needs a version higher than ${lastVersion.getProperty("name")}: build with node tool/build.js, which asks for it"
         length != 32 -> "serverKey must be the server's 32-byte public key in base64"
         serverKey == testHostKey -> "The key of the test host is for the emulator only"
         serverKey == trialKey -> "The trial server's key is for no release"

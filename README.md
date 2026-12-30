@@ -14,13 +14,14 @@ JDK 17 or later (Android Studio's `jbr` will do) and the Android SDK, named in `
 ```
 gradlew :app:assembleDebug        # app/build/outputs/apk/debug/app-debug.apk, beside the real app
 gradlew :app:testDebugUnitTest
-gradlew :app:assembleRelease      # build/dental-android-<version>.apk
+node tool/build.js                # asks for the version: build/dental-android-<version>.apk
 ```
 
 In VS Code: Ctrl+Shift+B, the task `build: android`, makes the release.
 
-Every build for a phone is a release, with a version of its own: it takes the next number, and writes it to `version.properties` when it
-succeeds. Commit that file. `-PappVersion=1.1.0` names another, higher one.
+Every build for a phone is a release, with a version of its own. `tool/build.js` asks for its three numbers, as the desktop's build does;
+Enter raises the last one by one, and a version that is not higher than the last build is refused. It is written to
+`version.properties` when the build succeeds: commit that file. Without questions: `gradlew :app:assembleRelease -PappVersion=1.1.0`.
 
 - **Settings,** as `-P<name>=...` or lines in `local.properties`: `serverUrl`, where the app looks for new versions of itself
   (`https://...`, or `http://192.168.1.10:8080` for a server on the local network; without it, it looks for none), and `serverKey`, the
