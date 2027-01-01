@@ -19,7 +19,6 @@ object Icons {
     const val ERROR = 0xe238
     const val EVENT_DONE = 0xf02c
     const val EVENT_OFF = 0xf02d
-    const val RECORD = 0xe265
     const val CHATS = 0xf0b0
     const val SOUND = 0xe2e3
     const val PEOPLE = 0xf0d9

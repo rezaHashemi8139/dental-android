@@ -121,6 +121,9 @@ class AppController(
     val attachments = Attachments(bridge, phoneMedia)
     private var transcribing = false
 
+    /** The stop button was touched: a text that was already on its way from the computer is not sent by itself. */
+    private var stopsSound = false
+
     /** Files to and from the computer: apart from the conversation, and shown over every screen of the session. */
     val files = FileTransfers(bridge, phoneFiles)
 
@@ -507,7 +510,27 @@ class AppController(
         val generation = generation
         launch {
             runTurn { bridge.sendTurn(message, photos) { if (photos.isNotEmpty()) attachments.photosOnTheirWay(it) } }.await()
-            if (generation == this.generation) attachments.photosTaken(0)
+            if (generation != this.generation) return@launch
+            attachments.photosTaken(0)
+            attachments.transcriptLeft()
+        }
+    }
+
+    /**
+     * Sends the sound that is ready. The text of a recording goes to the assistant by itself, with the photos. That of an audio
+     * file waits for the colleague, as it may be somebody else's words; so does one that is too long or cannot go now.
+     */
+    fun sendSound() {
+        val ready = attachments.voice as? SoundReady ?: return
+        if (!canSend) return
+        stopsSound = false
+        launch {
+            attachments.transcribe()
+            if (ready.kind != AttachmentKind.RECORDING || attachments.voice !is TranscriptReady) return@launch
+            val text = attachments.transcript.text
+            if (stopsSound || !canSend || isTooLong(text.trim())) return@launch
+            attachments.transcriptOnItsWay(ready.sound)
+            send(text, withPhotos = true)
         }
     }
 
@@ -655,6 +678,7 @@ class AppController(
     }
 
     fun stop() {
+        stopsSound = true
         val generation = generation
         launch {
             val failed = failureOf { bridge.stopTurn() } ?: return@launch

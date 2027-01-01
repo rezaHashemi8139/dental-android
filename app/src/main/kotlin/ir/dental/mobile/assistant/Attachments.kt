@@ -10,6 +10,11 @@ import ir.dental.mobile.bridge.BridgeFailure
 import ir.dental.mobile.bridge.MediaAccess
 import ir.dental.mobile.platform.*
 
+/** Desktop FR-5: the longest message. */
+const val MAX_MESSAGE = 2000
+
+fun isTooLong(message: String) = message.codePointCount(0, message.length) > MAX_MESSAGE
+
 /** What stands in the place of the message box while a sound is made, checked and turned into text. */
 sealed class VoiceStep
 
@@ -30,10 +35,13 @@ class SoundReady(val sound: ByteArray, val kind: AttachmentKind, val position: L
     }
 }
 
-/** On its way to the computer, or being turned into text there. [sent]: how much arrived, 0 to 1. */
-class Transcribing(val kind: AttachmentKind, val sent: Double) : VoiceStep()
+/** [sound] is on its way to the computer, or being turned into text there. [sent]: how much arrived, 0 to 1. */
+class Transcribing(val sound: ByteArray, val sent: Double) : VoiceStep()
 
-/** The text to check: [Attachments.transcript]. */
+/** The text of the recording [sound] goes as a message by itself (the client, 2027-01-01). */
+class SendingTranscript(val sound: ByteArray) : VoiceStep()
+
+/** The text to check, [Attachments.transcript]: of an audio file, or of a recording whose text could not go by itself. */
 object TranscriptReady : VoiceStep()
 
 /** Photos and sound of the next message, in memory only and dropped with the connection (FR-25 to FR-27, FR-36). */
@@ -80,7 +88,7 @@ class Attachments(private val bridge: BridgeClient, private val media: Media) : 
         access = value
         while (photos.size > value.photos) photos.removeAt(photos.lastIndex)
         // A text that is already there can still be sent.
-        if (wasOn && !value.voice && voice !is TranscriptReady) drop() else changed()
+        if (wasOn && !value.voice && voice !is TranscriptReady && voice !is SendingTranscript) drop() else changed()
     }
 
     /** [settings]: only the phone's settings help. */
@@ -231,17 +239,17 @@ class Attachments(private val bridge: BridgeClient, private val media: Media) : 
         }
     }
 
-    /** The computer turns the sound into text; the colleague checks it before anything is asked (FR-27). */
+    /** The computer turns the sound into text. Nothing is asked yet: AppController.sendSound does that, or the colleague. */
     suspend fun transcribe() {
         val ready = voice as? SoundReady ?: return
         val round = ++voiceRound
         if (ready.position != null) quietly { media.stopPlaying() }
-        voice = Transcribing(ready.kind, 0.0)
+        voice = Transcribing(ready.sound, 0.0)
         tell(null)
         var text: String? = null
         var failed: BridgeFailure? = null
         try {
-            text = bridge.transcribe(ready.kind, ready.sound) { if (round == voiceRound) step(Transcribing(ready.kind, it)) }
+            text = bridge.transcribe(ready.kind, ready.sound) { if (round == voiceRound) step(Transcribing(ready.sound, it)) }
         } catch (failure: BridgeFailure) {
             failed = failure
         }
@@ -253,6 +261,14 @@ class Attachments(private val bridge: BridgeClient, private val media: Media) : 
         // It can be sent again: nothing of it was used.
         voice = SoundReady(ready.sound, ready.kind)
         tell(failed?.takeIf { it.key != BridgeFailure.stopped.key })
+    }
+
+    /** The text of [sound], a recording, is on its way as a message. */
+    fun transcriptOnItsWay(sound: ByteArray) = step(SendingTranscript(sound))
+
+    /** The message did not go: its text stays, to be sent again. */
+    fun transcriptLeft() {
+        if (voice is SendingTranscript) step(TranscriptReady)
     }
 
     /** The bin, the × and «انصراف». A sound at the computer is stopped with «توقف» instead. */
@@ -269,7 +285,7 @@ class Attachments(private val bridge: BridgeClient, private val media: Media) : 
                     is PreparingSound -> media.stopReading()
                     is SoundReady -> if (dropped.position != null) media.stopPlaying()
                     is Transcribing -> bridge.stopTurn()
-                    is TranscriptReady -> bridge.discardTranscript()
+                    is TranscriptReady, is SendingTranscript -> bridge.discardTranscript()
                     null -> {}
                 }
             }
@@ -278,7 +294,7 @@ class Attachments(private val bridge: BridgeClient, private val media: Media) : 
 
     /** The computer took the text of the sound as a message. */
     fun transcriptTaken() {
-        if (voice !is TranscriptReady) return
+        if (voice !is TranscriptReady && voice !is SendingTranscript) return
         transcript.text = ""
         step(null)
     }

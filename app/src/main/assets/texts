@@ -464,6 +464,7 @@ mobile.voice.askAgain	بدون اجازه‌ی میکروفون نمی‌شود 
 mobile.voice.denied	برای ضبط پیام صوتی، در تنظیمات گوشی برای «دندان هوشمند» اجازه‌ی میکروفون را بدهید. نوشتن و عکس بدون این اجازه هم کار می‌کنند.
 mobile.voice.discard	دور انداختن ضبط
 mobile.voice.hint	در ۲ دقیقه خودبه‌خود تمام می‌شود. اگر از برنامه بیرون بروید، ضبط پاک می‌شود.
+mobile.voice.name	پیام صوتی
 mobile.voice.readyHint	گوش دهید و بفرستید. پیامی که فرستاده نشود، پاک می‌شود.
 mobile.voice.send	فرستادن پیام صوتی
 mobile.voice.stopListening	توقف پخش
@@ -518,6 +519,7 @@ roles.permissions.expenses.view	دیدن هزینه‌های مطب، فاکتو
 roles.permissions.finance.manageAll	ویرایش و حذف پرداخت‌هایی که دیگران ثبت کرده‌اند
 roles.permissions.finance.record	ثبت هزینه‌ی درمان، پرداخت و تخفیف
 roles.permissions.finance.view	دیدن هزینه‌ها، پرداخت‌ها و بدهی‌ها
+roles.permissions.messages.files	فرستادن فایل برای همکاران در شبکه
 roles.permissions.messages.use	دیدن همکاران آنلاین در شبکه و پیام دادن به آن‌ها
 roles.permissions.mobile.files	ارسال فایل از کامپیوتر به گوشی
 roles.permissions.mobile.use	استفاده از دندان هوشمند در گوشی
@@ -525,6 +527,8 @@ roles.permissions.patients.alerts	ثبت و حذف هشدارهای پزشکی
 roles.permissions.patients.create	ثبت بیمار جدید
 roles.permissions.patients.edit	ویرایش مشخصات بیمار
 roles.permissions.patients.history	دیدن سابقه‌ی درمان بیمار در مطب‌های دیگر
+roles.permissions.patients.teeth	دیدن مدل سه‌بعدی و وضعیت دندان‌ها
+roles.permissions.patients.teethEdit	ثبت وضعیت دندان‌ها
 roles.permissions.patients.view	دیدن فهرست و پرونده‌ی بیماران
 roles.permissions.reports.treatments	دیدن گزارش درمان‌ها در یک بازه‌ی تاریخ: بیمار، هزینه، دریافتی و مانده‌ی هر درمان
 roles.permissions.reports.view	دیدن خلاصه مالی: درآمد، هزینه‌ها، سود، طلب از بیماران و آمار درمان‌ها و نوبت‌ها

@@ -227,15 +227,64 @@ class AppControllerTest {
         settle()
         assertNull((attachments.voice as SoundReady).position)
 
-        val listening = async { attachments.transcribe() }
+        app.sendSound()
+        settle()
         assertTrue(attachments.voice is Transcribing && !app.canLeave)
-        bridge.turnAnswer.complete(Unit)
-        listening.await()
-        assertEquals("spoken", attachments.transcript.text)
-        app.send("spoken")
+        // Its text goes by itself.
+        val heard = bridge.turnAnswer
+        bridge.turnAnswer = Promise()
+        heard.complete(Unit)
+        settle()
+        assertEquals("send spoken", asked.last())
+        assertTrue(attachments.voice is SendingTranscript && app.running)
         say(SentEvent("spoken"))
         assertNull(attachments.voice)
         assertEquals("", attachments.transcript.text)
+    }
+
+    /** A sound of [kind] was sent, and the computer has its text. */
+    private suspend fun AppScene.hears(kind: AttachmentKind, meanwhile: () -> Unit = {}) {
+        connect()
+        happens(MediaAccessChanged(MediaAccess(voice = true)))
+        if (kind == AttachmentKind.RECORDING) {
+            app.useMicrophone()
+            settle()
+            app.attachments.finishRecording()
+        } else {
+            media.sound = { ByteArray(44 + 32_000) }
+            app.attachments.pickSound()
+        }
+        app.sendSound()
+        settle()
+        meanwhile()
+        val heard = bridge.turnAnswer
+        bridge.turnAnswer = Promise()
+        heard.complete(Unit)
+        settle()
+    }
+
+    @Test
+    fun `the text of an audio file waits for the colleague`() = appScene {
+        hears(AttachmentKind.AUDIO_FILE)
+        assertTrue(app.attachments.voice is TranscriptReady)
+        assertTrue(asked.none { it.startsWith("send") })
+    }
+
+    @Test
+    fun `the text of a recording that was stopped is not sent by itself`() = appScene {
+        hears(AttachmentKind.RECORDING) { app.stop() }
+        assertTrue(app.attachments.voice is TranscriptReady)
+        assertTrue(asked.none { it.startsWith("send") })
+    }
+
+    @Test
+    fun `a text that could not go stays to be sent again`() = appScene {
+        hears(AttachmentKind.RECORDING)
+        bridge.turnAnswer.fail(BridgeFailure("assistant.errors.busy"))
+        settle()
+        assertTrue(app.attachments.voice is TranscriptReady)
+        assertEquals("spoken", app.attachments.transcript.text)
+        assertEquals("assistant.errors.busy", app.turnError?.key)
     }
 
     @Test

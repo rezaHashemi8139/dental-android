@@ -13,9 +13,6 @@ import ir.dental.mobile.format.t
 import ir.dental.mobile.format.textOf
 import ir.dental.mobile.format.two
 
-/** Desktop FR-5: the longest message. */
-private const val MAX_MESSAGE = 2000
-
 /** The longest recording (FR-27); it ends there by itself. */
 private const val MAX_RECORDING = 120_000L
 
@@ -195,16 +192,7 @@ fun Ui.readOnlyBand(app: AppController) {
 private fun Ui.voiceBox(app: AppController, step: VoiceStep) {
     val attachments = app.attachments
     when (step) {
-        is Recording -> panel(hint = t("mobile.voice.hint")) {
-            row(gap = 8) {
-                drop(attachments, isFile = false)
-                icon(Icons.RECORD, 14, colors.destructive)
-                label(t("assistant.voice.recording"))
-                text(t("assistant.voice.time", "time" to clock(step.millis), "limit" to clock(MAX_RECORDING)), 13)
-            }
-            progress(step.level, 6).at(FILL, 6, sides = 8)
-            button(t("assistant.voice.finish"), attachments::finishRecording, ButtonLook.FILLED, Icons.STOP)
-        }
+        is Recording -> recording(attachments, step)
         is PreparingSound -> panel {
             row(gap = 10) {
                 spinner().at(16, 16, sides = 4)
@@ -212,47 +200,91 @@ private fun Ui.voiceBox(app: AppController, step: VoiceStep) {
                 drop(attachments, isFile = true)
             }
         }
-        is SoundReady -> {
-            val isFile = step.kind == AttachmentKind.AUDIO_FILE
-            val position = step.position
-            panel(
-                if (isFile) t("mobile.assistant.audioFile") else null,
-                t(if (isFile) "mobile.audio.hint" else "mobile.voice.readyHint"),
-            ) {
-                row(gap = 6) {
-                    drop(attachments, isFile)
-                    iconButton(
-                        if (position != null) Icons.STOP else Icons.PLAY,
-                        t(if (position != null) "mobile.voice.stopListening" else "assistant.voice.listen"),
-                        attachments::togglePlaying,
-                        border = colors.fieldBorder,
-                        key = "play",
-                    )
-                    val share = if (step.millis == 0L) 0.0 else (position ?: 0) / step.millis.toDouble()
-                    progress(share, 6).at(weight = 1f, height = 6)
-                    text(clock(step.millis), 13)
-                    val send: () -> Unit = { launch(attachments::transcribe) }
-                    sendButton(t(if (isFile) "mobile.audio.send" else "mobile.voice.send"), if (app.canSend) send else null)
-                }
-            }
-        }
-        is Transcribing -> panel {
-            row(gap = 10) {
-                spinner().at(16, 16, sides = 4)
-                label(t("assistant.voice.transcribing"))
-                stopButton(if (app.reconnecting) null else app::stop)
-            }
-            if (step.sent < 1) progress(step.sent)
-        }
+        is SoundReady -> soundReady(app, step)
+        is Transcribing -> onItsWay(app, step.sound, step.sent)
+        is SendingTranscript -> onItsWay(app, step.sound, 1.0)
         is TranscriptReady -> transcript(app)
     }
 }
 
-/** Nothing is asked before the colleague sends this text (FR-27). */
+/** The voice as it is heard, between the bin and the button that ends the recording. */
+private fun Ui.recording(attachments: Attachments, step: Recording) = panel(hint = t("mobile.voice.hint")) {
+    heading(t("assistant.voice.recording"), step.millis, MAX_RECORDING) { view("pulse", null, ::PulseView).at(18, 18) }
+    row("sound", gap = 6) {
+        drop(attachments, isFile = false)
+        view("wave", null, ::WaveView).apply { show(step.millis, step.level) }.at(weight = 1f, height = 52)
+        box("finish") {
+            view("halo", null, ::HaloView).apply { show(step.level, step.millis / MAX_RECORDING.toFloat()) }.at(FILL, FILL)
+            mainButton(Icons.STOP, 24, t("assistant.voice.finish"), attachments::finishRecording)
+        }.at(72, 72)
+    }
+}
+
+/** The whole sound, to listen to and then to send. */
+private fun Ui.soundReady(app: AppController, step: SoundReady) {
+    val attachments = app.attachments
+    val isFile = step.kind == AttachmentKind.AUDIO_FILE
+    val position = step.position
+    panel(hint = t(if (isFile) "mobile.audio.hint" else "mobile.voice.readyHint")) {
+        val name = t(if (isFile) "mobile.assistant.audioFile" else "mobile.voice.name")
+        heading(name, position ?: step.millis, if (position != null) step.millis else null) { icon(Icons.SOUND, 18, colors.primary) }
+        row("sound", gap = 6) {
+            drop(attachments, isFile)
+            iconButton(
+                if (position != null) Icons.STOP else Icons.PLAY,
+                t(if (position != null) "mobile.voice.stopListening" else "assistant.voice.listen"),
+                attachments::togglePlaying,
+                color = colors.primary,
+                fill = faded(BRAND_START, 0.16f),
+                key = "play",
+            )
+            val share = position?.let { if (step.millis == 0L) 0f else (it / step.millis.toFloat()).coerceAtMost(0.999f) }
+            view("whole", null, ::SoundView).apply { show(step.sound, share) }.at(weight = 1f, height = 52)
+            // As high as while it was recorded: the box does not jump.
+            box("send") {
+                mainButton(Icons.SEND, 22, t(if (isFile) "mobile.audio.send" else "mobile.voice.send"), if (app.canSend) app::sendSound else null)
+            }.at(52, 72)
+        }
+    }
+}
+
+/** The sound goes to the computer, becomes text there, and that text goes to the assistant. */
+private fun Ui.onItsWay(app: AppController, sound: ByteArray, sent: Double) = panel {
+    heading(t("assistant.voice.transcribing")) { spinner(colors.primary).at(18, 18) }
+    row("sound", gap = 10, pad = Pad(8, 0, 4, 0)) {
+        view("whole", null, ::SoundView).apply { show(sound, sent.toFloat()) }.at(weight = 1f, height = 52)
+        stopButton(if (app.reconnecting) null else app::stop)
+    }
+}
+
+/** What this step is, and its time. [limit]: what the time runs to, for screen readers. */
+private inline fun Ui.heading(name: String, millis: Long? = null, limit: Long? = null, mark: Ui.() -> Unit) {
+    row("heading", gap = 8, pad = Pad(8, 2, 8, 0)) {
+        mark()
+        label(name)
+        if (millis != null) {
+            val time = if (limit == null) clock(millis) else t("assistant.voice.time", "time" to clock(millis), "limit" to clock(limit))
+            text(clock(millis), 20, 600).apply { if (contentDescription != time) contentDescription = time }
+        }
+    }
+}
+
+/** The round button for the next step, in the logo's colours. */
+private fun Ui.mainButton(icon: Int, size: Int, label: String, action: (() -> Unit)?) {
+    val look = if (action != null) Look(radius = 99f, isBrand = true, touch = faded(ON_BRAND, 0.24f))
+    else Look(faded(colors.foreground, 0.12f), 99f)
+    icon(icon, size, if (action != null) ON_BRAND else faded(colors.foreground, 0.38f))
+        .apply { looks(look) }
+        .named(label)
+        .tap(action = action)
+        .at(48, 48, gravity = Gravity.CENTER)
+}
+
+/** A text that did not go by itself: nothing is asked before the colleague sends it (FR-27). */
 private fun Ui.transcript(app: AppController) {
     val attachments = app.attachments
     val written = attachments.transcript.text.trim()
-    val tooLong = written.codePointCount(0, written.length) > MAX_MESSAGE
+    val tooLong = isTooLong(written)
     panel(t("mobile.audio.transcript"), t("mobile.audio.transcriptHint")) {
         field(
             attachments.transcript,
@@ -278,7 +310,8 @@ private fun Ui.transcript(app: AppController) {
 }
 
 private inline fun Ui.panel(name: String? = null, hint: String? = null, content: Ui.() -> Unit) {
-    column("voice", gap = 8, pad = Pad(8), look = Look(radius = 22f, border = colors.fieldBorder)) {
+    val look = Look(blended(BRAND_START, 0.06f, colors.background), 22f, border = faded(BRAND_START, 0.5f))
+    column("voice", gap = 8, pad = Pad(8), look = look) {
         if (name != null) {
             row("name", gap = 8, pad = Pad(8, 0)) {
                 icon(Icons.SOUND, 16, colors.primary)
